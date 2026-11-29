@@ -591,3 +591,40 @@ test('live classroom over HTTP: only supervisors and admins open a class; player
   assert.equal(state.isHost, true);
   assert.equal((await fetch(`${base}/api/class/state?code=${code}`)).status, 401, 'signed-out visitors see nothing');
 });
+
+test('first-person simulator: UT echo model and file registration', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const vm = await import('node:vm');
+  const window = {};
+  vm.runInNewContext(await readFile(new URL('../cyclops-fps-ut.js', import.meta.url), 'utf8'), { window, Math, console });
+  const M = window.CYFPS_UT.model;
+  const best = (part, pr, src) => M.echoes(part, pr).filter((e) => !src || e.src.startsWith(src)).sort((a, b) => b.a - a.a)[0];
+  // R100 arc: the echo is at 100 mm and strongest with the probe index on the arc centre
+  const v1 = { T: 100, arc: { uc: 100, R: 100 }, refl: [] };
+  const centre = best(v1, { u: 100, w: 12, dir: -1, angle: 60 }, 'R100');
+  assert.ok(Math.abs(centre.S - 100) < 0.01);
+  assert.ok(centre.a > best(v1, { u: 110, w: 12, dir: -1, angle: 60 }, 'R100').a * 1.5);
+  // the instrument reads 100 mm only with the right velocity and zero
+  assert.ok(Math.abs(M.shown(100, { zero: 8, vel: 3240 }, { delay: 8, angle: 60 }) - 100) < 0.01);
+  assert.ok(Math.abs(M.shown(100, { zero: 0, vel: 3240 }, { delay: 8, angle: 60 }) - 100) > 10);
+  // a side-drilled hole is found where the beam axis crosses it
+  const ref = { T: 20, refl: [{ id: 'sdh2', u: 100, z: 10, w0: 0, w1: 40, db: 0 }] };
+  const at = 100 - 10 * Math.tan(Math.PI / 3);
+  assert.ok(best(ref, { u: at, w: 20, dir: 1, angle: 60 }).a > 5 * (best(ref, { u: at - 15, w: 20, dir: 1, angle: 60 }) || { a: 0 }).a);
+  // lack of fusion on the side-B bevel: much stronger from side A (beam square to the 30° face)
+  const lof = [{ k: 'lof', id: 'lof0', side: 1, z0: 6, z1: 13, w0: 50, w1: 80 }];
+  const part = { T: 20, refl: M.weldReflectors(20, lof) };
+  let fromA = 0, fromB = 0;
+  for (let u = 18; u <= 100; u++) { for (const e of M.echoes(part, { u: -u, w: 60, dir: 1, angle: 60 })) if (e.src === 'lof0') fromA = Math.max(fromA, e.a); for (const e of M.echoes(part, { u, w: 60, dir: -1, angle: 60 })) if (e.src === 'lof0') fromB = Math.max(fromB, e.a); }
+  assert.ok(fromA > 1.5 * fromB, `side A ${fromA} vs side B ${fromB}`);
+  // root geometry is far weaker than a root crack
+  const crack = [{ k: 'crack', id: 'c', u: 0.6, h: 3, w0: 50, w1: 80 }];
+  const pc = { T: 20, refl: M.weldReflectors(20, crack) };
+  let c = 0, g = 0; for (let u = 18; u <= 100; u++) for (const e of M.echoes(pc, { u: -u, w: 60, dir: 1, angle: 60 })) { if (e.src === 'c') c = Math.max(c, e.a); if (/^root/.test(e.src)) g = Math.max(g, e.a); }
+  assert.ok(c > 3 * g);
+  assert.equal(M.scenario('none').length, 0);
+  // every simulator file is served, cached offline and syntax-checked
+  const files = ['cyclops-fps.js', 'cyclops-fps-world.js', 'cyclops-fps-ut.js', 'cyclops-fps-surface.js', 'cyclops-fps-rt.js', 'cyclops-fps-plant.js'];
+  const [html, sw, server, pkg] = await Promise.all(['../index.html', '../sw.js', '../server.mjs', '../package.json'].map((f) => readFile(new URL(f, import.meta.url), 'utf8')));
+  for (const f of files) { assert.ok(html.includes(`src="./${f}"`), f); assert.ok(sw.includes(`'/${f}'`), f); assert.ok(server.includes(`['/${f}', '${f}']`), f); assert.ok(pkg.includes(`node --check ${f}`), f); }
+});
