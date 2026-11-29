@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import { buildKnowledgeBase, detectMethod, METHODS, publicSource, retrieve } from './kb.mjs';
 import { cleanEvent, memoryStore, sqlStore } from './training-store.mjs';
+import { createClassrooms } from './classroom.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 
@@ -55,7 +56,7 @@ const PUBLIC_FILES = new Map([
   ['/cyclops-procs.js', 'cyclops-procs.js'], ['/cyclops-courses.js', 'cyclops-courses.js'], ['/cyclops3D.js', 'cyclops3D.js'],
   ['/cyclops-quiz.js', 'cyclops-quiz.js'], ['/cyclops-tools.js', 'cyclops-tools.js'], ['/cyclops-field.css', 'cyclops-field.css'],
   ['/cyclops-utsim.js', 'cyclops-utsim.js'], ['/cyclops-rtsim.js', 'cyclops-rtsim.js'],
-  ['/cyclops-gl.js', 'cyclops-gl.js'], ['/cyclops-study.js', 'cyclops-study.js'], ['/cyclops-academy.js', 'cyclops-academy.js'], ['/cyclops-ndt-academy.js', 'cyclops-ndt-academy.js'], ['/cyclops-surfsim.js', 'cyclops-surfsim.js'], ['/cyclops-challenges.js', 'cyclops-challenges.js'], ['/cyclops-scenarios.js', 'cyclops-scenarios.js'], ['/cyclops-insight.js', 'cyclops-insight.js'], ['/cyclops-lab.js', 'cyclops-lab.js'], ['/cyclops-workspace.js', 'cyclops-workspace.js'], ['/cyclops-twin.js', 'cyclops-twin.js'], ['/cyclops-defects3d.js', 'cyclops-defects3d.js'], ['/cyclops-home.js', 'cyclops-home.js'], ['/cyclops-guide.js', 'cyclops-guide.js'], ['/cyclops-procourse.js', 'cyclops-procourse.js'], ['/cyclops-procourse-utrt.js', 'cyclops-procourse-utrt.js'], ['/cyclops-procourse-equip.js', 'cyclops-procourse-equip.js'], ['/cyclops-procourse-surf.js', 'cyclops-procourse-surf.js'], ['/cyclops-voice.js', 'cyclops-voice.js'], ['/cyclops-film.js', 'cyclops-film.js'], ['/cyclops-film-scenes.js', 'cyclops-film-scenes.js'], ['/cyclops-training.js', 'cyclops-training.js'], ['/cyclops-dm-data.js', 'cyclops-dm-data.js'], ['/cyclops-dm-data2.js', 'cyclops-dm-data2.js'], ['/cyclops-dmlab.js', 'cyclops-dmlab.js'], ['/cyclops-search.js', 'cyclops-search.js'], ['/guide/manifest.json', 'guide/manifest.json'],['/vendor/three.module.min.js', 'vendor/three.module.min.js'],
+  ['/cyclops-gl.js', 'cyclops-gl.js'], ['/cyclops-study.js', 'cyclops-study.js'], ['/cyclops-academy.js', 'cyclops-academy.js'], ['/cyclops-ndt-academy.js', 'cyclops-ndt-academy.js'], ['/cyclops-surfsim.js', 'cyclops-surfsim.js'], ['/cyclops-challenges.js', 'cyclops-challenges.js'], ['/cyclops-scenarios.js', 'cyclops-scenarios.js'], ['/cyclops-insight.js', 'cyclops-insight.js'], ['/cyclops-lab.js', 'cyclops-lab.js'], ['/cyclops-workspace.js', 'cyclops-workspace.js'], ['/cyclops-twin.js', 'cyclops-twin.js'], ['/cyclops-defects3d.js', 'cyclops-defects3d.js'], ['/cyclops-home.js', 'cyclops-home.js'], ['/cyclops-guide.js', 'cyclops-guide.js'], ['/cyclops-procourse.js', 'cyclops-procourse.js'], ['/cyclops-procourse-utrt.js', 'cyclops-procourse-utrt.js'], ['/cyclops-procourse-equip.js', 'cyclops-procourse-equip.js'], ['/cyclops-procourse-surf.js', 'cyclops-procourse-surf.js'], ['/cyclops-voice.js', 'cyclops-voice.js'], ['/cyclops-film.js', 'cyclops-film.js'], ['/cyclops-film-scenes.js', 'cyclops-film-scenes.js'], ['/cyclops-training.js', 'cyclops-training.js'], ['/cyclops-dm-data.js', 'cyclops-dm-data.js'], ['/cyclops-dm-data2.js', 'cyclops-dm-data2.js'], ['/cyclops-dmlab.js', 'cyclops-dmlab.js'], ['/cyclops-search.js', 'cyclops-search.js'], ['/cyclops-eye.js', 'cyclops-eye.js'], ['/cyclops-live.js', 'cyclops-live.js'], ['/cyclops-copilot.js', 'cyclops-copilot.js'], ['/guide/manifest.json', 'guide/manifest.json'],['/vendor/three.module.min.js', 'vendor/three.module.min.js'],
   ['/manifest.webmanifest', 'manifest.webmanifest'], ['/sw.js', 'sw.js'],
   ['/icons/icon-192.png', 'icons/icon-192.png'], ['/icons/icon-512.png', 'icons/icon-512.png'], ['/icons/icon.svg', 'icons/icon.svg'],
   ['/download', 'download.html'], ['/download.html', 'download.html'], ['/icons/download-qr.svg', 'icons/download-qr.svg']
@@ -71,7 +72,7 @@ const securityHeaders = {
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'same-origin',
-  'Permissions-Policy': 'geolocation=(), microphone=()'
+  'Permissions-Policy': 'geolocation=(), microphone=(self), camera=(self)' // voice co-pilot and photo capture, this site only
 };
 
 // ---------- Users ----------
@@ -212,8 +213,8 @@ function setSessionCookie(response, value, maxAge) {
 }
 
 // Separate buckets so sign-in attempts and questions don't share a limit.
-const buckets = { login: new Map(), ask: new Map(), training: new Map() };
-const limits = { login: 10, ask: Number(process.env.AI_RATE_PER_MINUTE || 20), training: 60 };
+const buckets = { login: new Map(), ask: new Map(), training: new Map(), class: new Map() };
+const limits = { login: 10, ask: Number(process.env.AI_RATE_PER_MINUTE || 20), training: 60, class: 120 };
 function rateLimited(kind, address) {
   const now = Date.now();
   const log = buckets[kind];
@@ -269,7 +270,34 @@ export function learnerContext(input) {
   return ctx.lesson || ctx.weak.length || ctx.strong.length || ctx.recentMistakes.length || ctx.accuracy != null ? ctx : null;
 }
 
-export function buildSystemPrompt({ lang, method, sources, image = false, teacher = false, tutorLevel = 0, coachLevel = 0, learner = null }) {
+// Photo diagnosis ("AI eye"): the model answers with one JSON object that the app turns into cards.
+const EYE_KINDS = new Set(['weld', 'damage', 'ndt-indication', 'equipment', 'other']);
+const EYE_LEVELS = new Set(['high', 'medium', 'low']);
+const EYE_METHODS = new Set(['VT', 'PT', 'MT', 'UT', 'PAUT', 'TOFD', 'RT', 'ET', 'HARDNESS', 'PMI', 'REPLICA', 'OTHER']);
+export function parseDiagnosis(raw) {
+  const s = String(raw || '');
+  const start = s.indexOf('{'), end = s.lastIndexOf('}');
+  if (start < 0 || end <= start) return null;
+  let d;
+  try { d = JSON.parse(s.slice(start, end + 1)); } catch { return null; }
+  if (!d || typeof d !== 'object') return null;
+  const t = (v, max) => cleanLine(v, max);
+  const list = (v, n, f) => (Array.isArray(v) ? v.slice(0, n).map(f).filter(Boolean) : []);
+  const out = {
+    subject: t(d.subject, 300),
+    quality: EYE_LEVELS.has(d.quality) ? d.quality : ({ good: 'high', fair: 'medium', poor: 'low' })[d.quality] || 'medium',
+    qualityNote: t(d.qualityNote, 300),
+    observations: list(d.observations, 8, (x) => t(x, 300)),
+    candidates: list(d.candidates, 3, (c) => (c && t(c.name, 120) ? { name: t(c.name, 120), kind: EYE_KINDS.has(c.kind) ? c.kind : 'other', ref: t(c.ref, 60), likelihood: EYE_LEVELS.has(c.likelihood) ? c.likelihood : 'low', why: t(c.why, 400) } : null)),
+    confirm: list(d.confirm, 5, (c) => (c && t(c.method, 20) ? { method: EYE_METHODS.has(String(c.method).toUpperCase()) ? String(c.method).toUpperCase() : 'OTHER', why: t(c.why, 300) } : null)),
+    needed: list(d.needed, 8, (x) => t(x, 200)),
+    safety: t(d.safety, 400),
+    summary: t(d.summary, 600)
+  };
+  return out.subject || out.candidates.length || out.observations.length ? out : null;
+}
+
+export function buildSystemPrompt({ lang, method, sources, image = false, teacher = false, tutorLevel = 0, coachLevel = 0, learner = null, eye = false, voice = false }) {
   const fr = lang === 'fr';
   const sourceBlock = sources.length
     ? sources.map((s) => `[${s.tag}] (${s.typeLabel}; ${s.method}; ${s.source}; ${s.section}; ${s.revision})\n${s.fullText}`).join('\n\n')
@@ -327,6 +355,29 @@ export function buildSystemPrompt({ lang, method, sources, image = false, teache
       '- When it helps, connect the answer to the current lesson, and briefly revisit a weak point that is related to the question. Do not mention this context block itself.',
       '- For code or standard questions, name the standard and say which edition the learner must check (for example "the edition adopted by your project/contract"); never state an edition year or clause you are not sure of.'
     ].filter(Boolean).join('\n') : '',
+    eye ? [
+      'PHOTO DIAGNOSIS MODE (CYCLOPS "AI eye", a training aid): the user sends one inspection photo (a weld, corroded or cracked equipment, an NDT result such as an RT film or a PT/MT indication, or a piece of equipment) and maybe a short note about the context.',
+      `Reply with ONLY one JSON object, no markdown and no text around it. Write every text value in ${fr ? 'French' : 'English'}. Shape:`,
+      '{"subject": "what the photo shows: component, material and surface if visible, and the NDT method if it is an NDT image",',
+      ' "quality": "high|medium|low (is the photo good enough to judge?)", "qualityNote": "what would make a better photo, or empty",',
+      ' "observations": ["direct visual observations only: shape, colour, size relative to the part, location, pattern"],',
+      ' "candidates": [{"name": "imperfection or damage name", "kind": "weld|damage|ndt-indication|equipment|other", "ref": "API RP 571 § number when it is a damage mechanism from the list below, else empty", "likelihood": "high|medium|low", "why": "the visual clues for and against"}],',
+      ' "confirm": [{"method": "VT|PT|MT|UT|PAUT|TOFD|RT|ET|HARDNESS|PMI|REPLICA|OTHER", "why": "what this method would confirm or size"}],',
+      ' "needed": ["data still needed before any conclusion: material, thickness, service fluid, temperature, governing code and edition, acceptance level, measurements"],',
+      ' "safety": "only when the photo suggests a possible immediate hazard (leak, through-wall crack, deformed lifting gear, exposed live parts), else empty",',
+      ' "summary": "two plain sentences for a trainee"}',
+      '- Give at most 3 candidates, most likely first; use low likelihood when unsure, and an empty candidates list when the photo is not an inspection subject (then say so in subject).',
+      '- For damage mechanisms, use exactly a name from the CYCLOPS damage-mechanism list below. For weld imperfections use the usual names (crack, porosity, slag inclusion, lack of fusion, incomplete penetration, undercut, overlap, excess reinforcement, concavity, burn-through, spatter, arc strike, misalignment, distortion).',
+      '- Separate what is seen from what is inferred. Never state accepted, rejected, fit for service or a dimension you cannot measure from the photo. Never invent acceptance criteria.',
+      `CYCLOPS DAMAGE-MECHANISM LIST (API RP 571 training summaries):\n${kb.damageNames || ''}`
+    ].join('\n') : '',
+    voice ? [
+      'VOICE CO-PILOT MODE: your answer will be read aloud by text-to-speech to an inspector on site, maybe wearing gloves and unable to look at the screen.',
+      '- At most about 80 words. Plain spoken sentences: no markdown, no lists with symbols, no tables, no emojis, no square-bracket tags.',
+      '- Say the direct answer first. Name the source in words instead of tags, for example "according to the CYCLOPS UT course, to verify in the code" or "general knowledge".',
+      '- Write units and symbols as they are spoken (millimetres, degrees, percent). If something must be checked in the code or the approved procedure, say so in one short sentence.',
+      '- If the question is unclear, ask one short clarifying question instead of guessing.'
+    ].join('\n') : '',
     image ? `CYCLOPS EQUIPMENT CATALOGUE (for comparing equipment photos):\n${kb.equipmentCatalog}` : '',
     `KNOWLEDGE BASE PASSAGES (version ${kb.version}):\n${sourceBlock}`
   ].filter(Boolean).join('\n');
@@ -390,6 +441,56 @@ async function trainingSummary(request, response, session) {
   }
 }
 
+// ---------- Live classroom ----------
+const classrooms = createClassrooms({
+  onFinish: ({ course, results }) => {
+    // A live quiz on one course counts as an exam attempt in the training dashboard.
+    if (!training || !course) return;
+    for (const r of results) {
+      const ev = cleanEvent({ kind: 'exam', course, score: r.percent });
+      if (ev) training.record(r.user, ev).catch((error) => console.error('Live class result not saved:', error.code || error.message));
+    }
+  }
+});
+
+async function classAction(request, response, session) {
+  if (request.method !== 'POST') return json(response, 405, { error: 'Use POST.' });
+  if (!sameOrigin(request)) return json(response, 403, { error: 'Request origin is not allowed.' });
+  if (rateLimited('class', `user:${session.user}`)) return json(response, 429, { error: 'Too many requests. Wait a few seconds.' });
+  let input;
+  try { input = await readJson(request, 200_000); } catch (error) { return json(response, error.status || 400, { error: error.message }); }
+  try {
+    switch (input.action) {
+      case 'create':
+        if (session.role !== 'supervisor' && session.role !== 'admin') return json(response, 403, { error: 'Only supervisors and admins can open a live class.' });
+        { const code = classrooms.create(session.user, input); audit({ event: 'class-open', user: session.user, code, questions: Array.isArray(input.questions) ? input.questions.length : 0 }); return json(response, 200, { code }); }
+      case 'join': classrooms.join(session.user, input.code); break;
+      case 'answer': classrooms.answer(session.user, input.code, input.index, input.choice); break;
+      case 'start': case 'reveal': case 'next': case 'end': classrooms.control(session.user, input.code, input.action); break;
+      default: return json(response, 400, { error: 'Unknown action.' });
+    }
+    return json(response, 200, input.action === 'end' && !classroomsHas(input.code) ? { closed: true } : classrooms.view(session.user, input.code));
+  } catch (error) {
+    return json(response, error.status || 500, { error: error.status ? error.message : 'The live class failed.' });
+  }
+}
+const classroomsHas = (code) => { try { classrooms.view('', code); return true; } catch { return false; } };
+
+// Live updates for one class (Server-Sent Events). Falls back to GET /api/class/state polling in the app.
+function classStream(request, response, session, url) {
+  const code = url.searchParams.get('code');
+  if (url.pathname === '/api/class/state') {
+    try { return json(response, 200, classrooms.view(session.user, code)); } catch (error) { return json(response, error.status || 500, { error: error.message }); }
+  }
+  try { classrooms.view(session.user, code); } catch (error) { return json(response, error.status || 500, { error: error.message }); }
+  response.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no', ...securityHeaders });
+  response.write('retry: 2000\n\n');
+  const listener = { user: session.user, send: (v) => response.write(`data: ${JSON.stringify(v)}\n\n`), end: () => response.end() };
+  const stop = classrooms.subscribe(code, listener);
+  const beat = setInterval(() => response.write(': keep-alive\n\n'), 20_000);
+  request.on('close', () => { clearInterval(beat); stop(); });
+}
+
 async function answer(request, response, session) {
   if (request.method !== 'POST') return json(response, 405, { error: 'Use POST for assistant questions.' });
   if (!sameOrigin(request)) return json(response, 403, { error: 'Request origin is not allowed.' });
@@ -406,6 +507,9 @@ async function answer(request, response, session) {
   const coach = input.mode === 'coach';
   const tutorLevel = input.mode === 'beginner' || coach ? Math.min(5, Math.max(1, Math.round(Number(input.level) || 1))) : 0;
   const learner = learnerContext(input);
+  const eye = input.mode === 'eye';
+  const voice = input.mode === 'voice';
+  if (eye && !input.image) return json(response, 400, { error: 'Add a photo for the AI eye.' });
 
   const passages = retrieve(kb, question, teacher ? { method: null, lang, limit: 6, prefer: 'STUDY' } : { method, lang, limit: 6 });
   const sources = passages.map((c, i) => ({ ...publicSource(c, i, lang), fullText: c.text }));
@@ -416,7 +520,7 @@ async function answer(request, response, session) {
   let image;
   try { image = imageBlock(input.image); } catch (error) { return json(response, error.status || 400, { error: error.message }); }
 
-  const system = buildSystemPrompt({ lang, method, sources, image: Boolean(image), teacher, tutorLevel: coach ? 0 : tutorLevel, coachLevel: coach ? tutorLevel : 0, learner });
+  const system = buildSystemPrompt({ lang, method, sources, image: Boolean(image), teacher, tutorLevel: coach ? 0 : tutorLevel, coachLevel: coach ? tutorLevel : 0, learner, eye, voice });
   const history = Array.isArray(input.history) ? input.history.slice(-8).flatMap((item) => {
     if (!item || !['user', 'assistant'].includes(item.role) || typeof item.content !== 'string') return [];
     return [{ role: item.role, content: item.content.slice(0, 4_000) }];
@@ -428,8 +532,9 @@ async function answer(request, response, session) {
     const status = result.timedOut ? 504 : 502;
     return json(response, status, { error: result.timedOut ? 'The AI took too long to answer. Try again.' : `The AI is temporarily unavailable (${result.reason}). Offline answers are shown meanwhile.`, sources: publicSources });
   }
-  audit({ event: 'ask', user: session.user, method, lang, question: question.slice(0, 500), image: Boolean(image), sources: passages.map((p) => `${p.type}:${p.source}`), kbVersion: kb.version, model: result.model, answerChars: result.text.length });
-  return json(response, 200, { answer: result.text, model: result.model, provider: result.label, sources: publicSources, kbVersion: kb.version, truncated: result.truncated });
+  audit({ event: 'ask', user: session.user, mode: eye ? 'eye' : voice ? 'voice' : undefined, method, lang, question: question.slice(0, 500), image: Boolean(image), sources: passages.map((p) => `${p.type}:${p.source}`), kbVersion: kb.version, model: result.model, answerChars: result.text.length });
+  const diagnosis = eye ? parseDiagnosis(result.text) : undefined;
+  return json(response, 200, { answer: result.text, diagnosis, model: result.model, provider: result.label, sources: publicSources, kbVersion: kb.version, truncated: result.truncated });
 }
 
 // One request to one model. Returns { text, truncated } or throws an Error with .status / .name.
@@ -528,7 +633,7 @@ export async function serve(request, response) {
   }
   if (path === '/api/login') return login(request, response);
   if (path === '/api/logout') return logout(request, response);
-  if (path === '/api/health') return json(response, 200, { ok: true, provider: providerLabel, configured: Boolean(apiKey()), authEnabled: authConfigured, training: training ? training.kind : trainingProblem ? 'unreachable' : 'off' });
+  if (path === '/api/health') return json(response, 200, { ok: true, provider: providerLabel, configured: Boolean(apiKey()), authEnabled: authConfigured, training: training ? training.kind : trainingProblem ? 'unreachable' : 'off', vision: aiChain.some((p) => p.key() && p.vision) });
 
   if (path === '/cyclops.apk') {
     if (!['GET', 'HEAD'].includes(request.method)) return json(response, 405, { error: 'Method not allowed.' });
@@ -556,6 +661,8 @@ export async function serve(request, response) {
   if (path === '/api/training') return trainingRecord(request, response, session);
   if (path === '/api/training/summary') return trainingSummary(request, response, session);
   if (path === '/api/ask') return answer(request, response, session);
+  if (path === '/api/class') return classAction(request, response, session);
+  if (path === '/api/class/stream' || path === '/api/class/state') return classStream(request, response, session, url);
   if (path === '/api/ai-check') return json(response, 200, apiKey() ? await checkAi() : { ok: false, reason: 'no API key' });
   if (path.startsWith('/api/')) return json(response, 404, { error: 'Not found.' });
   if (!['GET', 'HEAD'].includes(request.method)) return json(response, 405, { error: 'Method not allowed.' });

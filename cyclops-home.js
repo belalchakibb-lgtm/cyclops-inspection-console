@@ -46,6 +46,9 @@
     work: () => { closeMenu(); if (window.CYWORK) window.CYWORK.open('ut-path'); },
     twin: () => { closeMenu(); if (window.CYTWIN) window.CYTWIN.open('APVG'); },
     defects: () => { closeMenu(); if (window.CYDEF) window.CYDEF.open('crack'); },
+    eye: () => { closeMenu(); if (window.CYEYE) window.CYEYE.open(); },
+    live: () => { closeMenu(); if (window.CYLIVE) window.CYLIVE.open(); },
+    copilot: () => { closeMenu(); if (window.CYCOPILOT) window.CYCOPILOT.open(); },
     ut: () => procedures('UT', '.cyut'), rt: () => procedures('RT', '.cyrt'), mt: () => procedures('MT', '.cymt'), pt: () => procedures('PT', '.cypt'),
     home: () => { closeMenu(); show(); }
   };
@@ -58,6 +61,7 @@
       ['pro', '🎖', ['Professional courses', 'Cours professionnels'], ['Narrated: code requirements, blocks, acceptance criteria', 'Commentés : exigences des codes, blocs, critères d’acceptation']],
       ['teacher', '📚', ['ASME/API AI teacher', 'Formateur IA ASME/API'], ['Lessons, calculators and a final exam on the codes', 'Leçons, calculateurs et examen final sur les codes']],
       ['quiz', '❓', ['Quiz', 'Quiz'], ['Test yourself by method and level', 'Testez-vous par méthode et par niveau']],
+      ['live', '🎮', ['Live classroom', 'Classe en direct'], ['Trainer on the projector, everyone answers on their phone', 'Formateur au projecteur, chacun répond sur son téléphone']],
       ['dict', '📖', ['Visual dictionary', 'Dictionnaire visuel'], ['Every technical word explained simply', 'Chaque mot technique expliqué simplement']]] },
     { t: ['Practise', 'S’entraîner'], items: [
       ['ut', '📟', ['UT flaw detector simulator', 'Simulateur de détecteur UT'], ['Indications, DAC, hidden flaws, material/frequency explorer', 'Indications, DAC, défauts cachés, explorateur matériau/fréquence']],
@@ -75,6 +79,8 @@
     { t: ['Field work', 'Terrain'], items: [
       ['tools', '📋', ['Field inspections', 'Inspections terrain'], ['Checklists, photos, indications, reports — works offline', 'Listes, photos, indications, rapports — hors ligne']],
       ['ai', '🤖', ['AI assistant', 'Assistant IA'], ['Ask anything, by text or voice, with sources', 'Posez vos questions, à l’écrit ou à la voix, avec sources']],
+      ['eye', '👁', ['AI eye: photo diagnosis', 'Œil IA : diagnostic photo'], ['Photo of a weld or corrosion: likely defects, how to confirm, 3D lesson', 'Photo d’une soudure ou de corrosion : défauts probables, comment confirmer, leçon 3D']],
+      ['copilot', '🎙', ['Voice co-pilot', 'Copilote vocal'], ['Hands-free: ask out loud, hear the answer', 'Mains libres : demandez à voix haute, écoutez la réponse']],
       ['photo', '📷', ['Photo analysis', 'Analyse de photo'], ['Send a photo of equipment or a defect to the AI', 'Envoyez une photo d’équipement ou de défaut à l’IA']],
       ['progress', '🏆', ['My progress', 'Ma progression'], ['Analytics, achievements, certificates of completion', 'Statistiques, succès, attestations de suivi']]] }
   ];

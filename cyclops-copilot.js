@@ -1,0 +1,206 @@
+/* CYCLOPS voice co-pilot: hands-free questions on site. Tap the big microphone (or turn on hands-free mode),
+   speak, and the answer is read aloud: short, with its source named. Voice commands: "open …" (any CYCLOPS
+   page, course, defect or mechanism), "repeat", "stop", "goodbye". Works in Chrome / Edge and in the CYCLOPS
+   Android app. Training and field support only: the code and the approved procedure decide.
+   window.CYCOPILOT = { open(), close() } */
+(function () {
+  'use strict';
+  const L = (en, fr) => (typeof lang !== 'undefined' && lang === 'fr') ? fr : en;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const SR = () => window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  const synth = () => (typeof speechSynthesis !== 'undefined' ? speechSynthesis : null);
+  const fold = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’']/g, ' ').trim();
+  const css = `
+.cycp { width: min(560px, 96vw); max-height: 92vh; padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); color: var(--text); }
+.cycp::backdrop { background: rgba(3, 7, 20, .72); }
+.cycp[open] { animation: cycp-in .2s ease-out; } @keyframes cycp-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.cycp-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.cycp-head strong { font-size: 1.1rem; } .cycp-head span { display: block; color: var(--muted); font-size: 12px; }
+.cycp-body { padding: 18px 16px 20px; display: grid; gap: 14px; justify-items: center; overflow: auto; max-height: calc(92vh - 64px); box-sizing: border-box; }
+.cycp-mic { width: 148px; height: 148px; border-radius: 50%; border: 0; background: radial-gradient(circle at 35% 30%, #8f76ff, var(--accent)); color: #fff; font-size: 3.4rem; cursor: pointer; box-shadow: 0 10px 40px rgba(118, 87, 232, .45); position: relative; }
+.cycp-mic:focus-visible { outline: 4px solid var(--blue); outline-offset: 4px; }
+.cycp-mic.listen { background: radial-gradient(circle at 35% 30%, #ff8a8a, #e2445c); box-shadow: 0 0 0 0 rgba(226, 68, 92, .6); animation: cycp-pulse 1.3s infinite; }
+.cycp-mic.think { background: radial-gradient(circle at 35% 30%, #7cc4ff, #2f80ed); }
+.cycp-mic.speak { background: radial-gradient(circle at 35% 30%, #7be3a8, #27ae60); }
+@keyframes cycp-pulse { 0% { box-shadow: 0 0 0 0 rgba(226, 68, 92, .55); } 100% { box-shadow: 0 0 0 26px rgba(226, 68, 92, 0); } }
+.cycp-state { font-weight: 800; font-size: 1.15rem; text-align: center; min-height: 1.4em; }
+.cycp-heard { color: var(--muted); font-style: italic; text-align: center; min-height: 1.3em; }
+.cycp-answer { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--panel); line-height: 1.55; font-size: 1.05rem; white-space: pre-wrap; }
+.cycp-answer small { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; }
+.cycp-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: 100%; }
+.cycp-row button { flex: 1 1 140px; min-height: 48px; font-weight: 700; }
+.cycp-toggle.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.cycp-type { display: flex; gap: 6px; width: 100%; } .cycp-type input { flex: 1; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); padding: 10px; font: inherit; }
+.cycp-help { color: var(--muted); font-size: 13px; width: 100%; } .cycp-help summary { cursor: pointer; font-weight: 700; } .cycp-help li { margin: 3px 0; }
+@media (max-width: 640px) { .cycp { width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; } .cycp-body { max-height: calc(100dvh - 64px); } }
+@media (prefers-reduced-motion: reduce) { .cycp[open], .cycp-mic.listen { animation: none; } }
+`;
+  const style = () => { if (!document.getElementById('cycp-css')) { const s = document.createElement('style'); s.id = 'cycp-css'; s.textContent = css; document.head.appendChild(s); } };
+
+  const st = { dlg: null, phase: 'idle', heard: '', answer: '', source: '', handsFree: false, rec: null, history: [], misses: 0, token: 0 };
+
+  function open() {
+    style();
+    if (st.dlg) { st.dlg.showModal && !st.dlg.open && st.dlg.showModal(); return; }
+    const dlg = document.createElement('dialog'); dlg.className = 'cycp';
+    dlg.innerHTML = `<div class="cycp-head"><div><strong>🎙 ${L('Voice co-pilot', 'Copilote vocal')}</strong><span>${L('Ask out loud, hear the answer · training and field support', 'Demandez à voix haute, écoutez la réponse · formation et aide terrain')}</span></div><button type="button" data-cp="close" aria-label="${L('Close', 'Fermer')}">✕</button></div><div class="cycp-body"></div>`;
+    document.body.appendChild(dlg);
+    dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('[data-cp="close"]')) close(); });
+    dlg.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
+    st.dlg = dlg; dlg.showModal(); draw();
+  }
+
+  function close() {
+    st.handsFree = false; st.token++;
+    stopListening(); const s = synth(); if (s) s.cancel();
+    if (st.dlg) { st.dlg.close(); st.dlg.remove(); st.dlg = null; }
+    st.phase = 'idle';
+  }
+
+  const STATE = () => ({ idle: L('Tap the microphone and speak', 'Touchez le micro et parlez'), listen: L('Listening…', 'Je vous écoute…'), think: L('Thinking…', 'Je réfléchis…'), speak: L('Speaking… (tap to stop)', 'Je parle… (touchez pour arrêter)') })[st.phase];
+  const ICON = { idle: '🎙', listen: '👂', think: '💭', speak: '🔊' };
+
+  function draw() {
+    if (!st.dlg) return;
+    const can = Boolean(SR());
+    const b = st.dlg.querySelector('.cycp-body');
+    b.innerHTML = `<button type="button" class="cycp-mic ${st.phase}" data-cp="mic" aria-label="${esc(STATE())}">${ICON[st.phase]}</button>
+<div class="cycp-state" aria-live="polite">${esc(STATE())}</div><div class="cycp-heard">${st.heard ? '“' + esc(st.heard) + '”' : ''}</div>
+${st.answer ? `<div class="cycp-answer">${esc(st.answer)}${st.source ? `<small>${esc(st.source)}</small>` : ''}</div>` : ''}
+${can ? '' : `<p class="cycp-help" style="text-align:center">${L('Voice input is not available in this browser. Use Chrome or Edge, or the CYCLOPS Android app (update it if needed). You can type below.', 'La saisie vocale n’est pas disponible dans ce navigateur. Utilisez Chrome ou Edge, ou l’application Android CYCLOPS (mettez-la à jour si besoin). Vous pouvez écrire ci-dessous.')}</p>`}
+<div class="cycp-row"><button type="button" class="cycp-toggle ${st.handsFree ? 'on' : ''}" data-cp="hands" ${can ? '' : 'disabled'} aria-pressed="${st.handsFree}">🙌 ${L('Hands-free', 'Mains libres')}: ${st.handsFree ? L('on', 'activé') : L('off', 'désactivé')}</button><button type="button" data-cp="repeat" ${st.answer ? '' : 'disabled'}>🔁 ${L('Repeat', 'Répéter')}</button></div>
+<form class="cycp-type" data-cp-form><input type="text" maxlength="500" placeholder="${esc(L('…or type a question', '…ou écrivez une question'))}" aria-label="${esc(L('Question', 'Question'))}"><button type="submit">➤</button></form>
+<details class="cycp-help"><summary>${L('What can I say?', 'Que puis-je dire ?')}</summary><ul>
+<li>${L('A question: “What is the minimum dwell time for penetrant?”', 'Une question : « Quel est le temps de pénétration minimal en ressuage ? »')}</li>
+<li>${L('“Open the UT course”, “open HTHA”, “open the 3D defect lab”', '« Ouvre le cours UT », « ouvre HTHA », « ouvre le labo 3D des défauts »')}</li>
+<li>${L('“Repeat”, “stop”, and “goodbye” to leave hands-free mode', '« Répète », « stop », et « au revoir » pour quitter le mode mains libres')}</li>
+<li>${L('Hands-free: after each answer it listens again by itself.', 'Mains libres : après chaque réponse, il réécoute tout seul.')}</li></ul>
+<p>${L('Answers are short and name their source. Always check the code edition and the approved procedure.', 'Les réponses sont courtes et citent leur source. Vérifiez toujours l’édition du code et la procédure approuvée.')}</p></details>`;
+    b.querySelector('[data-cp="mic"]').addEventListener('click', micTap);
+    b.querySelector('[data-cp="hands"]').addEventListener('click', () => { st.handsFree = !st.handsFree; st.misses = 0; draw(); if (st.handsFree && st.phase === 'idle') listen(); });
+    b.querySelector('[data-cp="repeat"]').addEventListener('click', () => speak(st.answer));
+    b.querySelector('[data-cp-form]').addEventListener('submit', (e) => { e.preventDefault(); const i = e.target.querySelector('input'); const q = i.value.trim(); if (q) { i.value = ''; st.heard = q; handle(q); } });
+  }
+
+  function setPhase(p) { st.phase = p; draw(); }
+
+  function micTap() {
+    if (st.phase === 'speak') { const s = synth(); if (s) s.cancel(); st.token++; setPhase('idle'); return; }
+    if (st.phase === 'listen') { stopListening(); return; }
+    if (st.phase === 'think') return;
+    listen();
+  }
+
+  function stopListening() { if (st.rec) { try { st.rec.abort(); } catch { /* already stopped */ } st.rec = null; } }
+
+  function listen() {
+    const R = SR(); if (!R || !st.dlg) return;
+    const s = synth(); if (s) s.cancel();
+    stopListening();
+    const rec = new R(); st.rec = rec;
+    rec.lang = L('en-US', 'fr-FR'); rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+    let final = '', got = false;
+    rec.onstart = () => { st.heard = ''; setPhase('listen'); };
+    rec.onresult = (e) => {
+      let text = '';
+      for (let i = e.resultIndex || 0; i < e.results.length; i++) { text += e.results[i][0].transcript; if (e.results[i].isFinal) final = text; }
+      st.heard = text; got = true;
+      const h = st.dlg && st.dlg.querySelector('.cycp-heard'); if (h) h.textContent = '“' + text + '”';
+    };
+    rec.onerror = (e) => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { st.handsFree = false; st.answer = L('The microphone is blocked. Allow it for CYCLOPS in the browser or phone settings.', 'Le micro est bloqué. Autorisez-le pour CYCLOPS dans les réglages du navigateur ou du téléphone.'); st.source = ''; }
+      if (e.error === 'network') { st.answer = L('Voice recognition needs an internet connection.', 'La reconnaissance vocale a besoin d’Internet.'); st.source = ''; }
+    };
+    rec.onend = () => {
+      if (st.rec !== rec) return;
+      st.rec = null;
+      const text = (final || (got ? st.heard : '')).trim();
+      if (text) { st.misses = 0; handle(text); return; }
+      st.misses += 1;
+      if (st.handsFree && st.misses < 3 && st.dlg) { setTimeout(() => { if (st.handsFree && st.phase !== 'think') listen(); }, 300); setPhase('idle'); return; }
+      if (st.misses >= 3) st.handsFree = false;
+      setPhase('idle');
+    };
+    try { rec.start(); } catch { st.rec = null; setPhase('idle'); }
+  }
+
+  // ---------- voice commands, then the AI ----------
+  function command(text) {
+    const t = fold(text).replace(/[.!?,;]+$/g, '');
+    if (/^(stop|arrete|arretez|silence|tais toi|stop talking)$/.test(t)) return () => { const s = synth(); if (s) s.cancel(); st.token++; setPhase('idle'); };
+    if (/^(repeat|say (it|that) again|repete|repetez|encore)$/.test(t)) return () => speak(st.answer);
+    if (/^(goodbye|bye|good bye|au revoir|fin|termine|end hands free|quit)$/.test(t)) return () => { st.handsFree = false; speak(L('Goodbye. Hands-free mode is off.', 'Au revoir. Le mode mains libres est désactivé.'), { noLoop: true }); };
+    const m = t.match(/^(?:open|show|go to|launch|ouvre|ouvrir|ouvrez|montre|montrez|affiche|lance|va a|aller a)\s+(?:the |le |la |les |l |un |une |me |moi )*(.+)$/);
+    if (m && window.CYSEARCH) {
+      const hits = window.CYSEARCH.find(m[1]);
+      if (hits.length) {
+        const h = hits[0], name = Array.isArray(h.t) ? h.t[L(0, 1)] : h.t;
+        return () => { st.handsFree = false; st.answer = L('Opening: ', 'J’ouvre : ') + name; st.source = ''; speak(st.answer, { noLoop: true, after: () => { close(); h.go(); } }); };
+      }
+      return () => speak(L('I did not find “', 'Je n’ai pas trouvé « ') + m[1] + L('” in CYCLOPS.', ' » dans CYCLOPS.'));
+    }
+    return null;
+  }
+
+  async function handle(text) {
+    const cmd = command(text);
+    if (cmd) { cmd(); return; }
+    const my = ++st.token;
+    st.answer = ''; st.source = ''; setPhase('think');
+    try {
+      const r = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: text, lang: L('en', 'fr'), mode: 'voice', history: st.history.slice(-6) }) });
+      const j = await r.json().catch(() => ({}));
+      if (my !== st.token) return;
+      if (!r.ok) throw new Error(j.error || L('The AI did not answer.', 'L’IA n’a pas répondu.'));
+      const clean = String(j.answer || '').replace(/\[S\d+\]/g, '').replace(/[*#_`>|]/g, '').replace(/\n{2,}/g, '\n').trim();
+      st.answer = clean;
+      st.source = [...new Set((j.sources || []).map((s) => s.source || s.label || '').filter(Boolean))].slice(0, 3).join(' · ');
+      st.history.push({ role: 'user', content: text }, { role: 'assistant', content: clean });
+      st.history = st.history.slice(-8);
+      speak(clean);
+    } catch (e) {
+      if (my !== st.token) return;
+      st.answer = e.message || L('No connection to the server.', 'Pas de connexion au serveur.'); st.source = '';
+      speak(st.answer, { noLoop: true });
+    }
+  }
+
+  function speak(text, { noLoop = false, after = null } = {}) {
+    const s = synth();
+    const next = () => {
+      if (after) { after(); return; }
+      if (!st.dlg) return;
+      setPhase('idle');
+      if (st.handsFree && !noLoop) setTimeout(() => { if (st.handsFree && st.phase === 'idle') listen(); }, 400);
+    };
+    if (!text) { next(); return; }
+    if (!s || typeof SpeechSynthesisUtterance === 'undefined') { draw(); next(); return; }
+    s.cancel();
+    const my = ++st.token;
+    const u = new SpeechSynthesisUtterance(text);
+    const code = L('en', 'fr');
+    u.lang = code === 'fr' ? 'fr-FR' : 'en-US';
+    const v = window.CYVOICE && window.CYVOICE.pick(code); if (v) u.voice = v;
+    u.rate = 1;
+    u.onend = () => { if (my === st.token) next(); };
+    u.onerror = () => { if (my === st.token) next(); };
+    setPhase('speak');
+    s.speak(u);
+  }
+
+  // Top-bar button next to Search (a floating button would cover page controls on phones).
+  function headerButton() {
+    const actions = document.querySelector('.head-actions'); if (!actions || document.getElementById('copilot-open')) return;
+    const b = document.createElement('button'); b.type = 'button'; b.id = 'copilot-open';
+    const label = () => { b.textContent = '🎙 ' + L('Co-pilot', 'Copilote'); b.title = L('Voice co-pilot: ask out loud, hear the answer', 'Copilote vocal : demandez à voix haute, écoutez la réponse'); };
+    label(); b.addEventListener('click', open);
+    const search = document.getElementById('search-open');
+    if (search) search.after(b); else actions.insertBefore(b, actions.firstChild);
+    const sw = document.getElementById('lang'); if (sw) sw.addEventListener('change', label);
+  }
+  const init = () => setTimeout(headerButton, 120); // after the Search button exists
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+
+  if (window.CYLAB) window.CYLAB.register({ icon: '🎙', available: () => true, open, title: () => L('Voice co-pilot', 'Copilote vocal'), desc: () => L('Hands-free on site: ask out loud, hear a short answer with its source, say “open …” to jump anywhere.', 'Mains libres sur le terrain : demandez à voix haute, écoutez une réponse courte avec sa source, dites « ouvre … » pour aller partout.') });
+  window.CYCOPILOT = { open, close };
+}());

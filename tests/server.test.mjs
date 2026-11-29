@@ -43,13 +43,18 @@ before(async () => {
     if (body.model === 'broken/model') { res.writeHead(404, { 'Content-Type': 'application/json' }); return res.end('{"detail":"not found"}'); }
     lastAiBody = body;
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ choices: [{ message: { content: 'Réponse de test [S1]' }, finish_reason: 'stop' }] }));
+    const system = String(body.messages?.[0]?.content || '');
+    // photo diagnosis: a JSON answer wrapped in chatter, with one bad value the server must clean
+    const content = system.includes('PHOTO DIAGNOSIS MODE')
+      ? 'Here you go:\n{"subject":"Carbon steel pipe under removed insulation","quality":"good","observations":["Brown scale","Local wall loss"],"candidates":[{"name":"Corrosion under insulation (CUI)","kind":"damage","ref":"API RP 571 § 3.22","likelihood":"high","why":"Under insulation, wet"},{"name":"Atmospheric corrosion","kind":"damage","ref":"","likelihood":"certain","why":"x"}],"confirm":[{"method":"ut","why":"Thickness"}],"needed":["Temperature"],"safety":"","summary":"Probably CUI.","extra":"<script>"}'
+      : 'Réponse de test [S1]';
+    res.end(JSON.stringify({ choices: [{ message: { content }, finish_reason: 'stop' }] }));
   }).listen(FAKE_AI_PORT, '127.0.0.1');
   server = await startServer({
     CYCLOPS_USERS: 'tester:a-long-test-password:inspector,boss:another-long-password:admin',
     SESSION_SECRET: 'x'.repeat(40),
     NVIDIA_API_KEY: 'test-key',
-    NVIDIA_MODELS: 'broken/model,good/model',
+    NVIDIA_MODELS: 'broken/model,good/model,good/vision-model',
     AI_BASE_URL: `http://127.0.0.1:${FAKE_AI_PORT}/v1/chat/completions`
   });
   adminCookie = (await login('boss', 'another-long-password')).cookie;
@@ -373,4 +378,108 @@ test('outside production a wrong setting still stops the server at once', async 
   child.stderr.resume(); child.stdout.resume();
   const code = await new Promise((resolve) => child.on('exit', resolve));
   assert.notEqual(code, 0);
+});
+
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+const askAs = (cookie, body) => fetch(`${base}/api/ask`, { method: 'POST', headers: { 'Content-Type': 'application/json', cookie }, body: JSON.stringify(body) });
+
+test('AI eye: a photo goes to an image model; the diagnosis comes back cleaned, with RP 571 names in the instructions', async () => {
+  assert.equal((await askAs(adminCookie, { q: 'Diagnose', lang: 'en', mode: 'eye' })).status, 400, 'no photo, no diagnosis');
+  aiCalls.length = 0;
+  const r = await askAs(adminCookie, { q: 'Diagnose this inspection photo.', lang: 'en', mode: 'eye', image: { dataUrl: PNG } });
+  assert.equal(r.status, 200);
+  const body = await r.json();
+  assert.deepEqual(aiCalls, ['good/vision-model'], 'only an image-capable model sees photos');
+  const system = lastAiBody.messages[0].content;
+  assert.match(system, /PHOTO DIAGNOSIS MODE/);
+  assert.match(system, /High-temperature hydrogen attack/, 'the 67 mechanism names are given');
+  assert.match(system, /Never state accepted, rejected/);
+  assert.equal(lastAiBody.messages.at(-1).content[1].type, 'image_url');
+  const d = body.diagnosis;
+  assert.equal(d.subject, 'Carbon steel pipe under removed insulation');
+  assert.equal(d.quality, 'high');
+  assert.equal(d.candidates[0].ref, 'API RP 571 § 3.22');
+  assert.equal(d.candidates[1].likelihood, 'low', 'an unknown likelihood is lowered, never raised');
+  assert.equal(d.confirm[0].method, 'UT');
+  assert.equal(d.extra, undefined, 'unknown fields are dropped');
+});
+
+test('voice co-pilot: short spoken answers are asked for on the server', async () => {
+  const r = await askAs(adminCookie, { q: 'Minimum dwell time for penetrant?', lang: 'en', mode: 'voice' });
+  assert.equal(r.status, 200);
+  const system = lastAiBody.messages[0].content;
+  assert.match(system, /VOICE CO-PILOT MODE/);
+  assert.doesNotMatch(system, /PHOTO DIAGNOSIS MODE/);
+  const page = await fetch(`${base}/`, { headers: { cookie: adminCookie } });
+  assert.match(page.headers.get('permissions-policy'), /microphone=\(self\)/);
+  assert.equal((await (await fetch(`${base}/api/health`)).json()).vision, true);
+});
+
+test('live classroom engine: answers stay hidden until the reveal, fast right answers score more, early end scores asked questions only', async () => {
+  const { createClassrooms, cleanQuestions } = await import('../classroom.mjs');
+  let t = 1000; const timers = [];
+  const finished = [];
+  const rooms = createClassrooms({ now: () => t, onFinish: (r) => finished.push(r), schedule: (f) => { timers.push(f); return timers.length; }, cancel: () => {} });
+  const Q = (a) => ({ q: ['Q?', 'Q ?'], o: [['A', 'A'], ['B', 'B'], ['C', 'C']], a, why: ['Because', 'Parce que'] });
+  assert.equal(cleanQuestions([{ q: 'x', o: [['only one']], a: 0 }]), null);
+  assert.equal(cleanQuestions([{ q: 'x', o: [['a'], ['b']], a: 5 }]), null);
+  assert.throws(() => rooms.create('boss', { questions: [] }), /not valid/);
+  const code = rooms.create('boss', { title: 'UT', course: 'UT', seconds: 20, questions: [Q(1), Q(0), Q(2)] });
+  assert.match(code, /^\d{6}$/);
+  rooms.join('ann', code); rooms.join('bob', code); rooms.join('cid', code);
+  assert.throws(() => rooms.control('ann', code, 'start'), /Only the trainer/);
+  rooms.control('boss', code, 'start');
+  let v = rooms.view('ann', code);
+  assert.equal(v.phase, 'question');
+  assert.equal(v.reveal, null); assert.equal(v.question.a, undefined, 'the right answer is not sent before the reveal');
+  t += 2000; rooms.answer('ann', code, 0, 1);   // right and fast
+  t += 14000; rooms.answer('bob', code, 0, 1);  // right but slow
+  assert.throws(() => rooms.answer('bob', code, 0, 2), /already answered/);
+  assert.equal(rooms.view('ann', code).me.answer.ok, undefined, 'no right/wrong before the reveal');
+  rooms.answer('cid', code, 0, 0);              // wrong: everyone answered, so it reveals itself
+  v = rooms.view('ann', code);
+  assert.equal(v.phase, 'reveal'); assert.equal(v.reveal.a, 1); assert.deepEqual(v.reveal.counts, [1, 2, 0]);
+  const [first, second] = v.leaderboard;
+  assert.equal(first.user, 'ann'); assert.equal(second.user, 'bob'); assert.ok(first.score > second.score);
+  assert.equal(rooms.view('cid', code).me.answer.pts, 0);
+  rooms.control('boss', code, 'next');
+  timers.at(-1)();                              // time is up with no answers
+  assert.equal(rooms.view('boss', code).phase, 'reveal');
+  rooms.control('boss', code, 'end');           // ended after 2 of 3 questions
+  assert.equal(rooms.view('ann', code).phase, 'end');
+  assert.equal(finished.length, 1);
+  assert.equal(finished[0].asked, 2);
+  assert.deepEqual(finished[0].results.map((r) => [r.user, r.percent]).sort(), [['ann', 50], ['bob', 50], ['cid', 0]]);
+  rooms.control('boss', code, 'end');
+  assert.throws(() => rooms.view('ann', code), /No class/);
+  const lobby = rooms.create('boss', { questions: [Q(0)] }); rooms.join('ann', lobby);
+  rooms.control('boss', lobby, 'end');          // closed from the lobby: nothing recorded
+  assert.equal(finished.length, 1);
+});
+
+test('live classroom over HTTP: only supervisors and admins open a class; players follow it live', async () => {
+  const cookie = await asInspector();
+  const post = (c, body) => fetch(`${base}/api/class`, { method: 'POST', headers: { 'Content-Type': 'application/json', cookie: c }, body: JSON.stringify(body) });
+  const questions = [{ q: ['2 + 2?', '2 + 2 ?'], o: [['4', '4'], ['5', '5']], a: 0, why: ['Arithmetic', 'Calcul'] }];
+  assert.equal((await post(cookie, { action: 'create', questions })).status, 403);
+  const created = await post(adminCookie, { action: 'create', title: ['Test', 'Test'], seconds: 20, questions });
+  assert.equal(created.status, 200);
+  const { code } = await created.json();
+  assert.equal((await post(cookie, { action: 'join', code: '000000' })).status, 404);
+  assert.equal((await post(cookie, { action: 'join', code })).status, 200);
+  const stream = await fetch(`${base}/api/class/stream?code=${code}`, { headers: { cookie } });
+  assert.match(stream.headers.get('content-type'), /text\/event-stream/);
+  const reader = stream.body.getReader();
+  let text = '';
+  while (!text.includes('data: ')) text += new TextDecoder().decode((await reader.read()).value);
+  assert.equal(JSON.parse(text.split('data: ')[1].split('\n')[0]).phase, 'lobby');
+  await reader.cancel();
+  assert.equal((await post(cookie, { action: 'start', code })).status, 403, 'a player cannot drive the class');
+  assert.equal((await post(adminCookie, { action: 'start', code })).status, 200);
+  const answered = await (await post(cookie, { action: 'answer', code, index: 0, choice: 0 })).json();
+  assert.equal(answered.phase, 'reveal', 'the only player answered, so the answer shows');
+  assert.equal(answered.me.answer.ok, true);
+  const state = await (await fetch(`${base}/api/class/state?code=${code}`, { headers: { cookie: adminCookie } })).json();
+  assert.equal(state.isHost, true);
+  assert.equal((await fetch(`${base}/api/class/state?code=${code}`)).status, 401, 'signed-out visitors see nothing');
 });

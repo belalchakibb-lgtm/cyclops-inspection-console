@@ -1,8 +1,10 @@
 package dz.aqcs.cyclops;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -11,6 +13,9 @@ import android.os.Environment;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.provider.MediaStore;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.Base64;
@@ -48,10 +53,14 @@ public class MainActivity extends Activity {
     static final String HOME = "https://cyclopsaqcs.onrender.com/";
     static final String HOST = "cyclopsaqcs.onrender.com";
     static final int FILE_REQUEST = 41;
+    static final int MIC_REQUEST = 42;
     static final int CHUNK = 3000;
 
     WebView web;
     ValueCallback<Uri[]> fileCallback;
+    Uri cameraUri;                     // where the camera app writes a new photo
+    SpeechRecognizer recognizer;
+    String pendingListenLang = null;   // waiting for the microphone permission
     TextToSpeech tts;
     volatile boolean ttsReady = false;
     volatile String voiceLangs = "";   // languages the phone can really speak, e.g. "en-US,fr-FR"
@@ -89,6 +98,24 @@ public class MainActivity extends Activity {
         "if(t==='end')fire(u,'end');else fire(u,'error','synthesis-failed')};" +
         "try{Object.defineProperty(window,'speechSynthesis',{value:S,configurable:true,writable:true})}catch(e){}" +
         "window.SpeechSynthesisUtterance=U;" +
+        // Speech recognition (voice questions, voice co-pilot) on top of Android's SpeechRecognizer.
+        "if(B.listen&&!window.SpeechRecognition){var cur=null;" +
+        "function R(){this.lang='';this.continuous=false;this.interimResults=false;this.maxAlternatives=1;" +
+        "this.onstart=null;this.onresult=null;this.onend=null;this.onerror=null;this._l={};}" +
+        "R.prototype.addEventListener=U.prototype.addEventListener;R.prototype.removeEventListener=U.prototype.removeEventListener;" +
+        "function rf(r,t,e){e=e||{};e.type=t;try{if(r['on'+t])r['on'+t](e)}catch(x){console.error(x)}" +
+        "(r._l[t]||[]).slice().forEach(function(f){try{f(e)}catch(x){console.error(x)}})}" +
+        "R.prototype.start=function(){if(cur&&cur!==this){var o=cur;cur=null;rf(o,'end')}cur=this;" +
+        "B.listen(String(this.lang||document.documentElement.lang||'en-US'),!!this.interimResults)};" +
+        "R.prototype.stop=function(){if(cur===this)B.stopListening()};" +
+        "R.prototype.abort=function(){if(cur===this)B.cancelListening()};" +
+        "window.__cySTT=function(t,v){var r=cur;if(!r)return;" +
+        "if(t==='start'){rf(r,'start');rf(r,'audiostart');return}" +
+        "if(t==='partial'||t==='final'){var a=[{transcript:String(v||''),confidence:0.9}];a.isFinal=t==='final';" +
+        "a.item=function(i){return a[i]};var l=[a];l.item=function(i){return l[i]};rf(r,'result',{results:l,resultIndex:0});return}" +
+        "if(t==='error'){rf(r,'error',{error:v||'network'});return}" +
+        "if(t==='end'){cur=null;rf(r,'end')}};" +
+        "window.SpeechRecognition=R;window.webkitSpeechRecognition=R;}" +
         "var oc=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){" +
         "var h=this.href||'';if(this.hasAttribute('download')&&(h.indexOf('blob:')===0||h.indexOf('data:')===0)){" +
         "var name=this.getAttribute('download')||'cyclops-file';" +
@@ -172,14 +199,23 @@ public class MainActivity extends Activity {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = callback;
                 try {
-                    Intent intent = params.createIntent();
+                    Intent pick = params.createIntent();
                     if (params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) {
-                        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                        pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    }
+                    // Photos: offer the camera too (or open it directly when the page asks for capture).
+                    Intent camera = acceptsImages(params) ? cameraIntent() : null;
+                    Intent intent = pick;
+                    if (camera != null && params.isCaptureEnabled()) intent = camera;
+                    else if (camera != null) {
+                        intent = Intent.createChooser(pick, "Photo");
+                        intent.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{camera});
                     }
                     startActivityForResult(intent, FILE_REQUEST);
                     return true;
                 } catch (Exception e) {
                     fileCallback = null;
+                    dropCameraUri();
                     return false;
                 }
             }
@@ -259,6 +295,21 @@ public class MainActivity extends Activity {
         public void stop() { if (tts != null) tts.stop(); }
 
         @JavascriptInterface
+        public void listen(String lang, boolean partial) { runOnUiThread(() -> startListening(lang, partial)); }
+
+        @JavascriptInterface
+        public void stopListening() { runOnUiThread(() -> { if (recognizer != null) recognizer.stopListening(); }); }
+
+        @JavascriptInterface
+        public void cancelListening() {
+            runOnUiThread(() -> {
+                pendingListenLang = null;
+                if (recognizer != null) recognizer.cancel();
+                sttJs("end", "");
+            });
+        }
+
+        @JavascriptInterface
         public String voiceLangs() { return voiceLangs; }
 
         @JavascriptInterface
@@ -308,6 +359,111 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 toast("Could not save the file.");
             }
+        }
+    }
+
+    // ---------- Speech recognition ----------
+    boolean pendingPartial = false;
+
+    void sttJs(String event, String value) {
+        String code = "window.__cySTT&&window.__cySTT(" + JSONObject.quote(event) + "," + JSONObject.quote(value == null ? "" : value) + ")";
+        runOnUiThread(() -> { if (web != null) web.evaluateJavascript(code, null); });
+    }
+
+    void startListening(String lang, boolean partial) {
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) { sttJs("error", "service-not-allowed"); sttJs("end", ""); return; }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            pendingListenLang = lang == null ? "en-US" : lang;
+            pendingPartial = partial;
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MIC_REQUEST);
+            return;
+        }
+        if (tts != null) tts.stop(); // do not listen to our own voice
+        if (recognizer == null) {
+            recognizer = SpeechRecognizer.createSpeechRecognizer(this);
+            recognizer.setRecognitionListener(new RecognitionListener() {
+                @Override public void onReadyForSpeech(Bundle b) { sttJs("start", ""); }
+                @Override public void onBeginningOfSpeech() { }
+                @Override public void onRmsChanged(float v) { }
+                @Override public void onBufferReceived(byte[] b) { }
+                @Override public void onEndOfSpeech() { }
+                @Override public void onEvent(int t, Bundle b) { }
+                @Override public void onPartialResults(Bundle b) { String s = first(b); if (!s.isEmpty()) sttJs("partial", s); }
+                @Override public void onResults(Bundle b) { sttJs("final", first(b)); sttJs("end", ""); }
+                @Override public void onError(int code) { sttJs("error", sttError(code)); sttJs("end", ""); }
+            });
+        }
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang == null ? "en-US" : lang);
+        i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, partial);
+        i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+        recognizer.cancel();
+        recognizer.startListening(i);
+    }
+
+    static String first(Bundle b) {
+        ArrayList<String> r = b == null ? null : b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+        return r == null || r.isEmpty() || r.get(0) == null ? "" : r.get(0);
+    }
+
+    static String sttError(int code) {
+        switch (code) {
+            case SpeechRecognizer.ERROR_NO_MATCH:
+            case SpeechRecognizer.ERROR_SPEECH_TIMEOUT: return "no-speech";
+            case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS: return "not-allowed";
+            case SpeechRecognizer.ERROR_AUDIO: return "audio-capture";
+            case SpeechRecognizer.ERROR_NETWORK:
+            case SpeechRecognizer.ERROR_NETWORK_TIMEOUT:
+            case SpeechRecognizer.ERROR_SERVER: return "network";
+            case SpeechRecognizer.ERROR_CLIENT: return "aborted";
+            default: return "aborted";
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode != MIC_REQUEST) return;
+        String lang = pendingListenLang;
+        pendingListenLang = null;
+        if (lang == null) return;
+        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) startListening(lang, pendingPartial);
+        else { sttJs("error", "not-allowed"); sttJs("end", ""); }
+    }
+
+    // ---------- Camera for photo inputs ----------
+    static boolean acceptsImages(WebChromeClient.FileChooserParams params) {
+        String[] types = params.getAcceptTypes();
+        if (types == null || types.length == 0) return true;
+        for (String t : types) if (t == null || t.isEmpty() || t.startsWith("image/") || t.equals("*/*")) return true;
+        return false;
+    }
+
+    Intent cameraIntent() {
+        if (Build.VERSION.SDK_INT < 29) return null; // older phones: gallery only (no storage permission asked)
+        try {
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.MediaColumns.DISPLAY_NAME, "CYCLOPS_" + System.currentTimeMillis() + ".jpg");
+            v.put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg");
+            v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/CYCLOPS");
+            cameraUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+            if (cameraUri == null) return null;
+            Intent camera = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            camera.putExtra(MediaStore.EXTRA_OUTPUT, cameraUri);
+            camera.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if (camera.resolveActivity(getPackageManager()) == null) { dropCameraUri(); return null; }
+            return camera;
+        } catch (Exception e) {
+            dropCameraUri();
+            return null;
+        }
+    }
+
+    void dropCameraUri() {
+        if (cameraUri != null) {
+            try { getContentResolver().delete(cameraUri, null, null); } catch (Exception ignored) { }
+            cameraUri = null;
         }
     }
 
@@ -365,6 +521,12 @@ public class MainActivity extends Activity {
                 result = new Uri[]{data.getData()};
             }
         }
+        if (result == null && resultCode == RESULT_OK && cameraUri != null) {
+            result = new Uri[]{cameraUri}; // a photo just taken with the camera
+            cameraUri = null;
+        } else {
+            dropCameraUri(); // the camera was not used: remove the empty picture entry
+        }
         fileCallback.onReceiveValue(result);
         fileCallback = null;
     }
@@ -391,6 +553,7 @@ public class MainActivity extends Activity {
         super.onPause();
         CookieManager.getInstance().flush();
         if (tts != null) tts.stop();
+        if (recognizer != null) recognizer.cancel();
         if (web != null) web.onPause();
     }
 
@@ -403,6 +566,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (tts != null) tts.shutdown();
+        if (recognizer != null) recognizer.destroy();
         if (web != null) web.destroy();
         super.onDestroy();
     }

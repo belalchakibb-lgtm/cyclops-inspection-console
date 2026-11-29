@@ -203,7 +203,9 @@ export async function buildKnowledgeBase(root) {
   }
   const version = createHash('sha256').update(chunks.map((c) => `${c.type}|${c.method}|${c.revision}|${c.text}`).join('\n')).digest('hex').slice(0, 12);
   const equipmentCatalog = Object.keys(procs).flatMap((m) => (procs[m].equipment || []).map((e) => `${m}: ${e[0]} — ${e[1]}`)).join('\n');
-  return { chunks, df, N: chunks.length, version, documentCount: documents.length, equipmentCatalog };
+  // Names of the 67 mechanisms, so photo diagnosis uses the same names as the 3D damage lab.
+  const damageNames = damage.list.map((d) => `§ ${d.s} ${Array.isArray(d.n) ? d.n[0] : d.n}`).join('\n');
+  return { chunks, df, N: chunks.length, version, documentCount: documents.length, equipmentCatalog, damageNames };
 }
 
 export function retrieve(kb, question, { method = null, lang = 'en', limit = 6, prefer = null } = {}) {
