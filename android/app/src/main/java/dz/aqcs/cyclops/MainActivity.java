@@ -99,7 +99,8 @@ public class MainActivity extends Activity {
         "try{Object.defineProperty(window,'speechSynthesis',{value:S,configurable:true,writable:true})}catch(e){}" +
         "window.SpeechSynthesisUtterance=U;" +
         // Speech recognition (voice questions, voice co-pilot) on top of Android's SpeechRecognizer.
-        "if(B.listen&&!window.SpeechRecognition){var cur=null;" +
+        // Always replace: Android WebView exposes a SpeechRecognition object that never starts.
+        "if(B.listen){var cur=null;" +
         "function R(){this.lang='';this.continuous=false;this.interimResults=false;this.maxAlternatives=1;" +
         "this.onstart=null;this.onresult=null;this.onend=null;this.onerror=null;this._l={};}" +
         "R.prototype.addEventListener=U.prototype.addEventListener;R.prototype.removeEventListener=U.prototype.removeEventListener;" +
@@ -110,7 +111,8 @@ public class MainActivity extends Activity {
         "R.prototype.stop=function(){if(cur===this)B.stopListening()};" +
         "R.prototype.abort=function(){if(cur===this)B.cancelListening()};" +
         "window.__cySTT=function(t,v){var r=cur;if(!r)return;" +
-        "if(t==='start'){rf(r,'start');rf(r,'audiostart');return}" +
+        "if(t==='waiting'){r._waiting=true;rf(r,'waiting');return}" +
+        "if(t==='start'){r._waiting=false;rf(r,'start');rf(r,'audiostart');return}" +
         "if(t==='partial'||t==='final'){var a=[{transcript:String(v||''),confidence:0.9}];a.isFinal=t==='final';" +
         "a.item=function(i){return a[i]};var l=[a];l.item=function(i){return l[i]};rf(r,'result',{results:l,resultIndex:0});return}" +
         "if(t==='error'){rf(r,'error',{error:v||'network'});return}" +
@@ -298,6 +300,16 @@ public class MainActivity extends Activity {
         public void listen(String lang, boolean partial) { runOnUiThread(() -> startListening(lang, partial)); }
 
         @JavascriptInterface
+        public void openAppSettings() {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
+                    startActivity(i);
+                } catch (Exception ignored) { }
+            });
+        }
+
+        @JavascriptInterface
         public void stopListening() { runOnUiThread(() -> { if (recognizer != null) recognizer.stopListening(); }); }
 
         @JavascriptInterface
@@ -375,6 +387,7 @@ public class MainActivity extends Activity {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             pendingListenLang = lang == null ? "en-US" : lang;
             pendingPartial = partial;
+            sttJs("waiting", "permission"); // the page waits for the person's answer instead of giving up
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MIC_REQUEST);
             return;
         }
@@ -429,7 +442,12 @@ public class MainActivity extends Activity {
         pendingListenLang = null;
         if (lang == null) return;
         if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) startListening(lang, pendingPartial);
-        else { sttJs("error", "not-allowed"); sttJs("end", ""); }
+        else {
+            // "Don't ask again" (or refused twice): only the app settings can give the microphone back
+            if (!shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)) sttJs("error", "not-allowed-settings");
+            else sttJs("error", "not-allowed");
+            sttJs("end", "");
+        }
     }
 
     // ---------- Camera for photo inputs ----------

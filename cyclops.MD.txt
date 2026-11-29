@@ -876,6 +876,11 @@ Sauvegarde des fichiers d'origine : _backup-2026-11-03/
 - Base de connaissances : nouveau type de source « Guide d'étude ASME/API » (résumé pédagogique, édition à vérifier), aussi utilisable par l'assistant principal. Nouveau test serveur (8 tests).
 - Constat : le modèle NVIDIA actuel (llama-3.2-90b-vision) est trop lent sur l'offre gratuite pour les réponses longues (délai dépassé) ; à revoir (autre modèle ou clé Anthropic).
 
+### Copilote vocal : micro dans l'application Android
+- Problème signalé : dans l'application, le message « Le micro n'a pas démarré » s'affichait.
+- Causes : la WebView Android expose un objet SpeechRecognition qui ne démarre jamais, et la passerelle native ne le remplaçait que s'il n'existait pas ; la demande d'autorisation Android pouvait durer plus que la garde de 6 s ; l'ancienne application n'a pas de micro du tout.
+- Correctifs : la passerelle remplace toujours la reconnaissance vocale de la WebView ; pendant la question « Autoriser le micro ? », la page attend et l'explique ; refus définitif : bouton « Ouvrir les réglages de l'app » ; ancienne application : message et bouton de téléchargement de la nouvelle ; messages propres à l'application (et non à Chrome). Nouvelle APK.
+
 ### Copilote vocal : correctif Chrome sur téléphone Android
 - Problème signalé : le copilote ne fonctionnait pas dans Chrome sur téléphone.
 - Causes corrigées : sur Android, une phrase lancée juste après « stop » est souvent ignorée sans prévenir (le copilote restait bloqué sur « Je parle… ») ; les réponses longues sont coupées sans signal de fin ; « rien entendu » et plusieurs erreurs ne montraient aucun message.

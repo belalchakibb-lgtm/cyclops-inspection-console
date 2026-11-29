@@ -25,6 +25,7 @@
 @keyframes cycp-pulse { 0% { box-shadow: 0 0 0 0 rgba(226, 68, 92, .55); } 100% { box-shadow: 0 0 0 26px rgba(226, 68, 92, 0); } }
 .cycp-state { font-weight: 800; font-size: 1.15rem; text-align: center; min-height: 1.4em; }
 .cycp-heard { color: var(--muted); font-style: italic; text-align: center; min-height: 1.3em; }
+.cycp-update { flex: 1 1 140px; min-height: 48px; display: grid; place-items: center; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 700; text-decoration: none; }
 .cycp-note { margin: 0; width: 100%; box-sizing: border-box; border: 1px solid #e0a526; border-radius: 10px; padding: 10px 12px; background: rgba(224, 165, 38, .1); color: #ffd27a; font-size: 14px; line-height: 1.45; }
 .cycp-answer { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--panel); line-height: 1.55; font-size: 1.05rem; white-space: pre-wrap; }
 .cycp-answer small { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; }
@@ -42,7 +43,7 @@
 
   function open() {
     style();
-    st.note = ''; st.mute = false;
+    st.note = ''; st.mute = false; st.action = '';
     if (st.dlg && !st.dlg.isConnected) st.dlg = null;
     if (st.dlg) { if (!st.dlg.open) st.dlg.showModal(); draw(); return; }
     const dlg = document.createElement('dialog'); dlg.className = 'cycp';
@@ -70,6 +71,8 @@
     b.innerHTML = `<button type="button" class="cycp-mic ${st.phase}" data-cp="mic" aria-label="${esc(STATE())}">${ICON[st.phase]}</button>
 <div class="cycp-state" aria-live="polite">${esc(STATE())}</div><div class="cycp-heard">${st.heard ? '“' + esc(st.heard) + '”' : ''}</div>
 ${st.note ? `<p class="cycp-note" role="status">⚠️ ${esc(st.note)}</p>` : ''}
+${st.action === 'settings' ? `<div class="cycp-row"><button type="button" data-cp="settings">⚙️ ${L('Open app settings', 'Ouvrir les réglages de l’app')}</button></div>` : ''}
+${st.action === 'update' ? `<div class="cycp-row"><a class="cycp-update" href="/cyclops.apk">⬇ ${L('Download the new app', 'Télécharger la nouvelle application')}</a></div>` : ''}
 ${st.answer ? `<div class="cycp-answer">${esc(st.answer)}${st.source ? `<small>${esc(st.source)}</small>` : ''}</div>` : ''}
 ${can ? '' : `<p class="cycp-help" style="text-align:center">${L('Voice input is not available in this browser. Use Chrome or Edge, or the CYCLOPS Android app (update it if needed). You can type below.', 'La saisie vocale n’est pas disponible dans ce navigateur. Utilisez Chrome ou Edge, ou l’application Android CYCLOPS (mettez-la à jour si besoin). Vous pouvez écrire ci-dessous.')}</p>`}
 <div class="cycp-row"><button type="button" class="cycp-toggle ${st.handsFree ? 'on' : ''}" data-cp="hands" ${can ? '' : 'disabled'} aria-pressed="${st.handsFree}">🙌 ${L('Hands-free', 'Mains libres')}: ${st.handsFree ? L('on', 'activé') : L('off', 'désactivé')}</button><button type="button" data-cp="repeat" ${st.answer ? '' : 'disabled'}>🔁 ${L('Repeat', 'Répéter')}</button></div>
@@ -81,6 +84,7 @@ ${can ? '' : `<p class="cycp-help" style="text-align:center">${L('Voice input is
 <li>${L('Hands-free: after each answer it listens again by itself.', 'Mains libres : après chaque réponse, il réécoute tout seul.')}</li></ul>
 <p>${L('Answers are short and name their source. Always check the code edition and the approved procedure.', 'Les réponses sont courtes et citent leur source. Vérifiez toujours l’édition du code et la procédure approuvée.')}</p></details>`;
     b.querySelector('[data-cp="mic"]').addEventListener('click', micTap);
+    const set = b.querySelector('[data-cp="settings"]'); if (set) set.addEventListener('click', () => { st.note = L('Allow the microphone, then come back and tap the microphone.', 'Autorisez le micro, puis revenez et touchez le micro.'); st.action = ''; draw(); window.CyAndroid.openAppSettings(); });
     b.querySelector('[data-cp="hands"]').addEventListener('click', () => { st.handsFree = !st.handsFree; st.misses = 0; draw(); if (st.handsFree && st.phase === 'idle') listen(); });
     b.querySelector('[data-cp="repeat"]').addEventListener('click', () => speak(st.answer));
     b.querySelector('[data-cp-form]').addEventListener('submit', (e) => { e.preventDefault(); const i = e.target.querySelector('input'); const q = i.value.trim(); if (q) { i.value = ''; st.heard = q; st.note = ''; handle(q); } });
@@ -98,7 +102,8 @@ ${can ? '' : `<p class="cycp-help" style="text-align:center">${L('Voice input is
   function stopListening() { if (st.rec) { try { st.rec.abort(); } catch { /* already stopped */ } st.rec = null; } }
 
   const ERR = {
-    'not-allowed': () => L('The microphone is blocked. In Chrome: tap the lock icon next to the address → Permissions → Microphone → Allow. Also check that Chrome may use the microphone in the phone settings.', 'Le micro est bloqué. Dans Chrome : touchez le cadenas à côté de l’adresse → Autorisations → Micro → Autoriser. Vérifiez aussi que Chrome a le droit d’utiliser le micro dans les réglages du téléphone.'),
+    'not-allowed-settings': () => L('The microphone is refused for the CYCLOPS app. Tap “Open app settings” → Permissions → Microphone → Allow, then come back.', 'Le micro est refusé pour l’application CYCLOPS. Touchez « Ouvrir les réglages de l’app » → Autorisations → Micro → Autoriser, puis revenez.'),
+    'not-allowed': () => IN_APP() ? L('The microphone was refused. Tap the microphone again and choose “Allow”, or open the app settings → Permissions → Microphone.', 'Le micro a été refusé. Touchez à nouveau le micro et choisissez « Autoriser », ou ouvrez les réglages de l’app → Autorisations → Micro.') : L('The microphone is blocked. In Chrome: tap the lock icon next to the address → Permissions → Microphone → Allow. Also check that Chrome may use the microphone in the phone settings.', 'Le micro est bloqué. Dans Chrome : touchez le cadenas à côté de l’adresse → Autorisations → Micro → Autoriser. Vérifiez aussi que Chrome a le droit d’utiliser le micro dans les réglages du téléphone.'),
     'service-not-allowed': () => L('Voice recognition is turned off on this phone. Check that the Google app is enabled and up to date, then try again.', 'La reconnaissance vocale est désactivée sur ce téléphone. Vérifiez que l’application Google est activée et à jour, puis réessayez.'),
     'network': () => L('Voice recognition needs an internet connection. Check the connection and try again.', 'La reconnaissance vocale a besoin d’Internet. Vérifiez la connexion et réessayez.'),
     'audio-capture': () => L('No microphone was found, or another app is using it. Close the other app and try again.', 'Aucun micro trouvé, ou une autre application l’utilise. Fermez l’autre application et réessayez.'),
@@ -106,8 +111,13 @@ ${can ? '' : `<p class="cycp-help" style="text-align:center">${L('Voice input is
     'language-not-supported': () => L('This phone cannot recognise this language. Switch CYCLOPS to the other language or type the question.', 'Ce téléphone ne reconnaît pas cette langue. Changez la langue de CYCLOPS ou écrivez la question.')
   };
 
+  // Inside the CYCLOPS Android app. An app without the native microphone bridge is an old version.
+  const IN_APP = () => /CYCLOPS-Android/.test(navigator.userAgent) || Boolean(window.CyAndroid);
+  const OLD_APP = () => IN_APP() && !(window.CyAndroid && window.CyAndroid.listen);
+
   function listen() {
     if (!st.dlg) return;
+    if (OLD_APP()) { st.note = L('This version of the CYCLOPS app has no microphone. Install the new version (button below), then open the app again.', 'Cette version de l’application CYCLOPS n’a pas de micro. Installez la nouvelle version (bouton ci-dessous), puis rouvrez l’application.'); st.action = 'update'; setPhase('idle'); return; }
     const R = SR();
     if (!R) { st.note = L('This browser cannot listen. Use Chrome or Edge, or type the question below.', 'Ce navigateur ne peut pas écouter. Utilisez Chrome ou Edge, ou écrivez la question ci-dessous.'); setPhase('idle'); return; }
     const s = synth(); if (s && (s.speaking || s.pending)) s.cancel();
@@ -128,7 +138,8 @@ ${can ? '' : `<p class="cycp-help" style="text-align:center">${L('Voice input is
     rec.onerror = (e) => {
       errorCode = e.error || 'unknown';
       if (errorCode === 'aborted') return; // we stopped it ourselves
-      if (errorCode === 'not-allowed' || errorCode === 'service-not-allowed' || errorCode === 'audio-capture') st.handsFree = false;
+      if (/^not-allowed|service-not-allowed|audio-capture/.test(errorCode)) st.handsFree = false;
+      if (/^not-allowed/.test(errorCode) && IN_APP() && window.CyAndroid && window.CyAndroid.openAppSettings) st.action = 'settings';
       st.note = (ERR[errorCode] ? ERR[errorCode]() : L('Voice recognition stopped.', 'La reconnaissance vocale s’est arrêtée.')) + ` (${errorCode})`;
     };
     rec.onend = () => {
@@ -143,9 +154,21 @@ ${can ? '' : `<p class="cycp-help" style="text-align:center">${L('Voice input is
       setPhase('idle');
     };
     // Safety net: if the phone never starts listening, say so instead of doing nothing.
-    const startGuard = setTimeout(() => { if (st.rec === rec && st.phase !== 'listen') { stopListening(); st.note = L('The microphone did not start. Check the microphone permission for Chrome, then try again.', 'Le micro n’a pas démarré. Vérifiez l’autorisation du micro pour Chrome, puis réessayez.'); setPhase('idle'); } }, 6000);
+    // (not while Android is asking "Allow the microphone?": the person may take their time)
+    let startGuard = 0;
+    const arm = () => { clearTimeout(startGuard); startGuard = setTimeout(() => {
+      if (st.rec !== rec || st.phase === 'listen') return;
+      if (rec._waiting) { arm(); return; }
+      stopListening();
+      st.note = IN_APP() ? L('The microphone did not start. Check that the CYCLOPS app may use the microphone (app settings → Permissions), then try again.', 'Le micro n’a pas démarré. Vérifiez que l’application CYCLOPS peut utiliser le micro (réglages de l’app → Autorisations), puis réessayez.') : L('The microphone did not start. Check the microphone permission for Chrome, then try again.', 'Le micro n’a pas démarré. Vérifiez l’autorisation du micro pour Chrome, puis réessayez.');
+      if (IN_APP() && window.CyAndroid && window.CyAndroid.openAppSettings) st.action = 'settings';
+      setPhase('idle');
+    }, 6000); };
+    arm();
+    rec.addEventListener('waiting', () => { st.note = L('Android asks for the microphone: choose “Allow” (or “While using the app”).', 'Android demande le micro : choisissez « Autoriser » (ou « Pendant l’utilisation de l’app »).'); draw(); });
     rec.addEventListener('start', () => clearTimeout(startGuard));
     rec.addEventListener('end', () => clearTimeout(startGuard));
+    st.action = '';
     try { rec.start(); } catch (e) { clearTimeout(startGuard); st.rec = null; st.note = L('The microphone could not start: ', 'Le micro n’a pas pu démarrer : ') + (e && e.message || ''); setPhase('idle'); }
   }
 
