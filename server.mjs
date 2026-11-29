@@ -8,6 +8,7 @@ import { parseEnv } from 'node:util';
 import { buildKnowledgeBase, detectMethod, METHODS, publicSource, retrieve } from './kb.mjs';
 import { cleanEvent, memoryStore, sqlStore } from './training-store.mjs';
 import { createClassrooms } from './classroom.mjs';
+import { accountStore, checkProfile, checkSignup, hashPassword, ROLES as ACCOUNT_ROLES, tempPassword, verifyPassword } from './accounts-store.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 
@@ -56,12 +57,13 @@ const PUBLIC_FILES = new Map([
   ['/cyclops-procs.js', 'cyclops-procs.js'], ['/cyclops-courses.js', 'cyclops-courses.js'], ['/cyclops3D.js', 'cyclops3D.js'],
   ['/cyclops-quiz.js', 'cyclops-quiz.js'], ['/cyclops-tools.js', 'cyclops-tools.js'], ['/cyclops-field.css', 'cyclops-field.css'],
   ['/cyclops-utsim.js', 'cyclops-utsim.js'], ['/cyclops-rtsim.js', 'cyclops-rtsim.js'],
-  ['/cyclops-gl.js', 'cyclops-gl.js'], ['/cyclops-study.js', 'cyclops-study.js'], ['/cyclops-academy.js', 'cyclops-academy.js'], ['/cyclops-ndt-academy.js', 'cyclops-ndt-academy.js'], ['/cyclops-surfsim.js', 'cyclops-surfsim.js'], ['/cyclops-challenges.js', 'cyclops-challenges.js'], ['/cyclops-scenarios.js', 'cyclops-scenarios.js'], ['/cyclops-insight.js', 'cyclops-insight.js'], ['/cyclops-lab.js', 'cyclops-lab.js'], ['/cyclops-workspace.js', 'cyclops-workspace.js'], ['/cyclops-twin.js', 'cyclops-twin.js'], ['/cyclops-defects3d.js', 'cyclops-defects3d.js'], ['/cyclops-home.js', 'cyclops-home.js'], ['/cyclops-guide.js', 'cyclops-guide.js'], ['/cyclops-procourse.js', 'cyclops-procourse.js'], ['/cyclops-procourse-utrt.js', 'cyclops-procourse-utrt.js'], ['/cyclops-procourse-equip.js', 'cyclops-procourse-equip.js'], ['/cyclops-procourse-surf.js', 'cyclops-procourse-surf.js'], ['/cyclops-voice.js', 'cyclops-voice.js'], ['/cyclops-film.js', 'cyclops-film.js'], ['/cyclops-film-scenes.js', 'cyclops-film-scenes.js'], ['/cyclops-training.js', 'cyclops-training.js'], ['/cyclops-dm-data.js', 'cyclops-dm-data.js'], ['/cyclops-dm-data2.js', 'cyclops-dm-data2.js'], ['/cyclops-dmlab.js', 'cyclops-dmlab.js'], ['/cyclops-search.js', 'cyclops-search.js'], ['/cyclops-eye.js', 'cyclops-eye.js'], ['/cyclops-live.js', 'cyclops-live.js'], ['/cyclops-copilot.js', 'cyclops-copilot.js'], ['/guide/manifest.json', 'guide/manifest.json'],['/vendor/three.module.min.js', 'vendor/three.module.min.js'],
+  ['/cyclops-gl.js', 'cyclops-gl.js'], ['/cyclops-study.js', 'cyclops-study.js'], ['/cyclops-academy.js', 'cyclops-academy.js'], ['/cyclops-ndt-academy.js', 'cyclops-ndt-academy.js'], ['/cyclops-surfsim.js', 'cyclops-surfsim.js'], ['/cyclops-challenges.js', 'cyclops-challenges.js'], ['/cyclops-scenarios.js', 'cyclops-scenarios.js'], ['/cyclops-insight.js', 'cyclops-insight.js'], ['/cyclops-lab.js', 'cyclops-lab.js'], ['/cyclops-workspace.js', 'cyclops-workspace.js'], ['/cyclops-twin.js', 'cyclops-twin.js'], ['/cyclops-defects3d.js', 'cyclops-defects3d.js'], ['/cyclops-home.js', 'cyclops-home.js'], ['/cyclops-guide.js', 'cyclops-guide.js'], ['/cyclops-procourse.js', 'cyclops-procourse.js'], ['/cyclops-procourse-utrt.js', 'cyclops-procourse-utrt.js'], ['/cyclops-procourse-equip.js', 'cyclops-procourse-equip.js'], ['/cyclops-procourse-surf.js', 'cyclops-procourse-surf.js'], ['/cyclops-voice.js', 'cyclops-voice.js'], ['/cyclops-film.js', 'cyclops-film.js'], ['/cyclops-film-scenes.js', 'cyclops-film-scenes.js'], ['/cyclops-training.js', 'cyclops-training.js'], ['/cyclops-dm-data.js', 'cyclops-dm-data.js'], ['/cyclops-dm-data2.js', 'cyclops-dm-data2.js'], ['/cyclops-dmlab.js', 'cyclops-dmlab.js'], ['/cyclops-search.js', 'cyclops-search.js'], ['/cyclops-eye.js', 'cyclops-eye.js'], ['/cyclops-live.js', 'cyclops-live.js'], ['/cyclops-copilot.js', 'cyclops-copilot.js'], ['/cyclops-accounts.js', 'cyclops-accounts.js'], ['/cyclops-plant.js', 'cyclops-plant.js'], ['/guide/manifest.json', 'guide/manifest.json'],['/vendor/three.module.min.js', 'vendor/three.module.min.js'],
   ['/manifest.webmanifest', 'manifest.webmanifest'], ['/sw.js', 'sw.js'],
   ['/icons/icon-192.png', 'icons/icon-192.png'], ['/icons/icon-512.png', 'icons/icon-512.png'], ['/icons/icon.svg', 'icons/icon.svg'],
-  ['/download', 'download.html'], ['/download.html', 'download.html'], ['/icons/download-qr.svg', 'icons/download-qr.svg']
+  ['/download', 'download.html'], ['/download.html', 'download.html'], ['/icons/download-qr.svg', 'icons/download-qr.svg'],
+  ['/signup', 'signup.html'], ['/signup.html', 'signup.html']
 ]);
-const NO_AUTH_FILES = new Set(['login.html', 'download.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon.svg', 'icons/download-qr.svg']);
+const NO_AUTH_FILES = new Set(['login.html', 'signup.html', 'download.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon.svg', 'icons/download-qr.svg']);
 // Short public link to the newest Android app (built by GitHub Actions under the same name each time).
 const APK_URL = 'https://github.com/belalchakibb-lgtm/cyclops-inspection-console/releases/download/apk-latest/CYCLOPS-AQCS.apk';
 const mimeTypes = {
@@ -148,21 +150,27 @@ let kb = await buildKnowledgeBase(root);
 // Without it the app works as before and the dashboard says it is not set up. A database problem never stops the app.
 let training = null;
 let trainingProblem = '';
+// Self-service accounts ("Create an account"): need the database, so accounts survive restarts.
+// ACCOUNTS_STORE=memory is for tests and local trials only. Sign-up stays closed without either.
+let accounts = null;
 if (!setupProblem && process.env.DATABASE_URL) {
   try {
     const { default: pg } = await import('pg');
     const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 3, idleTimeoutMillis: 30_000, connectionTimeoutMillis: 15_000 });
-    pool.on('error', (error) => console.error('Training database connection lost:', error.code || error.message));
-    training = sqlStore((text, params) => pool.query(text, params));
+    pool.on('error', (error) => console.error('Database connection lost:', error.code || error.message));
+    const query = (text, params) => pool.query(text, params);
+    training = sqlStore(query);
     await training.init();
+    if (authConfigured && process.env.ALLOW_SIGNUP !== 'off') { accounts = accountStore(query); await accounts.init(); }
   } catch (error) {
-    training = null;
+    training = null; accounts = null;
     trainingProblem = 'The training database could not be reached. Check DATABASE_URL.';
     console.error(`${trainingProblem} (${error.code || error.name || 'error'})`); // never the connection string
   }
 } else if (process.env.TRAINING_STORE === 'memory') {
   training = memoryStore();
 }
+if (!accounts && !setupProblem && authConfigured && process.env.ACCOUNTS_STORE === 'memory' && process.env.ALLOW_SIGNUP !== 'off') accounts = accountStore(null);
 
 // ---------- Helpers ----------
 function json(response, status, value, extra = {}) {
@@ -204,7 +212,10 @@ function readSession(request) {
   if (expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) return null;
   const user = Buffer.from(encodedUser, 'base64url').toString('utf8');
   const account = users.get(user);
-  return account ? { user, role: account.role } : null;
+  if (account) return { user, role: account.role };
+  // self-service account: only while active (blocking or deleting it ends its sessions at once)
+  const own = accounts && accounts.get(user);
+  return own && own.status === 'active' ? { user, role: own.role, own: true } : null;
 }
 
 function setSessionCookie(response, value, maxAge) {
@@ -213,8 +224,8 @@ function setSessionCookie(response, value, maxAge) {
 }
 
 // Separate buckets so sign-in attempts and questions don't share a limit.
-const buckets = { login: new Map(), ask: new Map(), training: new Map(), class: new Map() };
-const limits = { login: 10, ask: Number(process.env.AI_RATE_PER_MINUTE || 20), training: 60, class: 120 };
+const buckets = { login: new Map(), ask: new Map(), training: new Map(), class: new Map(), signup: new Map(), account: new Map() };
+const limits = { login: 10, ask: Number(process.env.AI_RATE_PER_MINUTE || 20), training: 60, class: 120, signup: 5, account: 30 };
 function rateLimited(kind, address) {
   const now = Date.now();
   const log = buckets[kind];
@@ -393,17 +404,119 @@ async function login(request, response) {
   const username = typeof input.username === 'string' ? input.username.trim() : '';
   const password = typeof input.password === 'string' ? input.password : '';
   const account = users.get(username);
-  // Always run a comparison so response time doesn't reveal whether the user exists.
-  const valid = safeEqual(password, account ? account.password : 'x'.repeat(32)) && Boolean(account) && password.length <= 1_024;
-  if (!valid) {
+  // Always run the comparisons so response time doesn't reveal whether the user exists.
+  const envValid = safeEqual(password, account ? account.password : 'x'.repeat(32)) && Boolean(account) && password.length <= 1_024;
+  const own = !account && accounts ? accounts.get(username.toLowerCase()) : null;
+  const ownValid = accounts ? (await verifyPassword(password.slice(0, 1_024), own ? own.hash : null)) && Boolean(own) : false;
+  if (!envValid && !ownValid) {
     audit({ event: 'login-failed', user: username.slice(0, 64), ip: clientAddress(request) });
     return json(response, 401, { error: 'Username or password is incorrect.' });
   }
+  if (ownValid && own.status === 'pending') return json(response, 403, { error: 'Your account is waiting for approval by a CYCLOPS administrator.', pending: true });
+  if (ownValid && own.status !== 'active') return json(response, 403, { error: 'This account is blocked. Contact your CYCLOPS administrator.', blocked: true });
+  const sessionUser = ownValid ? own.username : username;
   const expiresAt = Date.now() + sessionLifetimeSeconds * 1000;
-  const encodedUser = Buffer.from(username).toString('base64url');
+  const encodedUser = Buffer.from(sessionUser).toString('base64url');
   setSessionCookie(response, `${expiresAt}.${encodedUser}.${sign(`${expiresAt}.${encodedUser}`)}`, sessionLifetimeSeconds);
-  audit({ event: 'login', user: username });
+  audit({ event: 'login', user: sessionUser });
   return json(response, 200, { ok: true });
+}
+
+// ---------- Self-service accounts ----------
+const SIGNUP_ERRORS = {
+  username: 'The username must be 3 to 32 characters: lowercase letters, digits, dot, dash or underscore, starting with a letter or digit.',
+  taken: 'This username is not available. Choose another one.',
+  password: 'The password must be at least 10 characters.',
+  'password-username': 'The password must not contain the username.',
+  name: 'Enter your full name.',
+  dept: 'Choose your department.'
+};
+
+async function signup(request, response) {
+  if (request.method !== 'POST') return json(response, 405, { error: 'Use POST.' });
+  if (!sameOrigin(request)) return json(response, 403, { error: 'Request origin is not allowed.' });
+  if (!accounts) return json(response, 503, { error: 'Creating an account is not open yet. Ask your CYCLOPS administrator.', closed: true });
+  if (rateLimited('signup', clientAddress(request))) return json(response, 429, { error: 'Too many attempts. Try again in a minute.' });
+  if (accounts.pendingCount() >= 200) return json(response, 503, { error: 'Too many accounts are waiting for approval. Try again later.' });
+  let input;
+  try { input = await readJson(request, 4_096); } catch (error) { return json(response, error.status || 400, { error: error.message }); }
+  const checked = checkSignup(input, (u) => users.has(u) || [...users.keys()].some((k) => k.toLowerCase() === u) || accounts.has(u));
+  if (checked.error) return json(response, 400, { error: SIGNUP_ERRORS[checked.error], field: checked.error });
+  try {
+    await accounts.create(checked.value);
+  } catch (error) {
+    if (error.code === 'taken' || error.code === '23505') return json(response, 400, { error: SIGNUP_ERRORS.taken, field: 'taken' });
+    console.error('Account not created:', error.code || error.message);
+    return json(response, 503, { error: 'The account could not be created. Try again later.' });
+  }
+  audit({ event: 'signup', user: checked.value.username, ip: clientAddress(request) });
+  return json(response, 200, { ok: true, pending: true });
+}
+
+// The signed-in person's own profile and password.
+async function myAccount(request, response, session) {
+  const own = session.own ? accounts.get(session.user) : null;
+  if (request.method === 'GET') return json(response, 200, own ? { ...accounts.pub(own), managed: 'self' } : { username: session.user, role: session.role, managed: authConfigured ? 'server' : 'local' });
+  if (request.method !== 'POST') return json(response, 405, { error: 'Use GET or POST.' });
+  if (!sameOrigin(request)) return json(response, 403, { error: 'Request origin is not allowed.' });
+  if (!own) return json(response, 409, { error: 'This account is set on the server by the administrator; it cannot be changed here.' });
+  if (rateLimited('account', `user:${session.user}`)) return json(response, 429, { error: 'Too many changes. Wait a minute.' });
+  let input;
+  try { input = await readJson(request, 4_096); } catch (error) { return json(response, error.status || 400, { error: error.message }); }
+  try {
+    if (input.action === 'password') {
+      if (!(await verifyPassword(String(input.current || '').slice(0, 1_024), own.hash))) return json(response, 400, { error: 'The current password is not correct.', field: 'current' });
+      const next = String(input.next || '');
+      if (next.length < 10 || next.length > 200) return json(response, 400, { error: SIGNUP_ERRORS.password, field: 'next' });
+      if (next.toLowerCase().includes(own.username)) return json(response, 400, { error: SIGNUP_ERRORS['password-username'], field: 'next' });
+      await accounts.update(own.username, { hash: await hashPassword(next) });
+      audit({ event: 'password-changed', user: own.username });
+      return json(response, 200, { ok: true });
+    }
+    const profile = checkProfile(input);
+    if (!profile) return json(response, 400, { error: 'Enter your full name and department.' });
+    return json(response, 200, { ...(await accounts.update(own.username, profile)), managed: 'self' });
+  } catch (error) {
+    console.error('Account update failed:', error.code || error.message);
+    return json(response, 503, { error: 'The change could not be saved. Try again later.' });
+  }
+}
+
+// Admins: approve new accounts, block, change roles, reset passwords, delete.
+async function manageAccounts(request, response, session) {
+  if (session.role !== 'admin') return json(response, 403, { error: 'Only admins can manage accounts.' });
+  if (!accounts) return json(response, 200, { enabled: false, database: Boolean(process.env.DATABASE_URL), problem: trainingProblem || null, accounts: [] });
+  if (request.method === 'GET') return json(response, 200, { enabled: true, store: accounts.kind, accounts: accounts.list(), serverAccounts: [...users.keys()] });
+  if (request.method !== 'POST') return json(response, 405, { error: 'Use GET or POST.' });
+  if (!sameOrigin(request)) return json(response, 403, { error: 'Request origin is not allowed.' });
+  let input;
+  try { input = await readJson(request, 4_096); } catch (error) { return json(response, error.status || 400, { error: error.message }); }
+  const name = String(input.username || '').toLowerCase();
+  const a = accounts.get(name);
+  if (!a) return json(response, 404, { error: 'No such account.' });
+  if (name === session.user && ['block', 'role', 'delete'].includes(input.action)) return json(response, 409, { error: 'You cannot block, demote or delete your own account.' });
+  try {
+    let extra = {};
+    switch (input.action) {
+      case 'approve': {
+        const role = ACCOUNT_ROLES.includes(input.role) ? input.role : a.role;
+        await accounts.update(name, { status: 'active', role, approvedBy: session.user }); break;
+      }
+      case 'block': await accounts.update(name, { status: 'blocked' }); break;
+      case 'unblock': await accounts.update(name, { status: 'active' }); break;
+      case 'role':
+        if (!ACCOUNT_ROLES.includes(input.role)) return json(response, 400, { error: 'Unknown role.' });
+        await accounts.update(name, { role: input.role }); break;
+      case 'reset': { const temp = tempPassword(); await accounts.update(name, { hash: await hashPassword(temp) }); extra = { tempPassword: temp }; break; }
+      case 'delete': await accounts.remove(name); break;
+      default: return json(response, 400, { error: 'Unknown action.' });
+    }
+    audit({ event: `account-${input.action}`, user: session.user, target: name, role: input.role });
+    return json(response, 200, { ok: true, ...extra, accounts: accounts.list() });
+  } catch (error) {
+    console.error('Account change failed:', error.code || error.message);
+    return json(response, 503, { error: 'The change could not be saved. Try again later.' });
+  }
 }
 
 function logout(request, response) {
@@ -633,7 +746,8 @@ export async function serve(request, response) {
   }
   if (path === '/api/login') return login(request, response);
   if (path === '/api/logout') return logout(request, response);
-  if (path === '/api/health') return json(response, 200, { ok: true, provider: providerLabel, configured: Boolean(apiKey()), authEnabled: authConfigured, training: training ? training.kind : trainingProblem ? 'unreachable' : 'off', vision: aiChain.some((p) => p.key() && p.vision) });
+  if (path === '/api/signup') return signup(request, response);
+  if (path === '/api/health') return json(response, 200, { ok: true, provider: providerLabel, configured: Boolean(apiKey()), authEnabled: authConfigured, training: training ? training.kind : trainingProblem ? 'unreachable' : 'off', vision: aiChain.some((p) => p.key() && p.vision), signup: Boolean(accounts) });
 
   if (path === '/cyclops.apk') {
     if (!['GET', 'HEAD'].includes(request.method)) return json(response, 405, { error: 'Method not allowed.' });
@@ -650,7 +764,9 @@ export async function serve(request, response) {
     response.writeHead(302, { Location: '/login', 'Cache-Control': 'no-store', ...securityHeaders });
     return response.end();
   }
-  if (path === '/api/me') return json(response, 200, { user: session.user, role: session.role, authEnabled: authConfigured });
+  if (path === '/api/me') { const own = session.own && accounts.get(session.user); return json(response, 200, { user: session.user, role: session.role, authEnabled: authConfigured, name: own ? own.name : null, selfService: Boolean(own), signup: Boolean(accounts) }); }
+  if (path === '/api/account') return myAccount(request, response, session);
+  if (path === '/api/accounts') return manageAccounts(request, response, session);
   if (path === '/api/kb') return json(response, 200, { version: kb.version, passages: kb.N, aqcsDocuments: kb.documentCount });
   if (path === '/api/kb/reload') {
     if (request.method !== 'POST' || !sameOrigin(request)) return json(response, 405, { error: 'Use POST.' });

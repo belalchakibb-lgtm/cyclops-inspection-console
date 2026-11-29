@@ -47,6 +47,7 @@
     twin: () => { closeMenu(); if (window.CYTWIN) window.CYTWIN.open('APVG'); },
     defects: () => { closeMenu(); if (window.CYDEF) window.CYDEF.open('crack'); },
     eye: () => { closeMenu(); if (window.CYEYE) window.CYEYE.open(); },
+    plant: () => { closeMenu(); if (window.CYPLANT) window.CYPLANT.open(); },
     live: () => { closeMenu(); if (window.CYLIVE) window.CYLIVE.open(); },
     copilot: () => { closeMenu(); if (window.CYCOPILOT) window.CYCOPILOT.open(); },
     ut: () => procedures('UT', '.cyut'), rt: () => procedures('RT', '.cyrt'), mt: () => procedures('MT', '.cymt'), pt: () => procedures('PT', '.cypt'),
@@ -72,6 +73,7 @@
       ['scen', '🎲', ['Scenarios & missions', 'Scénarios et missions'], ['Complete jobs, adaptive random missions', 'Travaux complets, missions aléatoires adaptatives']],
       ['coach', '🧠', ['My coach', 'Mon coach'], ['Your weak points and mistake analysis', 'Vos points faibles et l’analyse de vos erreurs']]] },
     { t: ['Training lab', 'Laboratoire'], items: [
+      ['plant', '🏭', ['3D virtual plant: missions', 'Unité virtuelle 3D : missions'], ['Walk a 3D unit, find hidden defects, choose the NDT', 'Parcourez une unité 3D, trouvez les défauts cachés, choisissez le CND']],
       ['work', '🧮', ['Engineering workspace', 'Atelier de calcul'], ['11 calculators with formulas and units', '11 calculateurs avec formules et unités']],
       ['twin', '🏭', ['Digital twins', 'Jumeaux numériques'], ['Vessel, crane, electrical board: hands-on inspections', 'Réservoir, pont roulant, armoire : inspections pratiques']],
       ['defects', '🔬', ['3D defect lab', 'Labo 3D des défauts'], ['Rotate, cut and compare weld defects', 'Tourner, couper et comparer les défauts']],

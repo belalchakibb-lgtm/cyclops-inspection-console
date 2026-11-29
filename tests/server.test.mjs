@@ -457,6 +457,71 @@ test('live classroom engine: answers stay hidden until the reveal, fast right an
   assert.equal(finished.length, 1);
 });
 
+test('accounts: sign-up form checks, password hashing and timing-safe verification', async () => {
+  const { checkSignup, hashPassword, verifyPassword } = await import('../accounts-store.mjs');
+  const free = () => false;
+  const ok = { username: 'amina.b', password: 'long-enough-pass', name: 'Amina B', dept: 'NDT', levels: 'UT 2' };
+  assert.equal(checkSignup(ok, free).value.username, 'amina.b');
+  assert.equal(checkSignup({ ...ok, username: 'Amina.B' }, free).value.username, 'amina.b', 'usernames are lowercase');
+  assert.equal(checkSignup({ ...ok, username: 'a' }, free).error, 'username');
+  assert.equal(checkSignup({ ...ok, username: 'bad name' }, free).error, 'username');
+  assert.equal(checkSignup({ ...ok, username: 'admin' }, free).error, 'taken', 'reserved names');
+  assert.equal(checkSignup(ok, (u) => u === 'amina.b').error, 'taken');
+  assert.equal(checkSignup({ ...ok, password: 'short' }, free).error, 'password');
+  assert.equal(checkSignup({ ...ok, password: 'xx-amina.b-xx' }, free).error, 'password-username');
+  assert.equal(checkSignup({ ...ok, dept: 'SPACE' }, free).error, 'dept');
+  assert.equal(checkSignup({ ...ok, name: '<b>' }, free).error, 'name', 'markup is stripped');
+  const h = await hashPassword('long-enough-pass');
+  assert.match(h, /^scrypt\$16384\$8\$1\$/);
+  assert.doesNotMatch(h, /long-enough-pass/, 'never stored in clear');
+  assert.equal(await verifyPassword('long-enough-pass', h), true);
+  assert.equal(await verifyPassword('wrong-password!', h), false);
+  assert.equal(await verifyPassword('anything', null), false, 'unknown account: same work, always false');
+});
+
+test('accounts: closed without a database; with one, people sign up, wait for approval, and admins manage them', async () => {
+  assert.equal((await (await fetch(`${base}/api/health`)).json()).signup, false);
+  const closed = await fetch(`${base}/api/signup`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'nobody', password: 'long-enough-pass', name: 'No One', dept: 'NDT' }) });
+  assert.equal(closed.status, 503);
+  assert.equal((await closed.json()).closed, true);
+
+  await withProductionServer(47431, { NODE_ENV: 'test', CYCLOPS_USERS: 'boss:another-long-password:admin,insp:inspector-long-pass:inspector', SESSION_SECRET: 'y'.repeat(40), ACCOUNTS_STORE: 'memory' }, async (url) => {
+    const post = (path, body, cookie) => fetch(url + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(cookie ? { cookie } : {}) }, body: JSON.stringify(body) });
+    const signIn = async (username, password) => { const r = await post('/api/login', { username, password }); return { status: r.status, body: await r.json(), cookie: (r.headers.get('set-cookie') || '').split(';')[0] }; };
+    assert.equal((await (await fetch(url + '/api/health')).json()).signup, true);
+    assert.equal((await fetch(url + '/signup', { redirect: 'manual' })).status, 200, 'the sign-up page is public');
+    assert.equal((await post('/api/signup', { username: 'boss', password: 'long-enough-pass', name: 'Fake Boss', dept: 'NDT' })).status, 400, 'server account names cannot be taken');
+    const made = await post('/api/signup', { username: 'Amina.B', password: 'amina-secret-123', name: 'Amina B', dept: 'NDT', levels: 'UT 2' });
+    assert.equal(made.status, 200);
+    let s = await signIn('amina.b', 'amina-secret-123');
+    assert.equal(s.status, 403); assert.equal(s.body.pending, true, 'pending until approved');
+    const admin = (await signIn('boss', 'another-long-password')).cookie;
+    const insp = (await signIn('insp', 'inspector-long-pass')).cookie;
+    assert.equal((await fetch(url + '/api/accounts', { headers: { cookie: insp } })).status, 403, 'only admins manage accounts');
+    const list = await (await fetch(url + '/api/accounts', { headers: { cookie: admin } })).json();
+    assert.deepEqual(list.accounts.map((a) => [a.username, a.status]), [['amina.b', 'pending']]);
+    assert.equal(JSON.stringify(list).includes('scrypt'), false, 'hashes never leave the server');
+    assert.equal((await post('/api/accounts', { action: 'approve', username: 'amina.b', role: 'supervisor' }, admin)).status, 200);
+    s = await signIn('Amina.B', 'amina-secret-123');
+    assert.equal(s.status, 200);
+    const me = await (await fetch(url + '/api/me', { headers: { cookie: s.cookie } })).json();
+    assert.deepEqual([me.user, me.role, me.name, me.selfService], ['amina.b', 'supervisor', 'Amina B', true]);
+    assert.equal((await post('/api/class', { action: 'create', questions: [{ q: 'Q', o: ['a', 'b'], a: 0 }] }, s.cookie)).status, 200, 'the approved role applies');
+    assert.equal((await post('/api/account', { name: 'Amina Benali', dept: 'APVG', levels: 'UT 2, VT 2' }, s.cookie)).status, 200);
+    assert.equal((await post('/api/account', { action: 'password', current: 'wrong', next: 'new-secret-4567' }, s.cookie)).status, 400);
+    assert.equal((await post('/api/account', { action: 'password', current: 'amina-secret-123', next: 'new-secret-4567' }, s.cookie)).status, 200);
+    assert.equal((await signIn('amina.b', 'amina-secret-123')).status, 401, 'the old password stops working');
+    assert.equal((await post('/api/accounts', { action: 'block', username: 'amina.b' }, admin)).status, 200);
+    assert.equal((await fetch(url + '/api/me', { headers: { cookie: s.cookie } })).status, 401, 'blocking ends the open session at once');
+    const reset = await (await post('/api/accounts', { action: 'reset', username: 'amina.b' }, admin)).json();
+    assert.match(reset.tempPassword, /^[A-Za-z2-9]{14}$/);
+    await post('/api/accounts', { action: 'unblock', username: 'amina.b' }, admin);
+    assert.equal((await signIn('amina.b', reset.tempPassword)).status, 200, 'the temporary password works');
+    assert.equal((await post('/api/accounts', { action: 'delete', username: 'amina.b' }, admin)).status, 200);
+    assert.equal((await signIn('amina.b', reset.tempPassword)).status, 401);
+  });
+});
+
 test('live classroom over HTTP: only supervisors and admins open a class; players follow it live', async () => {
   const cookie = await asInspector();
   const post = (c, body) => fetch(`${base}/api/class`, { method: 'POST', headers: { 'Content-Type': 'application/json', cookie: c }, body: JSON.stringify(body) });

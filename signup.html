@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Create an account | CYCLOPS</title>
+  <link rel="icon" href="/icons/icon.svg">
+  <style>
+    :root { color-scheme: dark; --bg: #081126; --panel: #121d3b; --line: #344a83; --text: #edf2ff; --muted: #aebbe3; --accent: #7657e8; --blue: #3da9ff; --ok: #4fd18b; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 20px 16px; background: radial-gradient(circle at 88% 4%, rgba(92, 64, 190, .45), transparent 31%), radial-gradient(circle at 8% 70%, rgba(27, 124, 220, .2), transparent 36%), var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+    main { width: min(100%, 440px); border: 1px solid var(--line); border-radius: 10px; padding: 26px; background: rgba(18, 29, 59, .94); box-shadow: 0 18px 55px rgba(3, 7, 24, .35); }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    h1 { margin: 0; font-size: 1.5rem; letter-spacing: .03em; }
+    .lang { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .lang button { width: auto; margin: 0; border: 0; border-radius: 0; background: transparent; color: var(--muted); padding: 5px 10px; font-weight: 700; }
+    .lang button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+    p { color: var(--muted); margin: 6px 0 16px; }
+    label { display: block; margin: 12px 0; font-weight: 650; }
+    label small { display: block; font-weight: 400; color: var(--muted); }
+    input, select { display: block; width: 100%; margin-top: 6px; border: 1px solid var(--line); border-radius: 7px; padding: 11px 12px; background: #0b1530; color: var(--text); font: inherit; }
+    input:focus, select:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
+    input[aria-invalid="true"] { border-color: #ff8b8b; }
+    button { width: 100%; margin-top: 10px; border: 1px solid var(--accent); border-radius: 7px; padding: 11px 14px; background: var(--accent); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .65; cursor: wait; }
+    #message { min-height: 1.5em; margin: 12px 0 0; color: #ff9b9b; }
+    .done { text-align: center; } .done b { display: block; font-size: 2.4rem; }
+    .done p { color: var(--text); }
+    a { color: var(--blue); }
+    .foot { margin-top: 16px; text-align: center; font-size: .92rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="top"><h1>CYCLOPS</h1><div class="lang" role="group" aria-label="Language"><button type="button" data-l="en">EN</button><button type="button" data-l="fr">FR</button></div></div>
+    <div id="form-box">
+      <p data-t="intro"></p>
+      <form id="signup-form" novalidate>
+        <label><span data-t="name"></span><input name="name" autocomplete="name" required maxlength="80"></label>
+        <label><span data-t="user"></span><small data-t="userHelp"></small><input name="username" autocomplete="username" required maxlength="32" autocapitalize="none" spellcheck="false"></label>
+        <label><span data-t="dept"></span><select name="dept" required><option value="" data-t="choose"></option><option value="NDT" data-t="ndt"></option><option value="APVG" data-t="apvg"></option><option value="APL" data-t="apl"></option><option value="APE" data-t="ape"></option><option value="OTHER" data-t="other"></option></select></label>
+        <label><span data-t="levels"></span><small data-t="levelsHelp"></small><input name="levels" maxlength="80"></label>
+        <label><span data-t="pass"></span><small data-t="passHelp"></small><input name="password" type="password" autocomplete="new-password" required maxlength="200"></label>
+        <label><span data-t="pass2"></span><input name="password2" type="password" autocomplete="new-password" required maxlength="200"></label>
+        <button type="submit" data-t="create"></button>
+        <div id="message" role="alert" aria-live="polite"></div>
+      </form>
+    </div>
+    <div class="foot"><a href="/login" data-t="back"></a></div>
+  </main>
+  <script>
+    const T = {
+      intro: ['Create your account. An administrator checks it before you can sign in.', 'Créez votre compte. Un administrateur le vérifie avant que vous puissiez vous connecter.'],
+      name: ['Full name', 'Nom complet'], user: ['Username', 'Identifiant'], userHelp: ['3 to 32 characters: lowercase letters, digits, . - _', '3 à 32 caractères : minuscules, chiffres, . - _'],
+      dept: ['Department', 'Département'], choose: ['Choose…', 'Choisir…'], ndt: ['NDT (CND)', 'CND (NDT)'], apvg: ['APVG — pressure equipment', 'APVG — appareils à pression'], apl: ['APL — lifting equipment', 'APL — appareils de levage'], ape: ['APE — electrical equipment', 'APE — équipements électriques'], other: ['Other', 'Autre'],
+      levels: ['Qualifications (optional)', 'Qualifications (facultatif)'], levelsHelp: ['For example: UT 2, PT 1, VT 2', 'Par exemple : UT 2, PT 1, VT 2'],
+      pass: ['Password', 'Mot de passe'], passHelp: ['At least 10 characters, not containing the username', 'Au moins 10 caractères, sans l’identifiant'], pass2: ['Repeat the password', 'Répétez le mot de passe'],
+      create: ['Create my account', 'Créer mon compte'], back: ['Already have an account? Sign in', 'Déjà un compte ? Se connecter'],
+      mismatch: ['The two passwords are different.', 'Les deux mots de passe sont différents.'], fill: ['Fill in every required field.', 'Remplissez tous les champs obligatoires.'],
+      sent: ['Account created', 'Compte créé'], wait: ['An administrator must approve it. You will then sign in with your username and password.', 'Un administrateur doit l’approuver. Vous vous connecterez ensuite avec votre identifiant et votre mot de passe.'],
+      closed: ['Creating an account is not open yet. Ask your CYCLOPS administrator for an account.', 'La création de compte n’est pas encore ouverte. Demandez un compte à votre administrateur CYCLOPS.'],
+      offline: ['Could not reach the server. Try again.', 'Serveur injoignable. Réessayez.']
+    };
+    // Server messages, in French when the page is in French
+    const FR = {
+      'The username must be 3 to 32 characters: lowercase letters, digits, dot, dash or underscore, starting with a letter or digit.': 'L’identifiant doit faire 3 à 32 caractères : minuscules, chiffres, point, tiret ou tiret bas, en commençant par une lettre ou un chiffre.',
+      'This username is not available. Choose another one.': 'Cet identifiant n’est pas disponible. Choisissez-en un autre.',
+      'The password must be at least 10 characters.': 'Le mot de passe doit faire au moins 10 caractères.',
+      'The password must not contain the username.': 'Le mot de passe ne doit pas contenir l’identifiant.',
+      'Enter your full name.': 'Entrez votre nom complet.', 'Choose your department.': 'Choisissez votre département.',
+      'Too many attempts. Try again in a minute.': 'Trop de tentatives. Réessayez dans une minute.'
+    };
+    const FIELD = { username: 'username', taken: 'username', password: 'password', 'password-username': 'password', name: 'name', dept: 'dept' };
+    let lang = (navigator.language || '').toLowerCase().startsWith('fr') ? 'fr' : 'en';
+    try { lang = localStorage.getItem('cyclops-dl-lang') || lang; } catch { /* storage unavailable */ }
+    const i = () => (lang === 'fr' ? 1 : 0);
+    function apply() {
+      document.documentElement.lang = lang; document.title = (lang === 'fr' ? 'Créer un compte' : 'Create an account') + ' | CYCLOPS';
+      document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = T[el.dataset.t][i()]; });
+      document.querySelectorAll('[data-l]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.l === lang)));
+    }
+    document.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => { lang = b.dataset.l; try { localStorage.setItem('cyclops-dl-lang', lang); } catch { /* ignore */ } apply(); }));
+    apply();
+
+    const form = document.getElementById('signup-form');
+    const message = document.getElementById('message');
+    fetch('/api/health', { cache: 'no-store' }).then((r) => r.json()).then((h) => {
+      if (!h.signup) { form.querySelectorAll('input,select,button').forEach((x) => { x.disabled = true; }); message.textContent = T.closed[i()]; }
+    }).catch(() => {});
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      form.querySelectorAll('[aria-invalid]').forEach((x) => x.removeAttribute('aria-invalid'));
+      const f = form.elements;
+      if (!f.name.value.trim() || !f.username.value.trim() || !f.dept.value || !f.password.value) { message.textContent = T.fill[i()]; return; }
+      if (f.password.value !== f.password2.value) { f.password2.setAttribute('aria-invalid', 'true'); f.password2.focus(); message.textContent = T.mismatch[i()]; return; }
+      const button = form.querySelector('button');
+      button.disabled = true; message.textContent = '';
+      try {
+        const r = await fetch('/api/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: f.name.value, username: f.username.value.trim().toLowerCase(), dept: f.dept.value, levels: f.levels.value, password: f.password.value }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          if (j.closed) { message.textContent = T.closed[i()]; return; }
+          const el = j.field && f[FIELD[j.field]]; if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); }
+          message.textContent = (lang === 'fr' && FR[j.error]) || j.error || T.offline[i()];
+          button.disabled = false; return;
+        }
+        document.getElementById('form-box').innerHTML = `<div class="done"><b>✅</b><h2>${T.sent[i()]}</h2><p>${T.wait[i()]}</p></div>`;
+      } catch {
+        message.textContent = T.offline[i()]; button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

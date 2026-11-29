@@ -19,6 +19,7 @@
     button:disabled { opacity: .65; cursor: wait; }
     #message { min-height: 1.5em; margin: 12px 0 0; color: #ff9b9b; }
     .app { display: block; margin-top: 14px; text-align: center; color: var(--blue); font-size: .92rem; }
+    .app[hidden] { display: none; }
   </style>
 </head>
 <body>
@@ -31,9 +32,11 @@
       <button type="submit">Sign in</button>
       <div id="message" role="alert" aria-live="polite"></div>
     </form>
+    <a class="app" href="/signup" id="signup-link" hidden>👤 Create an account · Créer un compte</a>
     <a class="app" href="/download">📱 Get the Android app · Application Android</a>
   </main>
   <script>
+    fetch('/api/health', { cache: 'no-store' }).then((r) => r.json()).then((h) => { if (h.signup) document.getElementById('signup-link').hidden = false; }).catch(() => {});
     document.getElementById('login-form').addEventListener('submit', async (event) => {
       event.preventDefault();
       const form = event.currentTarget;

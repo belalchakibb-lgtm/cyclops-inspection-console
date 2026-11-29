@@ -29,11 +29,11 @@
   const style = () => { if (!document.getElementById('cylab-css')) { const s = document.createElement('style'); s.id = 'cylab-css'; s.textContent = css; document.head.appendChild(s); } };
 
   // shared dialog: every lab module calls shell() and fills body
-  function shell({ cls, title, sub, actions }) {
+  function shell({ cls, title, sub, actions, badge = true }) {
     style();
     document.querySelectorAll('dialog.cylab').forEach((d) => d.close());
     const dlg = document.createElement('dialog'); dlg.className = 'cylab ' + (cls || '');
-    dlg.innerHTML = `<div class="cylab-wrap"><div class="cylab-head"><div><strong>${title}</strong><span>${esc(sub || '')}</span></div><div class="cylab-acts">${actions || ''}<span class="cylab-sim">${L('TRAINING SIMULATION', 'SIMULATION DE FORMATION')}</span><button type="button" data-lab-close aria-label="${L('Close', 'Fermer')}">✕</button></div></div><div class="cylab-body"></div></div>`;
+    dlg.innerHTML = `<div class="cylab-wrap"><div class="cylab-head"><div><strong>${title}</strong><span>${esc(sub || '')}</span></div><div class="cylab-acts">${actions || ''}${badge ? `<span class="cylab-sim">${L('TRAINING SIMULATION', 'SIMULATION DE FORMATION')}</span>` : ''}<button type="button" data-lab-close aria-label="${L('Close', 'Fermer')}">✕</button></div></div><div class="cylab-body"></div></div>`;
     document.body.appendChild(dlg);
     dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('[data-lab-close]')) dlg.close(); });
     dlg.addEventListener('close', () => dlg.remove());
