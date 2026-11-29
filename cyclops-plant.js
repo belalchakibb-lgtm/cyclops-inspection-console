@@ -18,7 +18,7 @@
 .cypl-hud select { border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); padding: 6px 8px; font: inherit; }
 .cypl-hud .on { background: #c0392b; border-color: #c0392b; color: #fff; }
 .cypl-v { position: relative; min-height: 0; background: #9fb4c8; touch-action: none; }
-.cypl-v canvas { display: block; width: 100%; height: 100%; outline: none; cursor: crosshair; }
+.cypl-v > canvas { display: block; width: 100%; height: 100%; outline: none; cursor: crosshair; }
 .cypl-pad { position: absolute; right: 10px; bottom: 10px; display: grid; grid-template-columns: repeat(3, 44px); gap: 4px; }
 .cypl-pad button { width: 44px; height: 44px; padding: 0; border-radius: 10px; background: rgba(8, 17, 38, .78); color: #fff; font-size: 1.1rem; border: 1px solid rgba(255,255,255,.25); touch-action: none; }
 .cypl-tip { position: absolute; left: 10px; bottom: 10px; max-width: min(60%, 420px); background: rgba(8, 17, 38, .78); color: #e8f0ff; border-radius: 10px; padding: 6px 10px; font-size: 12px; pointer-events: none; }
@@ -35,6 +35,10 @@
 .cypl-legend i { display: block; width: 120px; height: 10px; border-radius: 4px; background: linear-gradient(90deg, #120a3c, #3b1f8f, #b5179e, #f72585, #ff9f1c, #ffff99); }
 .cypl-rep li { margin: 6px 0; } .cypl-rep .miss { color: #ffb4b4; } .cypl-rep .hit { color: #9ef0c0; }
 .cypl-note { color: var(--muted); font-size: 12px; }
+.cypl-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 10px 0; }
+.cypl-modes button { text-align: left; display: grid; gap: 6px; padding: 14px; border-radius: 12px; align-content: start; }
+.cypl-modes i { font-style: normal; font-size: 1.9rem; } .cypl-modes b { font-size: 1.05rem; } .cypl-modes span { color: var(--muted); font-size: 13px; line-height: 1.45; }
+.cypl-modes button:hover { border-color: var(--blue); }
 @media (max-width: 640px) { .cypl-pad { grid-template-columns: repeat(3, 40px); } .cypl-pad button { width: 40px; height: 40px; } .cypl-tip { display: none; } }
 `;
   const style = () => { if (!document.getElementById('cypl-css')) { const s = document.createElement('style'); s.id = 'cypl-css'; s.textContent = css; document.head.appendChild(s); } };
@@ -253,7 +257,7 @@
     st.fly = { from: { t: st.target.clone(), d: st.dist, p: st.pitch, y: st.yaw }, to: { t: new THREE.Vector3(...s[2]), d: s[3], p: s[4], y: s[5] }, k: 0 };
   }
   const showDist = (id) => { const d = DEFECTS.find((x) => x.id === id); return d ? Math.max(1.1, d.r * 3.2) : 3.2; }; // small defects: come closer
-  function flyToPoint(p, d = 3.2) { st.fly = { from: { t: st.target.clone(), d: st.dist, p: st.pitch, y: st.yaw }, to: { t: new THREE.Vector3(...p), d, p: 0.42, y: st.yaw }, k: 0 }; }
+  function flyToPoint(p, d = 3.2, pitch = 0.42, yaw = st.yaw) { st.fly = { from: { t: st.target.clone(), d: st.dist, p: st.pitch, y: st.yaw }, to: { t: new THREE.Vector3(...p), d, p: pitch, y: yaw }, k: 0 }; }
   function frame() {
     st.raf = requestAnimationFrame(frame);
     if (!st.scene || !renderer) return;
@@ -296,13 +300,15 @@
 
   /* ---------------- picking ---------------- */
   function pick(clientX, clientY) {
-    if (st.phase !== 'play' || st.card) return;
+    const jobTap = st.mode === 'job' && st.jobPick;
+    if (!jobTap && (st.phase !== 'play' || st.card)) return;
     const canvas = renderer.domElement, r = canvas.getBoundingClientRect();
     const ndc = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
     const ray = new THREE.Raycaster(); ray.setFromCamera(ndc, st.camera);
     const hits = ray.intersectObjects(st.scene.children, true).filter((h) => h.object.visible !== false || h.object.userData.defect);
     if (!hits.length) return;
     const hp = hits[0].point;
+    if (jobTap) { st.jobPick(hp.toArray()); return; } // an inspection job asked "tap the part"
     // the nearest hidden defect within its radius (direct hit on a defect mesh counts first)
     let best = null, bd = Infinity;
     const direct = hits.find((h) => h.object.userData.defect && st.active.some((d) => d.id === h.object.userData.defect) && h.distance - hits[0].distance < 0.4);
@@ -365,19 +371,37 @@ ${st.phase === 'play' ? `<span class="cypl-stat">🔎 ${st.found.size} / ${st.ac
     t.textContent = text; t.style.opacity = '1'; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.style.opacity = '0'; }, 2600);
   }
 
+  // First screen: the two ways to train in the plant.
   function intro() {
-    st.phase = 'intro'; drawHud();
+    st.phase = 'intro'; st.mode = 'choose'; st.jobPick = null; drawHud();
+    if (window.CYINSPECT) window.CYINSPECT.close();
     const box = st.ui.body.querySelector('.cypl-overlay');
-    box.innerHTML = `<div class="cypl-card"><div><h2>🏭 ${L('Inspection mission', 'Mission d’inspection')}</h2>
+    box.innerHTML = `<div class="cypl-card"><div><h2>🏭 ${L('3D virtual plant', 'Unité virtuelle 3D')}</h2><p>${L('Choose how you want to train.', 'Choisissez comment vous entraîner.')}</p>
+<div class="cypl-modes"><button type="button" data-mode="job"><i>🧰</i><b>${L('Inspection jobs', 'Travaux d’inspection')}</b><span>${L('Choose the discipline (VT, PT, MT, UT, RT, APVG, APL, APE), what to inspect, and do the inspection step by step with the right tools. Only the right method, done the right way, finds the defects.', 'Choisissez la discipline (VT, PT, MT, UT, RT, APVG, APL, APE), ce que vous inspectez, et faites l’inspection pas à pas avec les bons outils. Seule la bonne méthode, bien appliquée, trouve les défauts.')}</span></button>
+<button type="button" data-mode="hunt"><i>🎯</i><b>${L('Defect hunt', 'Chasse aux défauts')}</b><span>${L('Walk the plant, spot the hidden defects by eye or thermal camera, name them and choose how to confirm them.', 'Parcourez l’unité, repérez les défauts cachés à l’œil ou à la caméra thermique, nommez-les et choisissez comment les confirmer.')}</span></button></div>
+<p class="cypl-note">${L('Training simulation, not a certification. Real acceptance comes from the code, the standard and the approved procedure.', 'Simulation de formation, pas une certification. L’acceptation réelle vient du code, de la norme et de la procédure approuvée.')}</p></div></div>`;
+    box.querySelector('[data-mode="hunt"]').addEventListener('click', huntIntro);
+    box.querySelector('[data-mode="job"]').addEventListener('click', () => {
+      if (!window.CYINSPECT) { toast(L('Inspection jobs are not loaded.', 'Les travaux d’inspection ne sont pas chargés.')); return; }
+      box.innerHTML = ''; st.mode = 'job'; st.active = []; if (st.ir) setIR(false); rebuild(); drawHud();
+      window.CYINSPECT.open(API);
+    });
+  }
+
+  function huntIntro() {
+    st.phase = 'intro'; st.mode = 'hunt'; drawHud();
+    const box = st.ui.body.querySelector('.cypl-overlay');
+    box.innerHTML = `<div class="cypl-card"><div><h2>🎯 ${L('Defect hunt', 'Chasse aux défauts')}</h2>
 <p>${L('Defects are hidden in this unit: a pressure vessel, a pipe rack, a storage tank, a gantry crane, an electrical panel and a weld shop. Walk around, tap what looks wrong, then say what it is and how you would confirm it.', 'Des défauts sont cachés dans cette unité : un appareil à pression, un rack de tuyauteries, un réservoir, un portique de levage, une armoire électrique et un atelier de soudage. Déplacez-vous, touchez ce qui semble anormal, puis dites ce que c’est et comment le confirmer.')}</p>
 <ul class="cypl-note"><li>${L('Drag to look around · wheel or pinch to zoom · ◀ ▶ ▲ ▼ to move · right-drag, Shift-drag or two fingers to slide · the 📍 list flies to each station.', 'Glisser pour regarder · molette ou pincer pour zoomer · ◀ ▶ ▲ ▼ pour avancer · clic droit, Maj+glisser ou deux doigts pour décaler · la liste 📍 vous emmène à chaque poste.')}</li>
 <li>${L('Some defects cannot be seen by eye: use the 🌡 thermal camera.', 'Certains défauts ne se voient pas à l’œil : utilisez la 🌡 caméra thermique.')}</li>
 <li>${L('Score: +100 found, +100 right name, +100 right method, −20 false call, time bonus if you find them all.', 'Score : +100 trouvé, +100 bon nom, +100 bonne méthode, −20 fausse alerte, bonus de temps si vous trouvez tout.')}</li></ul>
 <h3>${L('How many defects?', 'Combien de défauts ?')}</h3><div class="cypl-row">${[[3, L('Easy', 'Facile')], [5, L('Normal', 'Normal')], [8, L('Expert', 'Expert')]].map(([n, t]) => `<button type="button" data-n="${n}" class="${n === st.count ? 'cypl-go' : ''}">${t} · ${n}</button>`).join('')}</div>
-<div class="cypl-row"><button type="button" class="cypl-go" data-start>▶ ${L('Start the mission', 'Commencer la mission')}</button></div>
+<div class="cypl-row"><button type="button" class="cypl-go" data-start>▶ ${L('Start the mission', 'Commencer la mission')}</button><button type="button" data-back>← ${L('Back', 'Retour')}</button></div>
 <p class="cypl-note">${L('Training simulation: the defects are illustrations. Real acceptance comes from the code, the standard and the approved procedure.', 'Simulation de formation : les défauts sont des illustrations. L’acceptation réelle vient du code, de la norme et de la procédure approuvée.')}</p></div></div>`;
-    box.querySelectorAll('[data-n]').forEach((b) => b.addEventListener('click', () => { st.count = Number(b.dataset.n); intro(); }));
+    box.querySelectorAll('[data-n]').forEach((b) => b.addEventListener('click', () => { st.count = Number(b.dataset.n); huntIntro(); }));
     box.querySelector('[data-start]').addEventListener('click', () => start());
+    box.querySelector('[data-back]').addEventListener('click', intro);
   }
 
   function start(ids) {
@@ -483,8 +507,29 @@ ${st.phase === 'play' ? `<span class="cypl-stat">🔎 ${st.found.size} / ${st.ac
     cancelAnimationFrame(st.raf); cancelAnimationFrame(st.zoomRaf);
     if (st.ro) st.ro.disconnect();
     if (renderer && renderer.domElement.parentNode) renderer.domElement.remove();
+    if (window.CYINSPECT) window.CYINSPECT.close();
+    st.jobPick = null; st.mode = 'choose';
     st.ui = null; st.phase = 'intro'; st.card = null; st.move = null; st.zoom = 0;
   }
+
+  // What the inspection jobs (cyclops-inspect.js) may do in the 3D plant: move the camera, put tools and
+  // inspection media on the parts, ask for a tap on a part, use the thermal camera. Everything they add is
+  // tagged and removed together.
+  const API = {
+    THREE: () => THREE,
+    host: () => st.ui && st.ui.body.querySelector('.cypl-v'),
+    flyTo, flyToPoint: (p, d, pitch, yaw) => flyToPoint(p, d, pitch, yaw),
+    setIR: (on) => setIR(on), ir: () => st.ir, toast,
+    onPick: (cb) => { st.jobPick = cb || null; },
+    remove: (o) => { if (o && o.parent) { o.parent.remove(o); o.traverse((c) => { if (c.geometry) c.geometry.dispose(); }); } },
+    add: (o) => { o.userData.job = true; o.traverse((c) => { c.castShadow = true; c.userData.job = true; }); st.scene.add(o); return o; },
+    clear: () => { const gone = []; st.scene.traverse((o) => { if (o.userData.job && o.parent === st.scene) gone.push(o); }); gone.forEach((o) => { st.scene.remove(o); o.traverse((c) => { if (c.geometry) c.geometry.dispose(); }); }); },
+    decal: (tex, w, h, p, n, spin = 0) => { const g = new THREE.Group(); const m = decal(g, tex, w, h, p, n, null, spin); m.userData.decal = false; return API.add(g) && m; },
+    canvasTex: (draw, w, h) => canvasTex(draw, w, h),
+    tex: (k) => (textures(), k === 'rust' ? TEX.rust(51) : TEX[k]),
+    mat, mesh,
+    home: () => intro()
+  };
 
   if (window.CYLAB) window.CYLAB.register({ icon: '🏭', available: () => true, open, title: () => L('3D virtual plant: missions', 'Unité virtuelle 3D : missions'), desc: () => L('Walk around a 3D unit, find hidden defects (CUI, cracks, a deformed hook, an overheated terminal…), name them and choose the right NDT.', 'Parcourez une unité 3D, trouvez les défauts cachés (CSC, fissures, crochet déformé, borne en surchauffe…), nommez-les et choisissez le bon CND.') });
   window.CYPLANT = { open, DEFECTS, start, state: () => ({ phase: st.phase, active: st.active.map((d) => d.id), found: [...st.found.keys()], falseCalls: st.falseCalls, score: score(), ir: st.ir, target: st.target && st.target.toArray(), dist: st.dist }), pickAt: (id) => { const d = st.active.find((x) => x.id === id); if (d) ask(d); }, project: (id) => { const p = new THREE.Vector3(...SPOT[id]).project(st.camera); const r = renderer.domElement.getBoundingClientRect(); return [r.left + (p.x + 1) / 2 * r.width, r.top + (1 - p.y) / 2 * r.height]; }, flyToPoint: (id) => flyToPoint(SPOT[id], showDist(id)) };

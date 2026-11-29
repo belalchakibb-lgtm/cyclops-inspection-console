@@ -457,6 +457,49 @@ test('live classroom engine: answers stay hidden until the reveal, fast right an
   assert.equal(finished.length, 1);
 });
 
+test('inspection jobs: each method sees only what it physically can, and procedure mistakes hide indications', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const vm = await import('node:vm');
+  const window = {};
+  vm.runInNewContext(await readFile(new URL('../cyclops-inspect.js', import.meta.url), 'utf8'), { window, document: {}, performance: { now: () => 0 }, requestAnimationFrame: () => 0, CustomEvent: class {}, console });
+  const { shows, JOBS, weldScenario, rejectable } = window.CYINSPECT;
+  const F = (k, extra = {}) => ({ k, x: 20, len: 10, depth: 5, open: false, ...extra });
+  // PT: surface only; full dwell needed for cracks; spraying the remover washes cracks out; dirty surface finds nothing
+  assert.equal(shows('PT', F('crackL'), {}), 1);
+  assert.equal(shows('PT', F('slag'), {}), 0, 'PT cannot see internal slag');
+  assert.equal(shows('PT', F('crackL'), { shortDwell: true }), 0);
+  assert.equal(shows('PT', F('crackT'), { overwash: true }), 0);
+  assert.equal(shows('PT', F('poreS'), { dirty: true }), 0);
+  // MT: the field must cross the crack
+  assert.equal(shows('MT', F('crackL'), { along: true }), 0, 'a longitudinal crack is invisible to a field along the weld');
+  assert.equal(shows('MT', F('crackL'), { across: true }), 1);
+  assert.equal(shows('MT', F('crackT'), { across: true }), 0);
+  assert.equal(shows('MT', F('crackT'), { across: true, along: true }), 1, 'two directions find both');
+  assert.equal(shows('MT', F('lof'), { across: true, along: true }), 0, 'MT does not see deep lack of fusion');
+  // VT sees only what is visible; RT sees volumetric flaws unless the film is unusable; UT is best for planar flaws
+  assert.equal(shows('VT', F('crackL', { open: false }), {}), 0);
+  assert.ok(shows('VT', F('undercut'), {}) > 0);
+  assert.equal(shows('RT', F('poreI'), {}), 1);
+  assert.equal(shows('RT', F('poreI'), { badFilm: true }), 0);
+  assert.ok(shows('UT', F('lof'), {}) > shows('RT', F('lof'), {}));
+  assert.equal(shows('UT', F('undercut'), {}), 0);
+  // exercise sheet: every crack is rejectable; small undercut is not
+  assert.equal(rejectable(F('crackT', { len: 2 })), true);
+  assert.equal(rejectable(F('undercut', { depthU: 0.3 })), false);
+  assert.equal(rejectable(F('undercut', { depthU: 0.7 })), true);
+  // random welds: 0 to 2 flaws, never internal flaws on the nozzle job
+  for (let i = 0; i < 200; i++) { const w = weldScenario('nozzle'); assert.ok(w.length <= 2); assert.ok(!w.some((f) => f.k === 'ip' || f.k === 'poreI')); }
+  // every discipline has a job, and every job builds its steps from a fresh scenario
+  for (const d of ['VT', 'PT', 'MT', 'UT', 'RT', 'APVG', 'APL', 'APE']) assert.ok(JOBS.some((j) => j.disc === d), d);
+  for (const j of JOBS) {
+    const S = { flags: {}, marks: [], notes: [], ...j.scenario() };
+    const steps = j.steps(S);
+    assert.ok(steps.length >= 4, j.title.toString());
+    for (const s of steps) if (s.kind === 'choice' && s.opts && s.opts.length && !s.enter) assert.ok(s.opts.some((o) => o.ok), `a right answer exists: ${s.t[0]}`);
+    assert.ok(steps.some((s) => s.kind === 'decide'), 'each job ends with a decision');
+  }
+});
+
 test('accounts: sign-up form checks, password hashing and timing-safe verification', async () => {
   const { checkSignup, hashPassword, verifyPassword } = await import('../accounts-store.mjs');
   const free = () => false;
