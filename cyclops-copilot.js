@@ -25,6 +25,7 @@
 @keyframes cycp-pulse { 0% { box-shadow: 0 0 0 0 rgba(226, 68, 92, .55); } 100% { box-shadow: 0 0 0 26px rgba(226, 68, 92, 0); } }
 .cycp-state { font-weight: 800; font-size: 1.15rem; text-align: center; min-height: 1.4em; }
 .cycp-heard { color: var(--muted); font-style: italic; text-align: center; min-height: 1.3em; }
+.cycp-note { margin: 0; width: 100%; box-sizing: border-box; border: 1px solid #e0a526; border-radius: 10px; padding: 10px 12px; background: rgba(224, 165, 38, .1); color: #ffd27a; font-size: 14px; line-height: 1.45; }
 .cycp-answer { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--panel); line-height: 1.55; font-size: 1.05rem; white-space: pre-wrap; }
 .cycp-answer small { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; }
 .cycp-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: 100%; }
@@ -41,7 +42,9 @@
 
   function open() {
     style();
-    if (st.dlg) { st.dlg.showModal && !st.dlg.open && st.dlg.showModal(); return; }
+    st.note = ''; st.mute = false;
+    if (st.dlg && !st.dlg.isConnected) st.dlg = null;
+    if (st.dlg) { if (!st.dlg.open) st.dlg.showModal(); draw(); return; }
     const dlg = document.createElement('dialog'); dlg.className = 'cycp';
     dlg.innerHTML = `<div class="cycp-head"><div><strong>🎙 ${L('Voice co-pilot', 'Copilote vocal')}</strong><span>${L('Ask out loud, hear the answer · training and field support', 'Demandez à voix haute, écoutez la réponse · formation et aide terrain')}</span></div><button type="button" data-cp="close" aria-label="${L('Close', 'Fermer')}">✕</button></div><div class="cycp-body"></div>`;
     document.body.appendChild(dlg);
@@ -66,6 +69,7 @@
     const b = st.dlg.querySelector('.cycp-body');
     b.innerHTML = `<button type="button" class="cycp-mic ${st.phase}" data-cp="mic" aria-label="${esc(STATE())}">${ICON[st.phase]}</button>
 <div class="cycp-state" aria-live="polite">${esc(STATE())}</div><div class="cycp-heard">${st.heard ? '“' + esc(st.heard) + '”' : ''}</div>
+${st.note ? `<p class="cycp-note" role="status">⚠️ ${esc(st.note)}</p>` : ''}
 ${st.answer ? `<div class="cycp-answer">${esc(st.answer)}${st.source ? `<small>${esc(st.source)}</small>` : ''}</div>` : ''}
 ${can ? '' : `<p class="cycp-help" style="text-align:center">${L('Voice input is not available in this browser. Use Chrome or Edge, or the CYCLOPS Android app (update it if needed). You can type below.', 'La saisie vocale n’est pas disponible dans ce navigateur. Utilisez Chrome ou Edge, ou l’application Android CYCLOPS (mettez-la à jour si besoin). Vous pouvez écrire ci-dessous.')}</p>`}
 <div class="cycp-row"><button type="button" class="cycp-toggle ${st.handsFree ? 'on' : ''}" data-cp="hands" ${can ? '' : 'disabled'} aria-pressed="${st.handsFree}">🙌 ${L('Hands-free', 'Mains libres')}: ${st.handsFree ? L('on', 'activé') : L('off', 'désactivé')}</button><button type="button" data-cp="repeat" ${st.answer ? '' : 'disabled'}>🔁 ${L('Repeat', 'Répéter')}</button></div>
@@ -79,7 +83,7 @@ ${can ? '' : `<p class="cycp-help" style="text-align:center">${L('Voice input is
     b.querySelector('[data-cp="mic"]').addEventListener('click', micTap);
     b.querySelector('[data-cp="hands"]').addEventListener('click', () => { st.handsFree = !st.handsFree; st.misses = 0; draw(); if (st.handsFree && st.phase === 'idle') listen(); });
     b.querySelector('[data-cp="repeat"]').addEventListener('click', () => speak(st.answer));
-    b.querySelector('[data-cp-form]').addEventListener('submit', (e) => { e.preventDefault(); const i = e.target.querySelector('input'); const q = i.value.trim(); if (q) { i.value = ''; st.heard = q; handle(q); } });
+    b.querySelector('[data-cp-form]').addEventListener('submit', (e) => { e.preventDefault(); const i = e.target.querySelector('input'); const q = i.value.trim(); if (q) { i.value = ''; st.heard = q; st.note = ''; handle(q); } });
   }
 
   function setPhase(p) { st.phase = p; draw(); }
@@ -93,9 +97,22 @@ ${can ? '' : `<p class="cycp-help" style="text-align:center">${L('Voice input is
 
   function stopListening() { if (st.rec) { try { st.rec.abort(); } catch { /* already stopped */ } st.rec = null; } }
 
+  const ERR = {
+    'not-allowed': () => L('The microphone is blocked. In Chrome: tap the lock icon next to the address → Permissions → Microphone → Allow. Also check that Chrome may use the microphone in the phone settings.', 'Le micro est bloqué. Dans Chrome : touchez le cadenas à côté de l’adresse → Autorisations → Micro → Autoriser. Vérifiez aussi que Chrome a le droit d’utiliser le micro dans les réglages du téléphone.'),
+    'service-not-allowed': () => L('Voice recognition is turned off on this phone. Check that the Google app is enabled and up to date, then try again.', 'La reconnaissance vocale est désactivée sur ce téléphone. Vérifiez que l’application Google est activée et à jour, puis réessayez.'),
+    'network': () => L('Voice recognition needs an internet connection. Check the connection and try again.', 'La reconnaissance vocale a besoin d’Internet. Vérifiez la connexion et réessayez.'),
+    'audio-capture': () => L('No microphone was found, or another app is using it. Close the other app and try again.', 'Aucun micro trouvé, ou une autre application l’utilise. Fermez l’autre application et réessayez.'),
+    'no-speech': () => L('I did not hear anything. Tap the microphone and speak just after the beep or the red circle.', 'Je n’ai rien entendu. Touchez le micro et parlez juste après le bip ou le cercle rouge.'),
+    'language-not-supported': () => L('This phone cannot recognise this language. Switch CYCLOPS to the other language or type the question.', 'Ce téléphone ne reconnaît pas cette langue. Changez la langue de CYCLOPS ou écrivez la question.')
+  };
+
   function listen() {
-    const R = SR(); if (!R || !st.dlg) return;
-    const s = synth(); if (s) s.cancel();
+    if (!st.dlg) return;
+    const R = SR();
+    if (!R) { st.note = L('This browser cannot listen. Use Chrome or Edge, or type the question below.', 'Ce navigateur ne peut pas écouter. Utilisez Chrome ou Edge, ou écrivez la question ci-dessous.'); setPhase('idle'); return; }
+    const s = synth(); if (s && (s.speaking || s.pending)) s.cancel();
+    st.token++; // a voice still finishing must not restart anything
+    st.note = '';
     stopListening();
     const rec = new R(); st.rec = rec;
     rec.lang = L('en-US', 'fr-FR'); rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
@@ -107,21 +124,29 @@ ${can ? '' : `<p class="cycp-help" style="text-align:center">${L('Voice input is
       st.heard = text; got = true;
       const h = st.dlg && st.dlg.querySelector('.cycp-heard'); if (h) h.textContent = '“' + text + '”';
     };
+    let errorCode = '';
     rec.onerror = (e) => {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { st.handsFree = false; st.answer = L('The microphone is blocked. Allow it for CYCLOPS in the browser or phone settings.', 'Le micro est bloqué. Autorisez-le pour CYCLOPS dans les réglages du navigateur ou du téléphone.'); st.source = ''; }
-      if (e.error === 'network') { st.answer = L('Voice recognition needs an internet connection.', 'La reconnaissance vocale a besoin d’Internet.'); st.source = ''; }
+      errorCode = e.error || 'unknown';
+      if (errorCode === 'aborted') return; // we stopped it ourselves
+      if (errorCode === 'not-allowed' || errorCode === 'service-not-allowed' || errorCode === 'audio-capture') st.handsFree = false;
+      st.note = (ERR[errorCode] ? ERR[errorCode]() : L('Voice recognition stopped.', 'La reconnaissance vocale s’est arrêtée.')) + ` (${errorCode})`;
     };
     rec.onend = () => {
       if (st.rec !== rec) return;
       st.rec = null;
       const text = (final || (got ? st.heard : '')).trim();
-      if (text) { st.misses = 0; handle(text); return; }
+      if (text) { st.misses = 0; st.note = ''; handle(text); return; }
       st.misses += 1;
-      if (st.handsFree && st.misses < 3 && st.dlg) { setTimeout(() => { if (st.handsFree && st.phase !== 'think') listen(); }, 300); setPhase('idle'); return; }
+      if (!errorCode && !st.note) st.note = ERR['no-speech']();
+      if (st.handsFree && st.misses < 3 && st.dlg && (!errorCode || errorCode === 'no-speech')) { setTimeout(() => { if (st.handsFree && st.phase !== 'think') listen(); }, 300); setPhase('idle'); return; }
       if (st.misses >= 3) st.handsFree = false;
       setPhase('idle');
     };
-    try { rec.start(); } catch { st.rec = null; setPhase('idle'); }
+    // Safety net: if the phone never starts listening, say so instead of doing nothing.
+    const startGuard = setTimeout(() => { if (st.rec === rec && st.phase !== 'listen') { stopListening(); st.note = L('The microphone did not start. Check the microphone permission for Chrome, then try again.', 'Le micro n’a pas démarré. Vérifiez l’autorisation du micro pour Chrome, puis réessayez.'); setPhase('idle'); } }, 6000);
+    rec.addEventListener('start', () => clearTimeout(startGuard));
+    rec.addEventListener('end', () => clearTimeout(startGuard));
+    try { rec.start(); } catch (e) { clearTimeout(startGuard); st.rec = null; st.note = L('The microphone could not start: ', 'Le micro n’a pas pu démarrer : ') + (e && e.message || ''); setPhase('idle'); }
   }
 
   // ---------- voice commands, then the AI ----------
@@ -165,27 +190,57 @@ ${can ? '' : `<p class="cycp-help" style="text-align:center">${L('Voice input is
     }
   }
 
+  // Short pieces: Chrome on Android cuts long speech and then never reports the end.
+  function pieces(text) {
+    const out = [];
+    for (const sentence of String(text).replace(/\s+/g, ' ').match(/[^.!?;:]+[.!?;:]*\s*/g) || [String(text)]) {
+      let s = sentence.trim(); if (!s) continue;
+      while (s.length > 220) { const cut = Math.max(s.lastIndexOf(', ', 220), s.lastIndexOf(' ', 220)); out.push(s.slice(0, cut > 60 ? cut : 220)); s = s.slice(cut > 60 ? cut + 1 : 220).trim(); }
+      if (out.length && out[out.length - 1].length + s.length < 160) out[out.length - 1] += ' ' + s; else out.push(s);
+    }
+    return out.length ? out : [String(text)];
+  }
+
   function speak(text, { noLoop = false, after = null } = {}) {
     const s = synth();
+    const my = ++st.token;
+    let finished = false, watchdog = 0;
     const next = () => {
+      if (finished || my !== st.token) return;
+      finished = true; clearTimeout(watchdog);
       if (after) { after(); return; }
       if (!st.dlg) return;
       setPhase('idle');
       if (st.handsFree && !noLoop) setTimeout(() => { if (st.handsFree && st.phase === 'idle') listen(); }, 400);
     };
     if (!text) { next(); return; }
-    if (!s || typeof SpeechSynthesisUtterance === 'undefined') { draw(); next(); return; }
-    s.cancel();
-    const my = ++st.token;
-    const u = new SpeechSynthesisUtterance(text);
+    if (!s || typeof SpeechSynthesisUtterance === 'undefined' || st.mute) { draw(); next(); return; }
     const code = L('en', 'fr');
-    u.lang = code === 'fr' ? 'fr-FR' : 'en-US';
-    const v = window.CYVOICE && window.CYVOICE.pick(code); if (v) u.voice = v;
-    u.rate = 1;
-    u.onend = () => { if (my === st.token) next(); };
-    u.onerror = () => { if (my === st.token) next(); };
+    const parts = pieces(text);
+    let i = 0, started = false, useVoice = true;
+    const say = () => {
+      if (my !== st.token) return;
+      if (i >= parts.length) { next(); return; }
+      const u = new SpeechSynthesisUtterance(parts[i]);
+      u.lang = code === 'fr' ? 'fr-FR' : 'en-US';
+      const v = useVoice && window.CYVOICE && window.CYVOICE.pick(code); if (v) u.voice = v;
+      u.rate = 1;
+      u.onstart = () => { started = true; };
+      u.onend = () => { if (my !== st.token) return; clearTimeout(watchdog); i++; say(); };
+      u.onerror = (e) => { if (my !== st.token || (e && e.error === 'interrupted')) return; clearTimeout(watchdog); i++; say(); };
+      s.speak(u);
+      // Safety nets: speech that never starts, or never reports its end, must not freeze the co-pilot.
+      clearTimeout(watchdog);
+      watchdog = setTimeout(() => {
+        if (my !== st.token) return;
+        if (!started && useVoice) { useVoice = false; s.cancel(); setTimeout(say, 150); return; } // retry with the default voice
+        if (!started) { st.mute = true; st.note = L('This phone did not play the voice: the answer is shown on screen.', 'Ce téléphone n’a pas lu la voix : la réponse est affichée à l’écran.'); next(); return; }
+        i++; say();
+      }, started ? 2500 + parts[i].length * 75 : 3500); // about 14 characters per second, plus a margin
+    };
     setPhase('speak');
-    s.speak(u);
+    // Chrome on Android drops a new utterance spoken right after cancel(): wait a moment first.
+    if (s.speaking || s.pending) { s.cancel(); setTimeout(say, 200); } else say();
   }
 
   // Top-bar button next to Search (a floating button would cover page controls on phones).
