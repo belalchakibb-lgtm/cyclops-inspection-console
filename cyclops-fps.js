@@ -118,18 +118,31 @@
 .cyfps-aic.warn .ah { color: #ff9b8a; }
 .cyfps-mapw { left: 12px; bottom: 12px; width: 150px; height: 150px; border-radius: 50%; padding: 0; overflow: hidden; }
 .cyfps-mapw canvas { width: 100%; height: 100%; display: block; }
-.cyfps-bar { left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 7px; padding: 6px; pointer-events: auto; }
-.cyfps-bar div { position: relative; width: 62px; height: 62px; border-radius: 9px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); display: grid; place-items: center; overflow: hidden; }
-.cyfps-bar div.sel { border: 2px solid #4aa3ff; box-shadow: 0 0 14px rgba(74,163,255,.7); background: rgba(40,110,220,.25); } .cyfps-bar div.lh { border: 2px solid #ffc531; }
-.cyfps-bar img { width: 56px; height: 56px; object-fit: contain; } .cyfps-bar b { position: absolute; left: 4px; top: 2px; font-size: 11px; color: #fff; text-shadow: 0 0 3px #000; } .cyfps-bar s { position: absolute; right: 4px; bottom: 2px; font-size: 10px; text-decoration: none; color: #ffc531; font-weight: 800; }
+.cyfps-belt { left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 7px; padding: 6px; pointer-events: auto; }
+.cyfps-belt div { position: relative; width: 62px; height: 62px; border-radius: 9px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); display: grid; place-items: center; overflow: hidden; }
+.cyfps-belt div.sel { border: 2px solid #4aa3ff; box-shadow: 0 0 14px rgba(74,163,255,.7); background: rgba(40,110,220,.25); } .cyfps-belt div.lh { border: 2px solid #ffc531; }
+.cyfps-belt img { width: 56px; height: 56px; object-fit: contain; } .cyfps-belt b { position: absolute; left: 4px; top: 2px; font-size: 11px; color: #fff; text-shadow: 0 0 3px #000; } .cyfps-belt s { position: absolute; right: 4px; bottom: 2px; font-size: 10px; text-decoration: none; color: #ffc531; font-weight: 800; }
 .cyfps-keys { right: 12px; bottom: 12px; padding: 7px 10px; font-size: 12px; display: grid; grid-template-columns: auto auto; gap: 3px 10px; align-items: center; }
 .cyfps-keys kbd { display: inline-block; min-width: 15px; padding: 0 4px; margin-right: 2px; border-radius: 4px; border: 1px solid #cfe0ff; color: #fff; font-size: 10.5px; text-align: center; }
 .cyfps-hud .cyfps-scr { right: 12px; bottom: 150px; }
 .cyfps-hud .cyfps-pr { left: calc(50% + 26px); top: calc(50% - 16px); bottom: auto; transform: none; text-align: left; background: rgba(6,12,24,.72); }
 .cyfps-pr .hand { position: absolute; left: -34px; top: 2px; font-size: 22px; filter: drop-shadow(0 0 3px #000); }
 .cyfps-hud .cyfps-toast { top: auto; bottom: 92px; }
-@media (max-width: 760px) { .cyfps-keys, .cyfps-brand small { display: none; } .cyfps-mapw { width: 96px; height: 96px; bottom: 150px; } .cyfps-bar div { width: 46px; height: 46px; } .cyfps-bar img { width: 42px; height: 42px; } .cyfps-aic { top: auto; bottom: 150px; right: 12px; width: 52%; } .cyfps-hud .cyfps-tl { top: 50px; } .cyfps-brand { padding: 3px 8px; } .cyfps-brand b { font-size: 15px; } .cyfps-brand svg { width: 30px; } }
-.cyfps-touch-on .cyfps-bar { bottom: 136px; } .cyfps-touch-on .cyfps-mapw { display: none; } .cyfps-touch-on .cyfps-keys { display: none; }
+@media (max-width: 760px) { .cyfps-keys, .cyfps-brand small { display: none; } .cyfps-mapw { width: 96px; height: 96px; bottom: 150px; } .cyfps-belt div { width: 46px; height: 46px; } .cyfps-belt img { width: 42px; height: 42px; } .cyfps-aic { top: auto; bottom: 150px; right: 12px; width: 52%; } .cyfps-hud .cyfps-tl { top: 50px; } .cyfps-brand { padding: 3px 8px; } .cyfps-brand b { font-size: 15px; } .cyfps-brand svg { width: 30px; } }
+.cyfps-touch-on .cyfps-belt { bottom: 136px; } .cyfps-touch-on .cyfps-mapw { display: none; } .cyfps-touch-on .cyfps-keys { display: none; }
+/* compact phone HUD: the view stays free */
+@media (max-width: 760px) {
+  .cyfps-hud .cyfps-brand { display: none; }
+  .cyfps-hud .cyfps-tl { top: 6px; left: 6px; max-width: 56%; } .cyfps-tl .mh { padding: 5px 8px; gap: 6px; } .cyfps-tl .mh i { width: 22px; height: 22px; font-size: 13px; } .cyfps-tl .mh b { font-size: 11.5px; } .cyfps-tl .mh span { display: none; }
+  .cyfps-tl ul { padding: 3px 8px 5px; } .cyfps-tl li { font-size: 11px; padding: 1px 0; } .cyfps-tl li:not(.cur) { display: none; }
+  .cyfps-hud .cyfps-prog { top: 6px; right: 6px; width: 40%; padding: 5px 8px; } .cyfps-prog .r { font-size: 10.5px; flex-direction: column; align-items: flex-start; gap: 0; } .cyfps-prog .bars { margin-top: 3px; gap: 5px; }
+  .cyfps-hud .cyfps-tr { top: 62px; right: 6px; } .cyfps-hud .cyfps-tr span { padding: 1px 6px; font-size: 11px; }
+  .cyfps-hud .cyfps-btns { top: 88px; right: 6px; gap: 3px; } .cyfps-btns button { padding: 3px 6px; font-size: 11px; }
+  .cyfps-hud .cyfps-aic { top: 120px; bottom: auto; right: 6px; width: 54%; } .cyfps-aic .ah { padding: 4px 8px; font-size: 11.5px; } .cyfps-aic p { padding: 5px 8px; font-size: 11.5px; } .cyfps-aic .more { margin: 0 8px 6px auto; padding: 3px 8px; font-size: 11px; }
+  .cyfps-hud .cyfps-pr { left: auto; right: 6px; top: auto; bottom: 236px; max-width: 60vw; white-space: normal; font-size: 11px; } .cyfps-pr .hand { display: none; }
+  .cyfps-touch-on .cyfps-belt { bottom: 178px; } .cyfps-belt { padding: 3px; gap: 3px; } .cyfps-belt div { width: 38px; height: 38px; } .cyfps-belt img { width: 34px; height: 34px; }
+  .cyfps-hud .cyfps-toast { bottom: 228px; font-size: 12px; } .cyfps-hud .cyfps-scr { bottom: 230px; right: 6px; }
+}
 `;
   const style = () => { if (!document.getElementById('cyfps-css')) { const s = document.createElement('style'); s.id = 'cyfps-css'; s.textContent = css; document.head.appendChild(s); } };
 
@@ -141,7 +154,7 @@
     Object.assign(S, {
       ui: null, scene: null, camera: null, hscene: null, rig: null, raf: 0, last: 0, ro: null,
       p: null, vy: 0, ground: 0, yaw: 0, pitch: 0, bob: 0, walked: 0, keys: {}, joy: [0, 0], locked: false, dragLook: false,
-      solids: [], surfaces: [], picks: [], items: new Map(), targets: [], hands: { R: null, L: null }, inv: [], aiMsg: null, aiHidden: false, mapT: 0, anims: [], frames: [],
+      solids: [], surfaces: [], picks: [], items: new Map(), targets: [], hands: { R: null, L: null }, inv: [], flash: null, uv: null, drag: null, env: null, shT: 0, aiMsg: null, aiHidden: false, mapT: 0, anims: [], frames: [],
       focus: null, using: null, alting: null, capture: null, examine: null, panel: false, mission: null, missionObjs: [],
       done: new Set(), safe: new Set(), checks: [], findings: [], timers: new Map(), used: new Set(), t0: 0, screen: null,
       W: {}, user: '', touch: matchMedia('(pointer: coarse)').matches, gloves: false, audio: null, listener: null, lastPrompt: ''
@@ -235,6 +248,15 @@
   /* ---------------- items and targets ---------------- */
   // item: { id, name:[en,fr], obj, at:[x,y,z], rotY, grip:{p,r}, use(A,hit,phase,dt), hold:true (call every frame while pressed),
   //         alt(A,hit,phase,dt) (used from the left hand), info:[en,fr], kind }
+  // Free GPU memory: geometry, and materials/textures that are not shared from the MATS cache.
+  function disposeObj(o) {
+    const keep = new Set(Object.values(MATS));
+    o.traverse((c) => {
+      if (c.geometry) c.geometry.dispose();
+      const ms = Array.isArray(c.material) ? c.material : [c.material];
+      ms.forEach((m) => { if (!m || keep.has(m) || m === hitMat) return; ['map', 'emissiveMap'].forEach((k) => { if (m[k] && m[k] !== S.env) m[k].dispose(); }); m.dispose(); });
+    });
+  }
   let hitMat = null;
   const HITMAT = () => (hitMat ||= new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
   function item(def) {
@@ -391,7 +413,7 @@
   function hud() {
     if (!S.ui) return; const m = S.mission; const b = S.ui.body;
     const q = (c) => b.querySelector(c);
-    const tl = q('.cyfps-tl'), tr = q('.cyfps-tr'), prog = q('.cyfps-prog'), bar = q('.cyfps-bar'), mapw = q('.cyfps-mapw'), keys = q('.cyfps-keys'), btns = q('.cyfps-btns');
+    const tl = q('.cyfps-tl'), tr = q('.cyfps-tr'), prog = q('.cyfps-prog'), bar = q('.cyfps-belt'), mapw = q('.cyfps-mapw'), keys = q('.cyfps-keys'), btns = q('.cyfps-btns');
     [tl, prog, bar, mapw, keys, btns].forEach((e) => { if (e) e.hidden = !m; });
     if (!m) { tr.innerHTML = ''; aiCard(); return; }
     S.inv = S.inv.filter((it) => S.items.get(it.id) === it && it.hand);
@@ -406,7 +428,8 @@
     const tm = [...S.timers.values()].map((t) => `<span class="warn">⏱ ${esc(t.label)} ${fmt(Math.max(0, t.left))}</span>`).join('');
     tr.innerHTML = `${m.safety ? `<span class="${safeN < m.safety.length ? 'warn' : ''}">🦺 ${safeN}/${m.safety.length}</span>` : ''}${S.findings.length ? `<span>📝 ${S.findings.length}</span>` : ''}${tm}`;
     // tool belt / hotbar
-    setHTML(bar, Array.from({ length: INV }, (_, i) => { const it = S.inv[i]; const r = it && it === S.hands.R, l = it && it === S.hands.L; return `<div class="${r ? 'sel' : ''} ${l ? 'lh' : ''}" title="${it ? esc(T2(it.name)) : ''}"><b>${i + 1}</b>${it ? `<img src="${icon(it)}" alt="${esc(T2(it.name))}">` : ''}${l ? `<s>${L('L', 'G')}</s>` : r ? `<s>${L('R', 'D')}</s>` : ''}</div>`; }).join(''));
+    if (!bar.dataset.bound) { bar.dataset.bound = '1'; bar.addEventListener('click', (e) => { const d = e.target.closest('[data-slot]'); if (d) equip(Number(d.dataset.slot)); }); }
+    setHTML(bar, Array.from({ length: INV }, (_, i) => { const it = S.inv[i]; const r = it && it === S.hands.R, l = it && it === S.hands.L; return `<div data-slot="${i}" class="${r ? 'sel' : ''} ${l ? 'lh' : ''}" title="${it ? esc(T2(it.name)) : ''}"><b>${i + 1}</b>${it ? `<img src="${icon(it)}" alt="${esc(T2(it.name))}">` : ''}${l ? `<s>${L('L', 'G')}</s>` : r ? `<s>${L('R', 'D')}</s>` : ''}</div>`; }).join(''));
     aiCard();
   }
   // The AI assistant card: the hint for the current step, praise when a step is done, the reason when a mistake is made.
@@ -415,6 +438,7 @@
     if (!S.mission || S.aiHidden) { el.hidden = true; return; } el.hidden = false;
     let t, warn = false;
     if (S.aiMsg && performance.now() < S.aiMsg.until) { t = S.aiMsg.t; warn = !!S.aiMsg.warn; }
+    else if (S.touch || (S.ui && S.ui.body.clientWidth < 760)) { el.hidden = true; return; } // small screens: the card only pops up with news
     else { const o = currentObjective(); t = o ? T2(o.hint || o.t) : L('All objectives done. Submit your report (🏁): I will review it with you.', 'Tous les objectifs sont faits. Envoyez votre rapport (🏁) : je l’analyserai avec vous.'); }
     el.classList.toggle('warn', warn);
     setHTML(el, `<div class="ah"><span class="bot">🤖</span>${L('CYCLOPS AI Assistant', 'Assistant IA CYCLOPS')}<button type="button" data-aix aria-label="${L('Hide', 'Masquer')}">×</button></div><p>${esc(t)}</p><button type="button" class="more" data-aim>${L('Show me more…', 'En savoir plus…')}</button>`);
@@ -720,11 +744,12 @@ ${m.sheet ? m.sheet(A) : ''}
     const m = S.mission;
     if (m && m.cleanup) try { m.cleanup(A); } catch (e) { console.warn(e); }
     S.capture = null; S.examine = null; S.using = null; S.alting = null; showScreen(null);
-    for (const h of ['R', 'L']) if (S.hands[h]) { const it = S.hands[h]; it.obj.parent && it.obj.parent.remove(it.obj); S.hands[h] = null; }
-    S.inv.forEach((it) => { if (it.obj.parent) it.obj.parent.remove(it.obj); }); S.inv = []; S.aiMsg = null;
+    for (const h of ['R', 'L']) if (S.hands[h]) { const it = S.hands[h]; it.obj.parent && it.obj.parent.remove(it.obj); disposeObj(it.obj); S.hands[h] = null; }
+    S.inv.forEach((it) => { if (it.obj.parent) it.obj.parent.remove(it.obj); disposeObj(it.obj); }); S.inv = []; S.aiMsg = null;
     const gone = []; if (S.scene) S.scene.traverse((o) => { if (o.userData.mission && o.parent === S.scene) gone.push(o); });
     S.targets.forEach((t) => (Array.isArray(t.obj) ? t.obj : [t.obj]).forEach((o) => o.traverse((c) => { if (c.userData.ref === t) delete c.userData.ref; })));
-    gone.forEach((o) => { S.scene.remove(o); if (o.userData.osc) try { o.userData.osc.stop(); } catch (e) { /* stopped */ } o.traverse((c) => { if (c.geometry) c.geometry.dispose(); }); });
+    gone.forEach((o) => { S.scene.remove(o); if (o.userData.osc) try { o.userData.osc.stop(); } catch (e) { /* stopped */ } disposeObj(o); });
+    if (renderer) renderer.shadowMap.needsUpdate = true;
     S.items = new Map(); S.targets = []; S.solids = S.solids.filter((s) => !s.mission); S.frames = []; S.anims = [];
     (S.restore || []).forEach((f) => f()); S.restore = [];
     if (S.flash) { S.flash.visible = false; S.uv.visible = false; } S.flashOn = S.uvOn = false; if (renderer) renderer.toneMappingExposure = 1.0; if (S.camera) S.camera.fov = 68, S.camera.updateProjectionMatrix();
@@ -742,7 +767,7 @@ ${m.sheet ? m.sheet(A) : ''}
     try { m.setup(A, opts); } catch (e) { console.error('CYCLOPS FPS mission setup', e); toast('Mission error: ' + e.message, 'bad'); }
     S.solids.slice(S.solidMark).forEach((s) => { s.mission = true; });
     refreshPicks(); hud();
-    toast(T2(m.title), 'good');
+    toast(S.touch && innerHeight > innerWidth ? L('Tip: turn your phone sideways for a bigger view.', 'Astuce : tournez le téléphone en paysage pour une vue plus grande.') : T2(m.title), 'good');
     if (!S.touch) panel(`<h2>${m.icon || '🎯'} ${esc(T2(m.title))}</h2><p>${esc(T2(m.brief || m.desc))}</p><p><b>🎯 ${esc(T2((currentObjective() || {}).t || ''))}</b></p><p class="note">${L('Click in the view to take the mouse. Esc frees it. M shows the mission sheet, H the AI instructor.', 'Cliquez dans la vue pour prendre la souris. Échap la libère. M affiche la fiche mission, H l’instructeur IA.')}</p><div class="row"><button type="button" class="go" data-close>▶ ${L('Start', 'Commencer')}</button></div>`);
   }
 
@@ -813,25 +838,38 @@ ${m.sheet ? m.sheet(A) : ''}
     const plc = () => { S.locked = document.pointerLockElement === c; const p = S.ui && S.ui.body.querySelector('.cyfps-pause'); if (p) p.hidden = S.locked || S.panel || S.touch || !S.mission || S.dragLook; if (!S.locked) { S.keys = {}; if (S.using) use(false); } };
     const ple = () => { S.dragLook = true; };
     document.addEventListener('pointerlockchange', plc); document.addEventListener('pointerlockerror', ple);
-    let drag = null;
+    const mu = (e) => { if (!S.ui) return; S.drag = null; if (e.button === 0) use(false); else if (e.button === 2) altUse(false); };
+    window.addEventListener('mouseup', mu);
+    S.unbind = () => { window.removeEventListener('keydown', kd, true); window.removeEventListener('keyup', ku, true); window.removeEventListener('mouseup', mu); document.removeEventListener('pointerlockchange', plc); document.removeEventListener('pointerlockerror', ple); };
+    if (S.touch) bindTouch();
+    // the canvas is reused between openings: bind its own listeners only once
+    if (c.dataset.bound) return; c.dataset.bound = '1';
     c.addEventListener('contextmenu', (e) => e.preventDefault());
+    c.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost(); });
     c.addEventListener('mousedown', (e) => {
       audio(); if (S.audio && S.audio.state === 'suspended') S.audio.resume();
       if (S.panel || S.touch) return;
-      if (!S.locked && !S.dragLook) { lockSoon(); drag = [e.clientX, e.clientY, e.button, 0]; return; }
-      if (!S.locked) drag = [e.clientX, e.clientY, e.button, 0];
+      if (!S.ui) return;
+      if (!S.locked && !S.dragLook) { lockSoon(); S.drag = [e.clientX, e.clientY]; return; }
+      if (!S.locked) S.drag = [e.clientX, e.clientY];
       if (e.button === 0) use(true); else if (e.button === 2) altUse(true);
     });
-    window.addEventListener('mouseup', (e) => { if (!S.ui) return; drag = null; if (e.button === 0) use(false); else if (e.button === 2) altUse(false); });
     c.addEventListener('mousemove', (e) => {
-      if (S.panel) return;
-      let dx = 0, dy = 0;
+      if (!S.ui || S.panel) return;
+      let dx = 0, dy = 0; const drag = S.drag;
       if (S.locked) { dx = e.movementX; dy = e.movementY; } else if (drag) { dx = e.clientX - drag[0]; dy = e.clientY - drag[1]; drag[0] = e.clientX; drag[1] = e.clientY; } else return;
+      // some mice/browsers send a huge jump right after the pointer locks: ignore it
+      if (Math.abs(dx) > 300 || Math.abs(dy) > 300) return;
       look(dx, dy);
     });
-    c.addEventListener('wheel', (e) => { if (S.mission && S.mission.wheel) { e.preventDefault(); S.mission.wheel(A, Math.sign(e.deltaY)); } }, { passive: false });
-    S.unbind = () => { window.removeEventListener('keydown', kd, true); window.removeEventListener('keyup', ku, true); document.removeEventListener('pointerlockchange', plc); document.removeEventListener('pointerlockerror', ple); };
-    if (S.touch) bindTouch();
+    c.addEventListener('wheel', (e) => { if (S.ui && S.mission && S.mission.wheel) { e.preventDefault(); S.mission.wheel(A, Math.sign(e.deltaY)); } }, { passive: false });
+  }
+  // the GPU dropped the 3D context (low memory, driver reset): say so and offer a clean restart instead of a dead screen
+  function lost() {
+    if (!S.ui) return; cancelAnimationFrame(S.raf);
+    const ov = S.ui.body.querySelector('.cyfps-ov'); ov.hidden = false; S.panel = true; if (document.pointerLockElement) document.exitPointerLock();
+    ov.innerHTML = `<div class="cyfps-card"><h2>⚠ ${L('The 3D graphics stopped', 'Le graphisme 3D s’est arrêté')}</h2><p>${L('The device ran out of graphics memory. Restart the simulator; on a phone, close the other apps first.', 'L’appareil a manqué de mémoire graphique. Relancez le simulateur ; sur téléphone, fermez d’abord les autres applications.')}</p><div class="row"><button type="button" class="go" data-restart>🔄 ${L('Restart the simulator', 'Relancer le simulateur')}</button></div></div>`;
+    ov.querySelector('[data-restart]').addEventListener('click', () => { const m = S.mission && S.mission.id; S.ui.close(); try { renderer.dispose(); } catch (e) { /* gone */ } renderer = null; setTimeout(() => open(m), 300); });
   }
   function look(dx, dy) {
     if (S.capture && S.capture.move) { S.capture.move(A, dx, dy); return; }
@@ -853,6 +891,7 @@ ${m.sheet ? m.sheet(A) : ''}
       b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
     });
     const c = renderer.domElement; const pts = new Map();
+    if (c.dataset.tbound) return; c.dataset.tbound = '1';
     c.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; pts.set(e.pointerId, [e.clientX, e.clientY]); c.setPointerCapture(e.pointerId); });
     c.addEventListener('pointermove', (e) => { if (!pts.has(e.pointerId) || S.panel) return; const [x, y] = pts.get(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); look((e.clientX - x) * 1.6, (e.clientY - y) * 1.6); });
     const pend = (e) => pts.delete(e.pointerId); c.addEventListener('pointerup', pend); c.addEventListener('pointercancel', pend);
@@ -914,6 +953,7 @@ ${m.sheet ? m.sheet(A) : ''}
     for (const [id, t] of S.timers) { if (t.left > 0) { const b = Math.ceil(t.left); t.left -= dt; if (Math.ceil(t.left) !== b) tick = true; if (t.left <= 0 && !t.fired) { t.fired = true; tick = true; S.timers.delete(id); if (t.onEnd) t.onEnd(A); sound('beep'); } } }
     if (tick) hud();
     for (const fn of S.frames) fn(A, dt, now);
+    S.shT += dt; if (S.shT > 0.35) { S.shT = 0; renderer.shadowMap.needsUpdate = true; }
     S.mapT += dt; if (S.mapT > 0.15) { S.mapT = 0; drawMap(); if (S.aiMsg && performance.now() > S.aiMsg.until) { S.aiMsg = null; aiCard(); } }
     updateFocus(); prompt();
     renderer.clear(); renderer.render(S.scene, cam); renderer.clearDepth(); renderer.render(S.hscene, cam);
@@ -931,9 +971,17 @@ ${m.sheet ? m.sheet(A) : ''}
     S.ui = window.CYLAB.shell({ cls: 'cyfps', title: '🎮 ' + L('First-person inspector simulator', 'Simulateur d’inspecteur à la première personne'), sub: L('Walk, take the tools, inspect and report · CND, APVG, APL, APE · training simulation', 'Marchez, prenez les outils, inspectez et rapportez · CND, APVG, APL, APE · simulation de formation'), actions: `<button type="button" data-fps="menu">☰ ${L('Missions', 'Missions')}</button>` });
     const dlg = S.ui.dlg; dlg.addEventListener('cancel', (e) => { e.preventDefault(); if (S.panel && S.mission) closePanel(); });
     dlg.addEventListener('close', close);
+    // a click on the window edge must not close the game; ✕ asks first during a mission
+    dlg.addEventListener('click', (e) => {
+      if (e.target === dlg) { e.stopImmediatePropagation(); return; }
+      if (e.target.closest('[data-lab-close]') && S.mission && !S.quitOk) {
+        e.stopImmediatePropagation();
+        panel(`<h2>${L('Quit the simulator?', 'Quitter le simulateur ?')}</h2><p>${L('The mission in progress will be lost.', 'La mission en cours sera perdue.')}</p><div class="row"><button type="button" data-quit>✕ ${L('Quit', 'Quitter')}</button><button type="button" class="go" data-close>▶ ${L('Continue the mission', 'Continuer la mission')}</button></div>`, (card) => card.querySelector('[data-quit]').addEventListener('click', () => { S.quitOk = true; S.ui.close(); }));
+      }
+    }, true);
     dlg.querySelector('[data-fps="menu"]').addEventListener('click', () => { if (S.ui) menu(); });
     S.ui.body.innerHTML = `<div class="cyfps-v"><div class="cyfps-hud"><div class="glass cyfps-brand"><svg viewBox="0 0 46 28" aria-hidden="true"><path d="M2 14 Q23 -6 44 14 Q23 34 2 14Z" fill="none" stroke="#fff" stroke-width="3"/><circle cx="23" cy="14" r="8" fill="#1f6fe0"/><circle cx="23" cy="14" r="3.5" fill="#06101f"/><circle cx="25.5" cy="11.5" r="1.6" fill="#fff"/></svg><div><b>CYCLOPS</b><small>AQCS – Algerian Quality Consulting &amp; Service</small></div></div>
-<div class="glass cyfps-tl" hidden></div><div class="glass cyfps-prog" hidden></div><div class="box cyfps-tr"></div><div class="glass cyfps-aic" hidden></div><div class="glass cyfps-mapw" hidden><canvas width="300" height="300"></canvas></div><div class="glass cyfps-bar" hidden></div>
+<div class="glass cyfps-tl" hidden></div><div class="glass cyfps-prog" hidden></div><div class="box cyfps-tr"></div><div class="glass cyfps-aic" hidden></div><div class="glass cyfps-mapw" hidden><canvas width="300" height="300"></canvas></div><div class="glass cyfps-belt" hidden></div>
 <div class="glass cyfps-keys" hidden><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>${L('Move', 'Marcher')}</span><span><kbd>🖱</kbd></span><span>${L('Look', 'Regarder')}</span><span><kbd>E</kbd></span><span>${L('Interact', 'Interagir')}</span><span><kbd>🖱 L</kbd></span><span>${L('Use tool', 'Utiliser')}</span><span><kbd>1</kbd>–<kbd>6</kbd></span><span>${L('Tool belt', 'Ceinture')}</span><span><kbd>Shift</kbd></span><span>${L('Run', 'Courir')}</span><span><kbd>H</kbd></span><span>${L('AI', 'IA')}</span><span><kbd>Esc</kbd></span><span>${L('Free mouse', 'Libérer la souris')}</span></div><div class="cyfps-x" hidden></div><div class="box cyfps-pr" hidden></div><div class="box cyfps-bl" hidden></div><div class="box cyfps-toast" style="opacity:0" role="status" aria-live="polite"></div><div class="box cyfps-scr" hidden></div><div class="cyfps-pause" hidden>🖱 ${L('Click in the view to continue', 'Cliquez dans la vue pour continuer')}</div>
 <div class="cyfps-btns"><button type="button" data-b="M">☰ ${L('Mission', 'Mission')}</button><button type="button" data-b="H">🤖 ${L('AI', 'IA')}</button><button type="button" data-b="R">📝</button><button type="button" data-b="T">⚙</button><button type="button" data-b="F">🏁</button></div></div><div class="cyfps-touch" hidden></div><div class="cyfps-ov" hidden></div></div>`;
     S.ui.body.querySelectorAll('[data-b]').forEach((b) => b.addEventListener('click', () => { if (!S.mission) return; const k = b.dataset.b; if (k === 'M') missionSheet(); else if (k === 'H') aiPanel(); else if (k === 'R') (S.mission.onRecord ? S.mission.onRecord(A) : recordHere()); else if (k === 'T') (S.mission.instrument ? S.mission.instrument(A) : toast(L('No instrument settings in this mission.', 'Pas de réglages d’appareil dans cette mission.'))); else if (k === 'F') finishMission(); }));
@@ -941,8 +989,10 @@ ${m.sheet ? m.sheet(A) : ''}
     const fail = (msg) => { S.ui.body.querySelector('.cyfps-ov').hidden = false; S.ui.body.querySelector('.cyfps-ov').innerHTML = `<div class="cyfps-card"><h2>${L('3D is not available on this device', 'La 3D n’est pas disponible sur cet appareil')}</h2><p>${esc(msg || L('WebGL could not start. Try Chrome or Edge.', 'WebGL n’a pas pu démarrer. Essayez Chrome ou Edge.'))}</p></div>`; };
     if (failed || !THREE) return fail();
     try {
-      if (!renderer) { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.autoClear = false; }
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, S.touch ? 1.25 : 1.5));
+      if (!renderer) { renderer = new THREE.WebGLRenderer({ antialias: !S.touch, powerPreference: 'high-performance' }); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.shadowMap.enabled = true; renderer.shadowMap.type = S.touch ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; renderer.autoClear = false; }
+      // the plant is static: its shadows are redrawn a few times per second, not every frame
+      renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, S.touch ? 1 : 1.25));
     } catch (e) { failed = true; renderer = null; return fail(); }
     ray.rc = new THREE.Raycaster(); ray.v = new THREE.Vector2(0, 0);
     const v = S.ui.body.querySelector('.cyfps-v'); v.prepend(renderer.domElement);
@@ -975,8 +1025,15 @@ ${m.sheet ? m.sheet(A) : ''}
     cancelAnimationFrame(S.raf); if (S.ro) S.ro.disconnect(); if (S.unbind) S.unbind();
     if (document.pointerLockElement) document.exitPointerLock();
     if (renderer && renderer.domElement.parentNode) renderer.domElement.remove();
-    if (S.scene) S.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
-    S.ui = null;
+    // free everything the GPU holds for this opening (the world is rebuilt next time)
+    try {
+      if (S.scene) disposeObj(S.scene); if (S.hscene) disposeObj(S.hscene);
+      if (S.scene && S.scene.background && S.scene.background.dispose) S.scene.background.dispose();
+      if (S.env) S.env.dispose(); if (S.iconRT) S.iconRT.dispose(); S.iconRT = null;
+      if (S.listener) { try { S.listener.context.close(); } catch (e) { /* closed */ } }
+      if (renderer) { renderer.renderLists.dispose(); renderer.info.reset(); }
+    } catch (e) { console.warn('CYCLOPS FPS cleanup', e); }
+    S.scene = S.hscene = null; S.ui = null;
   }
 
   /* ---------------- shared tools: flashlight, UV lamp, measuring instruments ---------------- */
@@ -1061,7 +1118,7 @@ ${m.sheet ? m.sheet(A) : ''}
   window.CYFPS = {
     open, mission: (def) => { MISSIONS.push(def); }, world: (fn) => { WORLDS.push(fn); }, list: () => MISSIONS.map((m) => ({ id: m.id, group: m.group, dept: m.dept })),
     // test hooks (used by the automated browser checks)
-    _: { S, A, startMission, tick: (n = 1, dt = 33) => { for (let i = 0; i < n; i++) { S.tickT = (S.tickT || performance.now()) + dt; step(Math.max(S.tickT, (S.last || 0) + dt)); } }, finishMission, interact, use, altUse, pickUp, putDown, onKey, look, results, assess, menu, get THREE() { return THREE; } }
+    _: { S, A, startMission, info: () => renderer && { mem: { ...renderer.info.memory }, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, prog: renderer.info.programs ? renderer.info.programs.length : 0 }, tick: (n = 1, dt = 33) => { for (let i = 0; i < n; i++) { S.tickT = (S.tickT || performance.now()) + dt; step(Math.max(S.tickT, (S.last || 0) + dt)); } }, finishMission, interact, use, altUse, pickUp, putDown, onKey, look, results, assess, menu, get THREE() { return THREE; } }
   };
   if (window.CYLAB) window.CYLAB.register({ icon: '🎮', available: () => true, open: () => open(), title: () => L('First-person inspector simulator', 'Simulateur d’inspecteur à la première personne'), desc: () => L('Walk into a 3D facility and inspect with your hands: UT, PT, MT, VT, RT, pressure equipment, lifting equipment and electrical missions, with report and score.', 'Entrez dans une installation 3D et inspectez avec vos mains : missions UT, PT, MT, VT, RT, équipements sous pression, levage et électricité, avec rapport et score.') });
 }());

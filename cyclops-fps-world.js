@@ -56,9 +56,10 @@
     for (let x = -24; x <= 24; x += 12) for (let z = -16; z <= -4; z += 12) { const l = cyl(0.35, 0.5, 0.25, lampM, x, 7.6, z, sc); l.castShadow = false; }
     sc.add(new T.HemisphereLight(0xdfeaf7, 0x6b6253, 0.95));
     const sun = new T.DirectionalLight(0xfff0d6, 2.6); sun.position.set(18, 34, 26); sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 26, bottom: -26, near: 1, far: 80 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+    sun.shadow.mapSize.set(A.touch ? 1024 : 2048, A.touch ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 26, bottom: -26, near: 1, far: 80 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     sc.add(sun);
-    [[-20, -12], [0, -12], [21, -10], [-16, 11], [12, 11], [28, 10]].forEach(([x, z]) => { const p = new T.PointLight(0xfff1dc, 26, 22, 1.2); p.position.set(x, 6.5, z); sc.add(p); });
+    // lamps only under the shed roof; the open-air half is lit by the sun and the sky
+    [[-20, -12], [0, -12]].forEach(([x, z]) => { const p = new T.PointLight(0xfff1dc, 30, 24, 1.2); p.position.set(x, 6.5, z); sc.add(p); });
 
     // floor zone markings and signs
     const yl = mat('ylines', { color: 0xf2c200, roughness: 0.7 });
@@ -291,5 +292,7 @@
     W.el.docTable = table(26.5, 12, 1.4, 0.7, 0.85);
     W.el.hum = [31, 1.5, 7];
     W.el.inside = (p) => p.x > 24.25;
+    // performance: small parts do not cast shadows (their shadow is a few pixels, its cost is a full draw)
+    sc.traverse((o) => { if (!o.isMesh || !o.castShadow || !o.geometry) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const s = o.getWorldScale(new T.Vector3()); if (o.geometry.boundingSphere.radius * Math.max(s.x, s.y, s.z) < 0.35) o.castShadow = false; });
   });
 }());
