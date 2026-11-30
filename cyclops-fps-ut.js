@@ -158,6 +158,7 @@
       A.box(0.034, 0.024, 0.01, keyM, -0.09, 0.05, 0.031, inst);
       const pw = A.cyl(0.014, 0.014, 0.012, A.mat('utpw', { color: 0xf39c12, emissive: 0x6a3a00, roughness: 0.4 }), 0.075, 0.052, 0.033, inst, 16); pw.rotation.x = Math.PI / 2;
       const strap = A.box(0.2, 0.02, 0.012, rub, 0, 0.15, -0.034, inst); void strap;
+      { const br = A.label('CYCLOPS  UT-60', 0.13, 0.016, { size: 46, bg: '#23272d', fg: '#e8eef5' }); br.position.set(-0.02, 0.288, 0.0281); inst.add(br); const hd = A.mesh(new TH.TorusGeometry(0.075, 0.009, 10, 28, Math.PI), rub, 0, 0.3, 0, inst); hd.castShadow = false; }
       st.conn = A.cyl(0.008, 0.008, 0.03, A.mat('steel'), 0.07, 0.3, 0.0, inst, 10); st.conn.position.y = 0.31;
       st.inst = A.item({ id: 'inst', name: ['Ultrasonic flaw detector', 'Appareil à ultrasons'], obj: inst, at: [tb.x - 0.55, top + 0.04, tb.z - 0.05], rotY: 0, grip: { p: [0.02, -0.02, -0.06], r: [0.35, -0.25, 0] }, gripL: { p: [0.1, 0.02, -0.01], r: [0.22, 0.62, 0.1] }, holdL: [-0.27, -0.33, -0.43], info: ['Flaw detector: pulser/receiver, A-scan screen, gain, range, velocity, zero (probe delay), gate, DAC.', 'Appareil : émetteur/récepteur, écran A-scan, gain, gamme, vitesse, zéro (retard palpeur), porte, DAC.'],
         canPick: () => { if (!st.caseOpen) { A.toast(L2('Open the case first (E on the case).', 'Ouvrez d’abord la mallette (E sur la mallette).')); return false; } return true; },
@@ -489,18 +490,31 @@ ${row('gs', L2('Gate start', 'Début porte'), st.gs, 'mm', [1, 10])}${row('gw', 
   function sheetHtml(A) { return `<h3>📄 ${A.L('Job sheet UT-EX-01', 'Fiche de travail UT-EX-01')}</h3><table class="cyfps-tbl">${sheetRows(A).map((r) => `<tr><th>${A.esc(r[0])}</th><td>${A.esc(r[1])}</td></tr>`).join('')}</table>`; }
 
   /* ---------------- A-scan drawing ---------------- */
+  // Laid out like a modern portable flaw detector: status bar with gate A readings, A-scan with filled trace,
+  // gate and DAC, parameter column on the right, soft-key labels at the bottom (F1–F4 on the case).
   function draw(A) {
     const m = window.CYFPS._.S.mission; if (!m || m.id !== 'ut') return; const st = m.st; const g = st.g, W = 640, H = 400; const L2 = A.L;
-    const x0 = 40, y0 = 46, w = W - 56, h = H - 96;
-    g.fillStyle = '#06140b'; g.fillRect(0, 0, W, H);
-    if (!st.on) { g.fillStyle = '#0b1f12'; g.fillRect(0, 0, W, H); g.fillStyle = '#2f5a3c'; g.font = 'bold 30px monospace'; g.fillText('OFF', W / 2 - 30, H / 2); st.tex.needsUpdate = true; st.echoes = []; return; }
-    g.strokeStyle = 'rgba(80,160,100,.25)'; g.lineWidth = 1;
-    for (let i = 0; i <= 10; i++) { g.beginPath(); g.moveTo(x0 + i * w / 10, y0); g.lineTo(x0 + i * w / 10, y0 + h); g.stroke(); g.beginPath(); g.moveTo(x0, y0 + i * h / 10); g.lineTo(x0 + w, y0 + i * h / 10); g.stroke(); }
-    g.fillStyle = '#7fd69a'; g.font = '13px monospace'; for (let i = 0; i <= 10; i += 2) g.fillText(String(Math.round(st.range * i / 10)), x0 + i * w / 10 - 8, y0 + h + 16);
-    g.fillText('%', 8, y0 + 10); for (let i = 0; i <= 10; i += 2) g.fillText(String(i * 10), 10, y0 + h - i * h / 10 + 4);
-    // echoes
-    const list = []; const N = 320; const sig = new Float32Array(N);
+    const x0 = 34, y0 = 44, w = W - 34 - 132, h = H - 44 - 58; const PX = W - 124;
+    const font = (wt, px, mono) => { g.font = `${wt} ${px}px ${mono ? 'Consolas, Courier New, monospace' : 'system-ui, Segoe UI, sans-serif'}`; };
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0b141c'); bg.addColorStop(1, '#05090d'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    if (!st.on) { g.fillStyle = '#04070a'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(120,160,190,.18)'; font(700, 30); g.textAlign = 'center'; g.fillText('CYCLOPS UT-60', W / 2, H / 2 - 6); font(500, 14); g.fillText(L2('Press the orange power key', 'Appuyez sur la touche orange'), W / 2, H / 2 + 20); g.textAlign = 'left'; st.tex.needsUpdate = true; st.echoes = []; return; }
     const c = st.contact; const pd = st.probeDef;
+    // status bar
+    g.fillStyle = '#132535'; g.fillRect(0, 0, W, 34); g.fillStyle = '#2f7fd0'; g.fillRect(0, 34, W, 2);
+    font(700, 13); g.fillStyle = '#e3f1ff'; g.fillText(pd ? `${pd.angle === 0 ? 'PE 0°' : 'PE ' + pd.angle + '°'} · ${pd.f} MHz` : L2('NO PROBE', 'SANS SONDE'), 10, 22);
+    // battery + clock
+    g.strokeStyle = '#e3f1ff'; g.lineWidth = 1.5; g.strokeRect(W - 46, 11, 30, 13); g.fillStyle = '#e3f1ff'; g.fillRect(W - 16, 15, 3, 5); g.fillStyle = '#46d27a'; g.fillRect(W - 44, 13, 21, 9);
+    font(600, 11); g.fillStyle = '#b9d3e8'; const now = new Date(); g.fillText(`${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`, W - 90, 22);
+    // graticule
+    g.fillStyle = '#03080b'; g.fillRect(x0, y0, w, h);
+    g.strokeStyle = 'rgba(120,170,210,.13)'; g.lineWidth = 1; g.setLineDash([2, 4]);
+    for (let i = 1; i < 10; i++) { g.beginPath(); g.moveTo(x0 + i * w / 10, y0); g.lineTo(x0 + i * w / 10, y0 + h); g.stroke(); g.beginPath(); g.moveTo(x0, y0 + i * h / 10); g.lineTo(x0 + w, y0 + i * h / 10); g.stroke(); }
+    g.setLineDash([]); g.strokeStyle = 'rgba(120,170,210,.4)'; g.strokeRect(x0 + 0.5, y0 + 0.5, w - 1, h - 1);
+    font(500, 10, true); g.fillStyle = '#7f9fb8'; for (let i = 0; i <= 10; i += 2) { g.textAlign = 'center'; g.fillText(String(Math.round(st.range * i / 10)), x0 + i * w / 10, y0 + h + 13); }
+    g.textAlign = 'right'; for (let i = 0; i <= 10; i += 2) g.fillText(String(i * 10), x0 - 5, y0 + h - i * h / 10 + 4); g.textAlign = 'left';
+    // signal
+    const list = []; const N = 320; const sig = new Float32Array(N); let msg = null;
     if (st.connected && pd) {
       const ip = (0 - st.zero) * (st.vel / 1000) / 2; // initial pulse
       const add = (x, hgt, wd) => { for (let i = 0; i < N; i++) { const xx = i / N * st.range; const d = (xx - x) / wd; if (Math.abs(d) < 4) sig[i] = Math.max(sig[i], hgt * Math.exp(-0.5 * d * d) * (0.65 + 0.35 * Math.abs(Math.cos(d * 3.2)))); } };
@@ -508,34 +522,45 @@ ${row('gs', L2('Gate start', 'Début porte'), st.gs, 'mm', [1, 10])}${row('gw', 
       if (c && st.wet.has(c.p.weld ? c.p.id + (c.u < 0 ? 'A' : 'B') : c.p.id)) {
         const pr = { u: c.u, w: c.w, dir: c.dir, angle: pd.angle === 0 ? 0 : pd.angle + st.err, spread: pd.angle === 0 ? 3 : 4.5 };
         const probe = { delay: st.delay, angle: pd.angle };
-        for (const e of echoes(c.p, pr)) { const x = shown(e.S, st, probe); const hgt = pct(e.a, st.gain); if (x > -5 && x < st.range + 5 && hgt > 0.3) { list.push({ x, h: Math.min(hgt, 108), src: e.src, leg: e.leg }); add(x, Math.min(hgt, 108), 0.9); } }
+        for (const ec of echoes(c.p, pr)) { const x = shown(ec.S, st, probe); const hgt = pct(ec.a, st.gain); if (x > -5 && x < st.range + 5 && hgt > 0.3) { list.push({ x, h: Math.min(hgt, 108), src: ec.src, leg: ec.leg }); add(x, Math.min(hgt, 108), 0.9); } }
         for (let i = 0; i < N; i++) sig[i] = Math.max(sig[i], Math.random() * 2.2 * 10 ** ((st.gain - 46) / 40));
-      } else if (c) {
-        for (let i = 0; i < N; i++) sig[i] = Math.max(sig[i], Math.random() * 1.5);
-        g.fillStyle = '#ffb347'; g.font = 'bold 16px sans-serif'; g.fillText(L2('NO COUPLING — apply couplant', 'PAS DE COUPLAGE — mettre du couplant'), x0 + 120, y0 + 30);
-      }
-    } else { g.fillStyle = '#ffb347'; g.font = 'bold 18px sans-serif'; g.fillText(L2('NO PROBE CONNECTED', 'AUCUN TRADUCTEUR'), x0 + 160, y0 + h / 2); }
+      } else if (c) { for (let i = 0; i < N; i++) sig[i] = Math.max(sig[i], Math.random() * 1.5); msg = L2('NO COUPLING — apply couplant', 'PAS DE COUPLAGE — mettre du couplant'); }
+    } else msg = L2('NO PROBE CONNECTED', 'AUCUN TRADUCTEUR');
     st.echoes = list;
+    const e = m.peak(); const r = e ? m.readings(e) : null;
+    const box = (x, lab, val, col) => { g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(x, 5, 86, 25); font(600, 10); g.fillStyle = '#8fb3cf'; g.fillText(lab, x + 5, 15); font(700, 13, true); g.fillStyle = col || '#ffffff'; g.fillText(val, x + 5, 28); };
+    box(142, 'SA (mm)', r ? r.S.toFixed(1) : '—'); box(232, r && r.leg === 2 ? 'DA* (mm)' : 'DA (mm)', r ? r.depth.toFixed(1) : '—'); box(322, 'PA (mm)', r ? r.P.toFixed(1) : '—');
+    box(412, r && r.pDac != null ? '%DAC' : 'A %', r ? (r.pDac != null ? r.pDac.toFixed(0) : r.amp.toFixed(0)) : '—', r && (r.pDac != null ? r.pDac >= 100 : r.amp >= 80) ? '#ff7a6b' : '#ffd84d');
     // DAC curve
-    if (st.dac.length >= 2) { g.strokeStyle = '#ff6b6b'; g.setLineDash([6, 5]); g.beginPath(); for (let i = 0; i <= 100; i++) { const x = i / 100 * st.range; const v = m.dacAt(x); const px = x0 + x / st.range * w, py = y0 + h - Math.min(v, 110) / 100 * h; i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); g.setLineDash([]); }
-    st.dac.forEach((p) => { const k = 10 ** ((st.gain - st.dacGain) / 20); g.fillStyle = '#ff6b6b'; g.fillRect(x0 + p.x / st.range * w - 3, y0 + h - Math.min(p.h * k, 110) / 100 * h - 3, 6, 6); });
-    // trace
-    g.strokeStyle = '#b8ff7a'; g.lineWidth = 2; g.beginPath();
-    for (let i = 0; i < N; i++) { const px = x0 + i / (N - 1) * w, py = y0 + h - Math.min(sig[i], 105) / 100 * h; i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke();
-    // gate
-    const gx = x0 + st.gs / st.range * w, gw = st.gw / st.range * w, gy = y0 + h - st.gl / 100 * h;
-    g.strokeStyle = '#ff4040'; g.lineWidth = 3; g.beginPath(); g.moveTo(gx, gy); g.lineTo(gx + gw, gy); g.stroke();
-    // readout
-    g.fillStyle = '#0c2a16'; g.fillRect(0, 0, W, 38);
-    const e = m.peak(); g.font = 'bold 15px monospace'; g.fillStyle = '#d6ffd0';
-    if (e) {
-      const r = m.readings(e);
-      g.fillText(`S ${r.S.toFixed(1)}  ${r.leg === 2 ? 'D*' : 'D'} ${r.depth.toFixed(1)}  P ${r.P.toFixed(1)}  X ${r.X.toFixed(0)}  A ${r.amp.toFixed(0)}%${r.pDac != null ? `  ${r.pDac.toFixed(0)}%DAC` : ''}`, 8, 16);
-      g.font = '12px monospace'; g.fillText(r.leg === 2 ? L2('leg 2 (after one skip): depth = 2T − D', 'jambe 2 (après un bond) : prof. = 2T − D') : L2('leg 1 (direct)', 'jambe 1 (directe)'), 8, 32);
-      if (performance.now() - st.beepT > 700) { st.beepT = performance.now(); A.sound('beep'); }
-    } else { g.fillText(L2('Gate: no signal', 'Porte : pas de signal'), 8, 22); }
-    g.fillStyle = '#0c2a16'; g.fillRect(0, H - 26, W, 26); g.fillStyle = '#9fe0a8'; g.font = '13px monospace';
-    g.fillText(`${st.vel} m/s  ${st.angle}°  R ${st.range}  Z ${st.zero.toFixed(2)}µs  G ${st.gain.toFixed(1)}dB${st.dacGain != null ? `  REF ${st.dacGain.toFixed(1)}` : ''}${c ? `  Y ${c.w.toFixed(0)}` : ''}  ${L2('½ skip', '½ bond')} ${(T * Math.tan((st.angle || 60) * D2R)).toFixed(0)}`, 8, H - 9);
+    if (st.dac.length >= 2) { g.strokeStyle = '#ff5fd2'; g.lineWidth = 1.5; g.setLineDash([7, 5]); g.beginPath(); for (let i = 0; i <= 100; i++) { const x = i / 100 * st.range; const v = m.dacAt(x); const px = x0 + x / st.range * w, py = y0 + h - Math.min(v, 110) / 100 * h; i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); g.setLineDash([]); font(700, 10); g.fillStyle = '#ff5fd2'; g.fillText('DAC', x0 + w - 30, y0 + 14); }
+    st.dac.forEach((p) => { const k = 10 ** ((st.gain - st.dacGain) / 20); g.fillStyle = '#ff5fd2'; g.beginPath(); g.arc(x0 + p.x / st.range * w, y0 + h - Math.min(p.h * k, 110) / 100 * h, 3.5, 0, Math.PI * 2); g.fill(); });
+    // trace: filled envelope + bright line
+    const pt = (i) => [x0 + i / (N - 1) * w, y0 + h - Math.min(sig[i], 105) / 100 * h];
+    g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip();
+    const fill = g.createLinearGradient(0, y0, 0, y0 + h); fill.addColorStop(0, 'rgba(255,232,77,.55)'); fill.addColorStop(1, 'rgba(255,232,77,.06)');
+    g.beginPath(); g.moveTo(x0, y0 + h); for (let i = 0; i < N; i++) { const [px, py] = pt(i); g.lineTo(px, py); } g.lineTo(x0 + w, y0 + h); g.closePath(); g.fillStyle = fill; g.fill();
+    g.strokeStyle = '#ffe84d'; g.lineWidth = 1.6; g.shadowColor = 'rgba(255,232,77,.6)'; g.shadowBlur = 6; g.beginPath(); for (let i = 0; i < N; i++) { const [px, py] = pt(i); i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); g.shadowBlur = 0;
+    g.restore();
+    // gate A
+    const gx = Math.max(x0, Math.min(x0 + w - 14, x0 + st.gs / st.range * w)), gw = Math.max(0, Math.min(x0 + w - gx, st.gw / st.range * w)), gy = y0 + h - Math.min(100, st.gl) / 100 * h;
+    g.strokeStyle = '#ff4d4d'; g.lineWidth = 3; g.beginPath(); g.moveTo(gx, gy); g.lineTo(gx + gw, gy); g.stroke(); g.lineWidth = 1; g.beginPath(); g.moveTo(gx, gy - 5); g.lineTo(gx, gy + 5); g.moveTo(gx + gw, gy - 5); g.lineTo(gx + gw, gy + 5); g.stroke();
+    g.fillStyle = '#ff4d4d'; g.fillRect(gx, gy - 17, 14, 13); font(800, 10); g.fillStyle = '#fff'; g.fillText('A', gx + 3.5, gy - 7);
+    if (e) { const px = x0 + e.x / st.range * w, py = y0 + h - Math.min(e.h, 105) / 100 * h; g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(px, py - 4); g.lineTo(px - 5, py - 12); g.lineTo(px + 5, py - 12); g.closePath(); g.fill(); }
+    // messages inside the A-scan
+    font(600, 11); g.fillStyle = '#9fc4e0';
+    if (r) { g.fillText(r.leg === 2 ? L2('Leg 2 (after one skip): depth = 2T − D', 'Jambe 2 (après un bond) : prof. = 2T − D') : L2('Leg 1 (direct)', 'Jambe 1 (directe)'), x0 + 8, y0 + 15); if (performance.now() - st.beepT > 700) { st.beepT = performance.now(); A.sound('beep'); } }
+    else if (!msg) g.fillText(L2('Gate A: no signal', 'Porte A : pas de signal'), x0 + 8, y0 + 15);
+    if (msg) { font(800, 15); const tw = g.measureText(msg).width; g.fillStyle = 'rgba(255,170,60,.16)'; g.fillRect(x0 + w / 2 - tw / 2 - 12, y0 + h / 2 - 20, tw + 24, 30); g.fillStyle = '#ffb347'; g.fillText(msg, x0 + w / 2 - tw / 2, y0 + h / 2); }
+    // parameter column
+    const tile = (y, hh, lab, val, big) => { g.fillStyle = 'rgba(255,255,255,.05)'; g.fillRect(PX, y, 116, hh); g.fillStyle = '#2f7fd0'; g.fillRect(PX, y, 2, hh); font(600, 10); g.fillStyle = '#8fb3cf'; g.fillText(lab, PX + 8, y + 13); font(700, big ? 24 : 14, true); g.fillStyle = '#ffffff'; g.fillText(val, PX + 8, y + (big ? 38 : 29)); };
+    tile(y0, 46, L2('GAIN (dB)', 'GAIN (dB)'), st.gain.toFixed(1), true);
+    tile(y0 + 52, 36, L2('RANGE (mm)', 'GAMME (mm)'), String(st.range));
+    tile(y0 + 94, 36, L2('VELOCITY (m/s)', 'VITESSE (m/s)'), String(st.vel));
+    tile(y0 + 136, 36, L2('ZERO (µs)', 'ZÉRO (µs)'), st.zero.toFixed(2));
+    tile(y0 + 178, 36, L2('ANGLE · ½ SKIP', 'ANGLE · ½ BOND'), `${st.angle}° · ${(T * Math.tan((st.angle || 60) * D2R)).toFixed(0)}`);
+    tile(y0 + 220, 36, st.dacGain != null ? L2('REF (dB) · Y', 'RÉF (dB) · Y') : L2('REF · Y (mm)', 'RÉF · Y (mm)'), `${st.dacGain != null ? st.dacGain.toFixed(1) : '—'} · ${c ? c.w.toFixed(0) : '—'}`);
+    // soft keys
+    const keys = [L2('GAIN', 'GAIN'), L2('RANGE', 'GAMME'), L2('GATE', 'PORTE'), 'DAC'];
+    keys.forEach((k, i) => { const kx = 8 + i * ((W - 16) / 4), kw = (W - 16) / 4 - 6; g.fillStyle = '#132535'; g.fillRect(kx, H - 26, kw, 22); g.fillStyle = '#2f7fd0'; g.fillRect(kx, H - 26, kw, 2); font(700, 11); g.fillStyle = '#e3f1ff'; g.textAlign = 'center'; g.fillText(`F${i + 1}  ${k}`, kx + kw / 2, H - 11); g.textAlign = 'left'; });
     st.tex.needsUpdate = true;
-  }
-}());
+  }}());

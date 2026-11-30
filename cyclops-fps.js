@@ -143,7 +143,54 @@
   .cyfps-touch-on .cyfps-belt { bottom: 178px; } .cyfps-belt { padding: 3px; gap: 3px; } .cyfps-belt div { width: 38px; height: 38px; } .cyfps-belt img { width: 34px; height: 34px; }
   .cyfps-hud .cyfps-toast { bottom: 228px; font-size: 12px; } .cyfps-hud .cyfps-scr { bottom: 230px; right: 6px; }
 }
+/* pro HUD skin: one type family, SVG icons, crisp dark glass, amber/blue accents (visual only: positions come from the rules above) */
+.cyfps .cyfps-hud { font-family: Inter, 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif; font-feature-settings: 'tnum' 1; }
+.cyfps-hud .ic { display: inline-block; vertical-align: -3px; flex: none; }
+.cyfps .cyfps-hud .glass { background: linear-gradient(180deg, rgba(13,21,34,.8), rgba(7,12,21,.76)); border: 1px solid rgba(255,255,255,.09); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06); backdrop-filter: blur(10px) saturate(1.15); }
+.cyfps .cyfps-hud .box { background: rgba(7,12,21,.78); border: 1px solid rgba(255,255,255,.1); border-radius: 8px; backdrop-filter: blur(8px); }
+.cyfps .cyfps-tl .mh { border-bottom-color: rgba(255,255,255,.07); }
+.cyfps .cyfps-tl .mh i { background: linear-gradient(135deg, #2f86e0, #18508f); font-size: 11.5px; font-weight: 800; letter-spacing: .03em; border-radius: 6px; box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+.cyfps .cyfps-tl .mh b { font-weight: 700; letter-spacing: .03em; text-transform: uppercase; font-size: 12.5px; } .cyfps .cyfps-tl .mh span { color: #9fb6cc; }
+.cyfps .cyfps-tl li { color: #cfdbe8; } .cyfps .cyfps-tl li.cur { color: #fff; }
+.cyfps .cyfps-tl li.ok em { background: #1fa855; border-radius: 50%; } .cyfps .cyfps-tl li.cur em { border-color: #f5b301; box-shadow: 0 0 8px rgba(245,179,1,.55); }
+.cyfps .cyfps-prog .r { font-size: 11px; font-weight: 650; color: #9fb6cc; letter-spacing: .06em; text-transform: uppercase; } .cyfps .cyfps-prog .r b { color: #fff; font-size: 14px; letter-spacing: 0; margin-left: 4px; }
+.cyfps .cyfps-prog .bars div { height: 4px; border-radius: 2px; }
+.cyfps .cyfps-hud .cyfps-tr span { display: inline-flex; align-items: center; gap: 5px; background: rgba(7,12,21,.78); border-color: rgba(255,255,255,.1); font-weight: 650; backdrop-filter: blur(8px); }
+.cyfps .cyfps-hud .cyfps-tr .warn { background: rgba(176,44,36,.88); border-color: rgba(255,130,110,.5); }
+.cyfps .cyfps-btns button { display: inline-flex; align-items: center; gap: 5px; background: rgba(7,12,21,.78); border: 1px solid rgba(255,255,255,.12); border-radius: 7px; font-weight: 600; backdrop-filter: blur(8px); cursor: pointer; }
+.cyfps .cyfps-btns button:hover { border-color: #2f86e0; background: rgba(47,134,224,.28); }
+.cyfps .cyfps-aic .ah { color: #f5b301; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; border-bottom-color: rgba(255,255,255,.07); }
+.cyfps .cyfps-aic .ah .bot { background: linear-gradient(135deg, #f5b301, #ff8a00); color: #201500; border-radius: 6px; }
+.cyfps .cyfps-aic .more { background: transparent; border: 1px solid rgba(47,134,224,.75); border-radius: 6px; font-weight: 600; }
+.cyfps .cyfps-belt div { border-radius: 7px; background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02)); border-color: rgba(255,255,255,.12); }
+.cyfps .cyfps-belt div.sel { border: 1.5px solid #2f9bff; box-shadow: 0 0 0 1px rgba(47,155,255,.35), 0 0 16px rgba(47,155,255,.45); background: rgba(47,134,224,.2); }
+.cyfps .cyfps-belt b { font-weight: 700; color: #cfdbe8; }
+.cyfps .cyfps-keys kbd { border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.07); font-family: inherit; font-weight: 700; box-shadow: inset 0 -1px 0 rgba(255,255,255,.12); }
+.cyfps .cyfps-keys { color: #cfdbe8; }
+.cyfps .cyfps-pr kbd { background: #eef3f9; color: #0b1730; font-family: inherit; border-radius: 4px; box-shadow: 0 1px 0 rgba(0,0,0,.4); }
+.cyfps .cyfps-hud .cyfps-pr { border-left: 3px solid #f5b301; padding: 7px 11px; } .cyfps .cyfps-pr .hand { color: #fff; font-size: 0; }
+.cyfps .cyfps-hud .cyfps-toast { border-left: 3px solid #2f86e0; font-weight: 650; padding: 8px 14px; }
+.cyfps .cyfps-hud .cyfps-toast.good { background: rgba(9,38,23,.92); border-left-color: #1fa855; } .cyfps .cyfps-hud .cyfps-toast.bad { background: rgba(50,12,12,.92); border-left-color: #e0413a; }
+.cyfps .cyfps-x { width: 16px; height: 16px; margin: -8px 0 0 -8px; }
+.cyfps .cyfps-x::before { left: 6px; top: 6px; width: 4px; height: 4px; border-radius: 50%; background: #fff; box-shadow: 0 0 3px rgba(0,0,0,.9); }
+.cyfps .cyfps-x::after { left: 0; top: 0; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; background: none; border: 1.5px solid transparent; box-shadow: none; transition: transform .15s, border-color .15s; }
+.cyfps .cyfps-x.on::before { background: #f5b301; } .cyfps .cyfps-x.on::after { border-color: rgba(245,179,1,.9); transform: scale(1.2); background: none; }
+.cyfps-cmp { left: 50%; top: 10px; transform: translateX(-50%); width: min(380px, 30%); height: 30px; padding: 0; overflow: hidden; }
+.cyfps-cmp canvas { width: 100%; height: 100%; display: block; }
+.cyfps-q { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.cyfps-q button { text-align: left; display: grid; gap: 3px; padding: 10px 12px; border-radius: 10px; } .cyfps-q button b { font-size: 14px; } .cyfps-q button span { font-size: 12px; color: var(--muted, #9aa8c0); line-height: 1.35; }
+.cyfps-q button.on { border-color: #2f86e0; box-shadow: 0 0 0 2px rgba(47,134,224,.35); }
+@media (max-width: 760px) { .cyfps-cmp { display: none; } }
 `;
+  const ICONS = {
+    menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', ai: '<path d="M12 3l1.8 4.6L18.4 9.4l-4.6 1.8L12 16l-1.8-4.8L5.6 9.4l4.6-1.8z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+    note: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/>', gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+    flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', screen: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>',
+    shield: '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    hand: '<path d="M8 13V6.5a1.5 1.5 0 013 0V12M11 11V5a1.5 1.5 0 013 0v6M14 11V6.5a1.5 1.5 0 013 0V14c0 4-2.5 7-6 7-2.5 0-4-1.2-5.5-3.5L3.8 14a1.5 1.5 0 012.5-1.6L8 14"/>',
+    mouse: '<rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3"/>', star: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" fill="currentColor"/>'
+  };
+  const ic = (k, s = 15) => `<svg class="ic" viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k] || ''}</svg>`;
   const style = () => { if (!document.getElementById('cyfps-css')) { const s = document.createElement('style'); s.id = 'cyfps-css'; s.textContent = css; document.head.appendChild(s); } };
 
   /* ---------------- state ---------------- */
@@ -179,8 +226,11 @@
     }[key] || { color: 0x888888 };
     return (MATS[key] = new THREE.MeshStandardMaterial(P));
   }
-  function mesh(geo, m, x = 0, y = 0, z = 0, parent) { const o = new THREE.Mesh(geo, typeof m === 'string' ? mat(m) : m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; if (parent) parent.add(o); return o; }
-  const box = (w, h, d, m, x, y, z, parent) => mesh(new THREE.BoxGeometry(w, h, d), m, x, y, z, parent);
+  const GFX = window.CYFPS_GFX || null;
+  function mesh(geo, m, x = 0, y = 0, z = 0, parent) { const o = new THREE.Mesh(geo, typeof m === 'string' ? mat(m) : m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; if (GFX) GFX.patch(o.material); if (parent) parent.add(o); return o; }
+  // small objects (tools, instruments, furniture parts) get rounded edges that catch the light; thin plates and big boxes stay sharp
+  const boxGeo = (w, h, d) => { const mn = Math.min(w, h, d), mx = Math.max(w, h, d); return GFX && mn >= 0.008 && mx <= 0.8 ? GFX.roundedBox(THREE, w, h, d, Math.min(0.012, mn * 0.22)) : new THREE.BoxGeometry(w, h, d); };
+  const box = (w, h, d, m, x, y, z, parent) => mesh(boxGeo(w, h, d), m, x, y, z, parent);
   const cyl = (rt, rb, h, m, x, y, z, parent, seg = 20) => mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m, x, y, z, parent);
   const sph = (r, m, x, y, z, parent) => mesh(new THREE.SphereGeometry(r, 16, 12), m, x, y, z, parent);
   const group = (x = 0, y = 0, z = 0, parent) => { const g = new THREE.Group(); g.position.set(x, y, z); if (parent) parent.add(g); return g; };
@@ -226,19 +276,28 @@
   /* ---------------- hands ---------------- */
   function makeHand(side) {
     const g = new THREE.Group(); const sx = side === 'R' ? 1 : -1;
-    const sleeve = cyl(0.05, 0.058, 0.42, 'sleeve', 0, 0, 0.2, g, 12); sleeve.rotation.x = Math.PI / 2;
-    const cuff = cyl(0.046, 0.05, 0.05, 'black', 0, 0, -0.01, g, 12); cuff.rotation.x = Math.PI / 2;
+    const sleeve = cyl(0.05, 0.06, 0.42, 'sleeve', 0, 0, 0.2, g, 20); sleeve.rotation.x = Math.PI / 2;
+    const cuff = cyl(0.047, 0.051, 0.05, 'black', 0, 0, -0.01, g, 20); cuff.rotation.x = Math.PI / 2;
+    const band = cyl(0.0512, 0.0522, 0.022, mat('reflect', { color: 0xd8dde2, metalness: 0.55, roughness: 0.3 }), 0, 0, 0.13, g, 20); band.rotation.x = Math.PI / 2;
     const handM = mat('skin');
-    const palm = box(0.085, 0.032, 0.095, handM, 0, 0, -0.07, g);
-    const fingers = [];
-    for (let i = 0; i < 4; i++) { const f = box(0.018, 0.02, 0.07, handM, (i - 1.5) * 0.021, -0.004, -0.15, g); f.rotation.x = -0.3; fingers.push(f); }
+    const palm = mesh(GFX ? GFX.roundedBox(THREE, 0.085, 0.03, 0.095, 0.012) : new THREE.BoxGeometry(0.085, 0.03, 0.095), handM, 0, 0, -0.07, g);
+    const skin = [palm], fingers = [], len = [0.062, 0.07, 0.066, 0.052];
+    // fingers: two capsule segments each, pivoting at the knuckle so they really curl around a handle
+    for (let i = 0; i < 4; i++) {
+      const k = group((i - 1.5) * 0.021, -0.002, -0.113, g);
+      const a = mesh(new THREE.CapsuleGeometry(0.0095, len[i] * 0.45, 4, 10), handM, 0, 0, -len[i] * 0.28, k); a.rotation.x = Math.PI / 2;
+      const tip = group(0, 0, -len[i] * 0.56, k); const b = mesh(new THREE.CapsuleGeometry(0.0088, len[i] * 0.3, 4, 10), handM, 0, 0, -len[i] * 0.2, tip); b.rotation.x = Math.PI / 2;
+      k.rotation.x = -0.3; k.userData.tip = tip; fingers.push(k); skin.push(a, b);
+    }
     g.scale.setScalar(0.85);
-    const th = box(0.02, 0.022, 0.06, handM, -0.05 * sx, 0.006, -0.085, g); th.rotation.y = 0.6 * sx; th.rotation.x = 0.2;
+    const th = group(-0.044 * sx, 0.004, -0.05, g); th.rotation.y = 0.7 * sx; th.rotation.x = 0.2;
+    const thm = mesh(new THREE.CapsuleGeometry(0.0115, 0.04, 4, 10), handM, 0, 0, -0.03, th); thm.rotation.x = Math.PI / 2; skin.push(thm);
     const grip = group(0, 0.03, -0.12, g);
-    g.userData = { palm, fingers, th, grip, skin: [palm, ...fingers, th] };
+    g.userData = { palm, fingers, th, grip, skin };
     g.traverse((c) => { c.castShadow = false; });
     return g;
   }
+  const curl = (fg, target) => { fg.rotation.x += (target - fg.rotation.x) * 0.25; if (fg.userData.tip) fg.userData.tip.rotation.x = Math.min(0, (fg.rotation.x + 0.3) * 0.9); };
   function setGloves(on) {
     S.gloves = on;
     for (const h of [S.handR, S.handL]) if (h) h.userData.skin.forEach((m) => { m.material = mat(on ? 'glove' : 'skin'); });
@@ -253,8 +312,9 @@
     const keep = new Set(Object.values(MATS));
     o.traverse((c) => {
       if (c.geometry) c.geometry.dispose();
-      const ms = Array.isArray(c.material) ? c.material : [c.material];
-      ms.forEach((m) => { if (!m || keep.has(m) || m === hitMat) return; ['map', 'emissiveMap'].forEach((k) => { if (m[k] && m[k] !== S.env) m[k].dispose(); }); m.dispose(); });
+      if (c.isLight && c.dispose) c.dispose(); // frees the shadow map
+      const ms =Array.isArray(c.material) ? c.material : [c.material];
+      ms.forEach((m) => { if (!m || keep.has(m) || m === hitMat) return; ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap', 'bumpMap'].forEach((k) => { if (m[k] && m[k] !== S.env) m[k].dispose(); }); m.dispose(); });
     });
   }
   let hitMat = null;
@@ -414,19 +474,19 @@
     if (!S.ui) return; const m = S.mission; const b = S.ui.body;
     const q = (c) => b.querySelector(c);
     const tl = q('.cyfps-tl'), tr = q('.cyfps-tr'), prog = q('.cyfps-prog'), bar = q('.cyfps-belt'), mapw = q('.cyfps-mapw'), keys = q('.cyfps-keys'), btns = q('.cyfps-btns');
-    [tl, prog, bar, mapw, keys, btns].forEach((e) => { if (e) e.hidden = !m; });
+    [tl, prog, bar, mapw, keys, btns, q('.cyfps-cmp')].forEach((e) => { if (e) e.hidden = !m; });
     if (!m) { tr.innerHTML = ''; aiCard(); return; }
     S.inv = S.inv.filter((it) => S.items.get(it.id) === it && it.hand);
     // mission card with the checklist around the current step
     const objs = m.objectives, cur = currentObjective(), ci = cur ? objs.indexOf(cur) : objs.length;
     const start = Math.max(0, Math.min(ci - 2, objs.length - 6)); const shown = objs.slice(start, start + 6);
-    setHTML(tl, `<div class="mh"><i>${m.icon || '🎯'}</i><div><b>${esc(m.dept)} – ${esc(T2(DEPT_NAME[m.dept] || m.dept))}</b><span>${L('Mission', 'Mission')} : ${esc(T2(m.title).replace(/^[A-Z]+ — /, ''))}</span></div></div><ul>${shown.map((o) => `<li class="${S.done.has(o.id) ? 'ok' : o === cur ? 'cur' : 'todo'}"><em>${S.done.has(o.id) ? '✓' : ''}</em>${esc(T2(o.t))}</li>`).join('')}${!cur ? `<li class="cur"><em></em>${L('Finish and submit the report (🏁)', 'Terminer et envoyer le rapport (🏁)')}</li>` : ''}</ul>`);
+    setHTML(tl, `<div class="mh"><i>${esc(m.dept)}</i><div><b>${esc(m.dept)} – ${esc(T2(DEPT_NAME[m.dept] || m.dept))}</b><span>${L('Mission', 'Mission')} : ${esc(T2(m.title).replace(/^[A-Z]+ — /, ''))}</span></div></div><ul>${shown.map((o) => `<li class="${S.done.has(o.id) ? 'ok' : o === cur ? 'cur' : 'todo'}"><em>${S.done.has(o.id) ? '✓' : ''}</em>${esc(T2(o.t))}</li>`).join('')}${!cur ? `<li class="cur"><em></em>${L('Finish and submit the report', 'Terminer et envoyer le rapport')}</li>` : ''}</ul>`);
     // progress and score
     const n = objs.filter((x) => S.done.has(x.id)).length; const p = Math.round(n / objs.length * 100); const sc = Math.max(0, 1000 - S.checks.filter((c) => !c.ok).reduce((a, c) => a + c.w * 50, 0));
-    setHTML(prog, `<div class="r"><span>${L('Progress', 'Progression')} : ${p} %</span><span>${L('Score', 'Score')} : ${sc} / 1000 <span style="color:#ffc531">★</span></span></div><div class="bars"><div><i style="width:${p}%"></i></div><div><i style="width:${sc / 10}%"></i></div></div>`);
+    setHTML(prog, `<div class="r"><span>${L('Progress', 'Progression')}<b>${p} %</b></span><span><span style="color:#f5b301">${ic('star', 12)}</span> ${L('Score', 'Score')}<b>${sc}</b> / 1000</span></div><div class="bars"><div><i style="width:${p}%"></i></div><div><i style="width:${sc / 10}%"></i></div></div>`);
     const safeN = (m.safety || []).filter((x) => S.safe.has(x.id)).length;
-    const tm = [...S.timers.values()].map((t) => `<span class="warn">⏱ ${esc(t.label)} ${fmt(Math.max(0, t.left))}</span>`).join('');
-    tr.innerHTML = `${m.safety ? `<span class="${safeN < m.safety.length ? 'warn' : ''}">🦺 ${safeN}/${m.safety.length}</span>` : ''}${S.findings.length ? `<span>📝 ${S.findings.length}</span>` : ''}${tm}`;
+    const tm = [...S.timers.values()].map((t) => `<span class="warn">${ic('clock', 13)} ${esc(t.label)} ${fmt(Math.max(0, t.left))}</span>`).join('');
+    tr.innerHTML = `${m.safety ? `<span class="${safeN < m.safety.length ? 'warn' : ''}" title="${L('Safety checks', 'Vérifications de sécurité')}">${ic('shield', 13)} ${safeN}/${m.safety.length}</span>` : ''}${S.findings.length ? `<span title="${L('Findings', 'Constats')}">${ic('note', 13)} ${S.findings.length}</span>` : ''}${tm}`;
     // tool belt / hotbar
     if (!bar.dataset.bound) { bar.dataset.bound = '1'; bar.addEventListener('click', (e) => { const d = e.target.closest('[data-slot]'); if (d) equip(Number(d.dataset.slot)); }); }
     setHTML(bar, Array.from({ length: INV }, (_, i) => { const it = S.inv[i]; const r = it && it === S.hands.R, l = it && it === S.hands.L; return `<div data-slot="${i}" class="${r ? 'sel' : ''} ${l ? 'lh' : ''}" title="${it ? esc(T2(it.name)) : ''}"><b>${i + 1}</b>${it ? `<img src="${icon(it)}" alt="${esc(T2(it.name))}">` : ''}${l ? `<s>${L('L', 'G')}</s>` : r ? `<s>${L('R', 'D')}</s>` : ''}</div>`; }).join(''));
@@ -439,9 +499,9 @@
     let t, warn = false;
     if (S.aiMsg && performance.now() < S.aiMsg.until) { t = S.aiMsg.t; warn = !!S.aiMsg.warn; }
     else if (S.touch || (S.ui && S.ui.body.clientWidth < 760)) { el.hidden = true; return; } // small screens: the card only pops up with news
-    else { const o = currentObjective(); t = o ? T2(o.hint || o.t) : L('All objectives done. Submit your report (🏁): I will review it with you.', 'Tous les objectifs sont faits. Envoyez votre rapport (🏁) : je l’analyserai avec vous.'); }
+    else { const o = currentObjective(); t = o ? T2(o.hint || o.t) : L('All objectives done. Submit your report (flag button): I will review it with you.', 'Tous les objectifs sont faits. Envoyez votre rapport (bouton drapeau) : je l’analyserai avec vous.'); }
     el.classList.toggle('warn', warn);
-    setHTML(el, `<div class="ah"><span class="bot">🤖</span>${L('CYCLOPS AI Assistant', 'Assistant IA CYCLOPS')}<button type="button" data-aix aria-label="${L('Hide', 'Masquer')}">×</button></div><p>${esc(t)}</p><button type="button" class="more" data-aim>${L('Show me more…', 'En savoir plus…')}</button>`);
+    setHTML(el, `<div class="ah"><span class="bot">${ic('ai', 14)}</span>${L('CYCLOPS AI Assistant', 'Assistant IA CYCLOPS')}<button type="button" data-aix aria-label="${L('Hide', 'Masquer')}">×</button></div><p>${esc(t)}</p><button type="button" class="more" data-aim>${L('Show me more…', 'En savoir plus…')}</button>`);
     if (!el.dataset.bound) { el.dataset.bound = '1'; el.addEventListener('click', (e) => { if (e.target.closest('[data-aix]')) { S.aiHidden = true; aiCard(); } else if (e.target.closest('[data-aim]')) aiPanel(); }); }
   }
   // Item thumbnails for the hotbar, rendered once from the real 3D model.
@@ -484,6 +544,31 @@
     g.strokeStyle = 'rgba(200,220,255,.75)'; g.lineWidth = 3; g.beginPath(); g.arc(R, R, R - 3, 0, Math.PI * 2); g.stroke();
     g.fillStyle = '#fff'; g.font = 'bold 20px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; [['N', R, 16], ['S', R, W - 16], ['W', 15, R], ['E', W - 15, R]].forEach(([t, x, y]) => { g.fillStyle = 'rgba(6,14,30,.85)'; g.beginPath(); g.arc(x, y, 12, 0, Math.PI * 2); g.fill(); g.fillStyle = '#fff'; g.fillText(t, x, y + 1); });
   }
+  // Compass tape (north = −z): headings every 15°, the mission tools lying around as amber markers.
+  function drawCompass() {
+    const c = S.ui && S.ui.body.querySelector('.cyfps-cmp canvas'); if (!c || !S.mission) return; const g = c.getContext('2d'); const W = c.width, H = c.height, span = 120;
+    const hd = ((-S.yaw * 180 / Math.PI) % 360 + 360) % 360; const X = (d) => { let a = d - hd; a = ((a + 540) % 360) - 180; return W / 2 + a * W / span; };
+    g.clearRect(0, 0, W, H); g.textAlign = 'center'; g.textBaseline = 'middle';
+    const NAMES = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
+    for (let d = 0; d < 360; d += 5) {
+      const x = X(d); if (x < -20 || x > W + 20) continue; g.globalAlpha = 1 - Math.abs(x - W / 2) / (W / 2) * 0.75;
+      if (NAMES[d] != null) { g.fillStyle = d === 0 ? '#f5b301' : '#ffffff'; g.font = '700 20px Inter, Segoe UI, system-ui, sans-serif'; g.fillText(L(NAMES[d], NAMES[d].replace('W', 'O')), x, H / 2 + 2); }
+      else if (d % 15 === 0) { g.fillStyle = '#9fb6cc'; g.font = '500 13px Inter, Segoe UI, system-ui, sans-serif'; g.fillText(String(d), x, H / 2 + 2); }
+      else { g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(x - 0.75, H - 10, 1.5, 6); }
+    }
+    g.globalAlpha = 1; g.fillStyle = '#f5b301';
+    for (const it of S.items.values()) { if (it.hand) continue; const p = it.obj.position; const dx = p.x - S.p.x, dz = p.z - S.p.z; if (Math.hypot(dx, dz) > 30) continue; const b = (Math.atan2(dx, -dz) * 180 / Math.PI + 360) % 360; const x = X(b); if (x < 8 || x > W - 8) continue; g.beginPath(); g.moveTo(x, 9); g.lineTo(x - 5, 2); g.lineTo(x + 5, 2); g.closePath(); g.fill(); }
+    g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(W / 2, H - 2); g.lineTo(W / 2 - 6, H - 9); g.lineTo(W / 2 + 6, H - 9); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.6)'; g.font = '600 12px Inter, Segoe UI, system-ui, sans-serif'; g.textAlign = 'right'; g.fillText(Math.round(hd) + '°', W - 8, 12);
+  }
+  // Graphics quality picker (also in the mission menu).
+  function qualityHtml() {
+    if (!GFX) return '';
+    const cur = GFX.G.level; const opt = (v, d) => `<button type="button" data-q="${v}" class="${v === cur ? 'on' : ''}"><b>${v === cur ? '● ' : ''}${qName(v)}</b><span>${d}</span></button>`;
+    return `<div class="cyfps-q">${opt('low', L('Fastest. Direct rendering, simple surfaces, sharp shadows. For older phones.', 'Le plus rapide. Rendu direct, surfaces simples, ombres nettes. Pour les anciens téléphones.'))}${opt('medium', L('Glow, colour grading, surface detail, smooth edges. Most phones and tablets.', 'Halo, étalonnage des couleurs, détail des surfaces, bords lisses. La plupart des téléphones et tablettes.'))}${opt('high', L('Everything at full quality: sharper image, soft high-resolution shadows. PCs and laptops.', 'Tout en qualité maximale : image plus fine, ombres douces haute résolution. PC et portables.'))}</div><p class="note">${L('If the game gets slow, CYCLOPS lowers the quality by itself.', 'Si le jeu ralentit, CYCLOPS baisse la qualité tout seul.')}</p>`;
+  }
+  const bindQuality = (card) => card.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => { setQuality(b.dataset.q); card.querySelectorAll('[data-q]').forEach((x) => { x.classList.toggle('on', x === b); x.querySelector('b').textContent = (x === b ? '● ' : '') + qName(x.dataset.q); }); }));
+  function qualityPanel() { panel(`<h2>${L('Graphics quality', 'Qualité graphique')}</h2>${qualityHtml()}<div class="row"><button type="button" class="go" data-close>▶ ${L('Continue', 'Continuer')}</button></div>`, (card) => bindQuality(card)); }
   function prompt() {
     const el = S.ui && S.ui.body.querySelector('.cyfps-pr'), x = S.ui && S.ui.body.querySelector('.cyfps-x'); if (!el) return;
     const lines = []; const f = S.focus; const R = S.hands.R, Lh = S.hands.L;
@@ -506,7 +591,7 @@
       if (Lh && Lh.altPrompt) { const p = Lh.altPrompt(A, f); if (p) lines.push(k(L('Right click / C', 'Clic droit / C'), p)); }
       if ((R || Lh) && !(f && f.ref && f.ref.accepts && f.ref.accepts(R || Lh))) lines.push(k('G', L('Put down: ', 'Poser : ') + T2((R || Lh).name)));
     }
-    const html = (lines.length && f && f.ref && !S.capture ? '<span class="hand">✋</span>' : '') + lines.slice(0, 5).join('');
+    const html = (lines.length && f && f.ref && !S.capture ? '<span class="hand">' + ic('hand', 22) + '</span>' : '') + lines.slice(0, 5).join('');
     if (html !== S.lastPrompt) { el.innerHTML = html; el.hidden = !html; S.lastPrompt = html; }
     x.classList.toggle('on', !!(f && f.ref));
   }
@@ -708,9 +793,10 @@ ${o && o.hint ? `<div class="cyfps-why">💡 <b>${L('Hint', 'Indice')}:</b> ${es
     panel(`<h2>🎮 ${L('First-person inspector simulator', 'Simulateur d’inspecteur à la première personne')}</h2>
 <p>${L('Walk into the facility, take the tools, prepare, test, find what is wrong and write the report. Every action is done with your hands in 3D.', 'Entrez dans l’installation, prenez les outils, préparez, contrôlez, trouvez ce qui ne va pas et rédigez le rapport. Chaque action se fait avec vos mains en 3D.')}</p>
 ${DEPTS.map((d) => MISSIONS.some((m) => m.group === d[0]) ? `<div class="cyfps-dept">${d[2]} ${esc(T2(d[1]))}</div><div class="cyfps-grid">${tiles(d[0])}</div>` : '').join('')}
+<h3>${L('Graphics quality', 'Qualité graphique')}</h3>${qualityHtml()}
 <h3>${L('Controls', 'Commandes')}</h3>${controlsHelp()}
 <p class="note">${L('Training simulation, not a certification. The defects, signals and readings are simulated; the job-sheet limits are exercise values. Real acceptance comes from the code, the standard and the approved procedure.', 'Simulation de formation, pas une certification. Les défauts, signaux et mesures sont simulés ; les limites des fiches sont des valeurs d’exercice. L’acceptation réelle vient du code, de la norme et de la procédure approuvée.')}</p>`, (card) => {
-      card.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => brief(b.dataset.m)));
+      card.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => brief(b.dataset.m))); bindQuality(card);
     });
     S.ui.body.querySelector('.cyfps-x').hidden = true;
     S.spectate = true;
@@ -901,6 +987,7 @@ ${m.sheet ? m.sheet(A) : ''}
   const tmpV = () => new THREE.Vector3();
   function frame(now) {
     S.raf = requestAnimationFrame(frame);
+    const avg = WD && WD.frame(now); if (avg && avg > 45 && GFX && GFX.G.level !== 'low' && S.mission && !S.panel && Date.now() - (S.t0 || Date.now()) > 5000 && !userQuality()) setQuality(GFX.G.level === 'high' ? 'medium' : 'low', true);
     step(now);
   }
   function step(now) {
@@ -932,7 +1019,7 @@ ${m.sheet ? m.sheet(A) : ''}
       if (h === 'R' && S.capture && S.capture.handAt) {
         S.rig.updateMatrixWorld(true); const lp = S.rig.worldToLocal(S.capture.handAt().clone()); lp.y += 0.03; lp.z += 0.05; lp.x += 0.01;
         hand.position.lerp(lp, 0.5); hand.rotation.set(0.45, 0.45, 0); hand.visible = true;
-        hand.userData.fingers.forEach((fg) => { fg.rotation.x += (-1.0 - fg.rotation.x) * 0.25; }); continue;
+        hand.userData.fingers.forEach((fg) => curl(fg, -1.0)); continue;
       }
       hand.rotation.set(0, 0, 0);
       let x = base[0], y = base[1] + sw + Math.abs(bob) * 0.4, z = base[2];
@@ -940,7 +1027,7 @@ ${m.sheet ? m.sheet(A) : ''}
       else if ((h === 'R' && S.using) || (h === 'L' && S.alting)) { z -= 0.06; y += 0.03; }
       hand.position.lerp(tmpV().set(x, y, z), 0.25);
       hand.visible = !S.spectate && !(S.capture && S.capture.hideHand === h);
-      const grip = !!it; hand.userData.fingers.forEach((fg) => { fg.rotation.x += ((grip ? -1.15 : -0.3) - fg.rotation.x) * 0.25; });
+      const grip = !!it; hand.userData.fingers.forEach((fg) => curl(fg, grip ? -1.15 : -0.3));
     }
     if (S.examine) { const o = S.examine.obj; o.rotation.set(S.exRot[0], S.exRot[1], 0); }
     // animations
@@ -954,10 +1041,30 @@ ${m.sheet ? m.sheet(A) : ''}
     if (tick) hud();
     for (const fn of S.frames) fn(A, dt, now);
     S.shT += dt; if (S.shT > 0.35) { S.shT = 0; renderer.shadowMap.needsUpdate = true; }
+    S.cmpT = (S.cmpT || 0) + dt; if (S.cmpT > 0.05) { S.cmpT = 0; drawCompass(); }
     S.mapT += dt; if (S.mapT > 0.15) { S.mapT = 0; drawMap(); if (S.aiMsg && performance.now() > S.aiMsg.until) { S.aiMsg = null; aiCard(); } }
     updateFocus(); prompt();
-    renderer.clear(); renderer.render(S.scene, cam); renderer.clearDepth(); renderer.render(S.hscene, cam);
+    S.patchT = (S.patchT || 0) + dt; if (GFX && S.patchT > 1) { S.patchT = 0; GFX.patchTree(S.scene); GFX.patchTree(S.hscene); }
+    if (GFX && GFX.G.q.post) { if (!POST) POST = GFX.createPost(THREE, renderer); POST.render(S.scene, S.hscene, cam, GFX.G.q, dt); }
+    else { renderer.setRenderTarget(null); renderer.clear(); renderer.render(S.scene, cam); renderer.clearDepth(); renderer.render(S.hscene, cam); }
   }
+  // Graphics quality: pixel density, shadow resolution and softness, post-processing, surface detail.
+  let POST = null; const WD = GFX ? GFX.watchdog() : null;
+  function applyQuality() {
+    if (!renderer) return; const q = GFX ? GFX.G.q : { pr: S.touch ? 1 : 1.25, post: false, shadow: S.touch ? 1024 : 2048, soft: !S.touch };
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pr));
+    renderer.shadowMap.type = q.soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+    const sun = S.W && S.W.sun; if (sun && sun.shadow.mapSize.x !== q.shadow) { sun.shadow.mapSize.set(q.shadow, q.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+    if (!q.post && POST) POST.dispose();
+    [S.scene, S.hscene].forEach((r) => r && r.traverse((o) => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.needsUpdate = true; }); }));
+    renderer.shadowMap.needsUpdate = true; if (WD) WD.reset(); if (S.camera) fit();
+  }
+  function setQuality(level, auto) {
+    if (!GFX || !GFX.PRESETS[level]) return; GFX.setLevel(level, true); if (!auto) { try { localStorage.setItem('cyfps-quality-user', '1'); } catch (e) { /* private mode */ } } applyQuality();
+    toast(auto ? L('Graphics lowered to keep the game smooth: ', 'Graphismes réduits pour garder le jeu fluide : ') + qName(level) : L('Graphics: ', 'Graphismes : ') + qName(level));
+  }
+  const userQuality = () => { try { return localStorage.getItem('cyfps-quality-user') === '1'; } catch (e) { return false; } };
+  const qName = (v) => ({ low: L('Low', 'Bas'), medium: L('Medium', 'Moyen'), high: L('High', 'Élevé') }[v] || v);
   function fit() {
     if (!renderer || !S.ui) return; const v = S.ui.body.querySelector('.cyfps-v'); const w = v.clientWidth, h = v.clientHeight; if (!w || !h) return;
     renderer.setSize(w, h, false); S.camera.aspect = w / h; S.camera.updateProjectionMatrix();
@@ -981,10 +1088,10 @@ ${m.sheet ? m.sheet(A) : ''}
     }, true);
     dlg.querySelector('[data-fps="menu"]').addEventListener('click', () => { if (S.ui) menu(); });
     S.ui.body.innerHTML = `<div class="cyfps-v"><div class="cyfps-hud"><div class="glass cyfps-brand"><svg viewBox="0 0 46 28" aria-hidden="true"><path d="M2 14 Q23 -6 44 14 Q23 34 2 14Z" fill="none" stroke="#fff" stroke-width="3"/><circle cx="23" cy="14" r="8" fill="#1f6fe0"/><circle cx="23" cy="14" r="3.5" fill="#06101f"/><circle cx="25.5" cy="11.5" r="1.6" fill="#fff"/></svg><div><b>CYCLOPS</b><small>AQCS – Algerian Quality Consulting &amp; Service</small></div></div>
-<div class="glass cyfps-tl" hidden></div><div class="glass cyfps-prog" hidden></div><div class="box cyfps-tr"></div><div class="glass cyfps-aic" hidden></div><div class="glass cyfps-mapw" hidden><canvas width="300" height="300"></canvas></div><div class="glass cyfps-belt" hidden></div>
-<div class="glass cyfps-keys" hidden><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>${L('Move', 'Marcher')}</span><span><kbd>🖱</kbd></span><span>${L('Look', 'Regarder')}</span><span><kbd>E</kbd></span><span>${L('Interact', 'Interagir')}</span><span><kbd>🖱 L</kbd></span><span>${L('Use tool', 'Utiliser')}</span><span><kbd>1</kbd>–<kbd>6</kbd></span><span>${L('Tool belt', 'Ceinture')}</span><span><kbd>Shift</kbd></span><span>${L('Run', 'Courir')}</span><span><kbd>H</kbd></span><span>${L('AI', 'IA')}</span><span><kbd>Esc</kbd></span><span>${L('Free mouse', 'Libérer la souris')}</span></div><div class="cyfps-x" hidden></div><div class="box cyfps-pr" hidden></div><div class="box cyfps-bl" hidden></div><div class="box cyfps-toast" style="opacity:0" role="status" aria-live="polite"></div><div class="box cyfps-scr" hidden></div><div class="cyfps-pause" hidden>🖱 ${L('Click in the view to continue', 'Cliquez dans la vue pour continuer')}</div>
-<div class="cyfps-btns"><button type="button" data-b="M">☰ ${L('Mission', 'Mission')}</button><button type="button" data-b="H">🤖 ${L('AI', 'IA')}</button><button type="button" data-b="R">📝</button><button type="button" data-b="T">⚙</button><button type="button" data-b="F">🏁</button></div></div><div class="cyfps-touch" hidden></div><div class="cyfps-ov" hidden></div></div>`;
-    S.ui.body.querySelectorAll('[data-b]').forEach((b) => b.addEventListener('click', () => { if (!S.mission) return; const k = b.dataset.b; if (k === 'M') missionSheet(); else if (k === 'H') aiPanel(); else if (k === 'R') (S.mission.onRecord ? S.mission.onRecord(A) : recordHere()); else if (k === 'T') (S.mission.instrument ? S.mission.instrument(A) : toast(L('No instrument settings in this mission.', 'Pas de réglages d’appareil dans cette mission.'))); else if (k === 'F') finishMission(); }));
+<div class="glass cyfps-cmp" hidden><canvas width="560" height="44"></canvas></div><div class="glass cyfps-tl" hidden></div><div class="glass cyfps-prog" hidden></div><div class="box cyfps-tr"></div><div class="glass cyfps-aic" hidden></div><div class="glass cyfps-mapw" hidden><canvas width="300" height="300"></canvas></div><div class="glass cyfps-belt" hidden></div>
+<div class="glass cyfps-keys" hidden><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>${L('Move', 'Marcher')}</span><span><kbd>${ic('mouse', 11)}</kbd></span><span>${L('Look', 'Regarder')}</span><span><kbd>E</kbd></span><span>${L('Interact', 'Interagir')}</span><span><kbd>${ic('mouse', 11)} L</kbd></span><span>${L('Use tool', 'Utiliser')}</span><span><kbd>1</kbd>–<kbd>6</kbd></span><span>${L('Tool belt', 'Ceinture')}</span><span><kbd>Shift</kbd></span><span>${L('Run', 'Courir')}</span><span><kbd>H</kbd></span><span>${L('AI', 'IA')}</span><span><kbd>Esc</kbd></span><span>${L('Free mouse', 'Libérer la souris')}</span></div><div class="cyfps-x" hidden></div><div class="box cyfps-pr" hidden></div><div class="box cyfps-bl" hidden></div><div class="box cyfps-toast" style="opacity:0" role="status" aria-live="polite"></div><div class="box cyfps-scr" hidden></div><div class="cyfps-pause" hidden>${ic('mouse', 18)} ${L('Click in the view to continue', 'Cliquez dans la vue pour continuer')}</div>
+<div class="cyfps-btns"><button type="button" data-b="M" title="${L('Mission sheet (M)', 'Fiche mission (M)')}">${ic('menu')} ${L('Mission', 'Mission')}</button><button type="button" data-b="H" title="${L('AI help (H)', 'Aide IA (H)')}">${ic('ai')} ${L('AI', 'IA')}</button><button type="button" data-b="R" title="${L('Record a finding (R)', 'Enregistrer un constat (R)')}">${ic('note')}</button><button type="button" data-b="T" title="${L('Instrument settings (Tab)', 'Réglages de l’appareil (Tab)')}">${ic('gear')}</button><button type="button" data-b="Q" title="${L('Graphics quality', 'Qualité graphique')}">${ic('screen')}</button><button type="button" data-b="F" title="${L('Finish and report', 'Terminer et rapporter')}">${ic('flag')}</button></div></div><div class="cyfps-touch" hidden></div><div class="cyfps-ov" hidden></div></div>`;
+    S.ui.body.querySelectorAll('[data-b]').forEach((b) => b.addEventListener('click', () => { if (!S.mission) return; const k = b.dataset.b; if (k === 'M') missionSheet(); else if (k === 'H') aiPanel(); else if (k === 'R') (S.mission.onRecord ? S.mission.onRecord(A) : recordHere()); else if (k === 'T') (S.mission.instrument ? S.mission.instrument(A) : toast(L('No instrument settings in this mission.', 'Pas de réglages d’appareil dans cette mission.'))); else if (k === 'F') finishMission(); else if (k === 'Q') qualityPanel(); }));
     await loadThree();
     const fail = (msg) => { S.ui.body.querySelector('.cyfps-ov').hidden = false; S.ui.body.querySelector('.cyfps-ov').innerHTML = `<div class="cyfps-card"><h2>${L('3D is not available on this device', 'La 3D n’est pas disponible sur cet appareil')}</h2><p>${esc(msg || L('WebGL could not start. Try Chrome or Edge.', 'WebGL n’a pas pu démarrer. Essayez Chrome ou Edge.'))}</p></div>`; };
     if (failed || !THREE) return fail();
@@ -992,13 +1099,13 @@ ${m.sheet ? m.sheet(A) : ''}
       if (!renderer) { renderer = new THREE.WebGLRenderer({ antialias: !S.touch, powerPreference: 'high-performance' }); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.shadowMap.enabled = true; renderer.shadowMap.type = S.touch ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; renderer.autoClear = false; }
       // the plant is static: its shadows are redrawn a few times per second, not every frame
       renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, S.touch ? 1 : 1.25));
+      if (GFX) GFX.setLevel(GFX.initial(S.touch)); applyQuality();
     } catch (e) { failed = true; renderer = null; return fail(); }
     ray.rc = new THREE.Raycaster(); ray.v = new THREE.Vector2(0, 0);
     const v = S.ui.body.querySelector('.cyfps-v'); v.prepend(renderer.domElement);
     S.scene = new THREE.Scene();
     // sky (equirectangular gradient with sun and clouds) used as background and as reflection environment
-    const sky = canvasTex((g, w, h) => {
+    const sky = GFX ? canvasTex(GFX.skyDraw, 2048, 1024) : canvasTex((g, w, h) => {
       const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2a62ad'); gr.addColorStop(0.3, '#5f9bd6'); gr.addColorStop(0.47, '#cfe0ee'); gr.addColorStop(0.5, '#e9efe9'); gr.addColorStop(0.53, '#a9a395'); gr.addColorStop(1, '#5f5a4e'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
       const sx = w * 0.62, sy = h * 0.2; const sg = g.createRadialGradient(sx, sy, 2, sx, sy, 120); sg.addColorStop(0, 'rgba(255,252,235,1)'); sg.addColorStop(0.15, 'rgba(255,240,200,.9)'); sg.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = sg; g.fillRect(0, 0, w, h * 0.5);
       for (let i = 0; i < 40; i++) { const x = (i * 97) % w, y = h * (0.12 + ((i * 37) % 30) / 100), r = 18 + (i * 13) % 40; const cg = g.createRadialGradient(x, y, 1, x, y, r); cg.addColorStop(0, 'rgba(255,255,255,.55)'); cg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = cg; g.beginPath(); g.ellipse(x, y, r * 2.2, r * 0.6, 0, 0, Math.PI * 2); g.fill(); }
@@ -1029,7 +1136,7 @@ ${m.sheet ? m.sheet(A) : ''}
     try {
       if (S.scene) disposeObj(S.scene); if (S.hscene) disposeObj(S.hscene);
       if (S.scene && S.scene.background && S.scene.background.dispose) S.scene.background.dispose();
-      if (S.env) S.env.dispose(); if (S.iconRT) S.iconRT.dispose(); S.iconRT = null;
+      if (S.env) S.env.dispose(); if (S.iconRT) S.iconRT.dispose(); S.iconRT = null; if (POST) POST.dispose();
       if (S.listener) { try { S.listener.context.close(); } catch (e) { /* closed */ } }
       if (renderer) { renderer.renderLists.dispose(); renderer.info.reset(); }
     } catch (e) { console.warn('CYCLOPS FPS cleanup', e); }
@@ -1057,19 +1164,33 @@ ${m.sheet ? m.sheet(A) : ''}
     for (const h of ['R', 'L']) { const it = S.hands[h]; if (it && it.on && it.kind === 'flash') f = true; if (it && it.on && it.kind === 'uv') u = true; }
     S.flash.visible = f; S.uv.visible = u; S.flashOn = f; S.uvOn = u;
   }
-  const rcv = () => { if (!S.rc) { S.rc = document.createElement('canvas'); S.rc.width = 360; S.rc.height = 140; } return S.rc; };
+  const rcv = () => { if (!S.rc) { S.rc = document.createElement('canvas'); S.rc.width = 480; S.rc.height = 200; } return S.rc; };
+  // Instrument LCD: header with the instrument name and battery, big reading with its unit, status line.
+  function lcd(g, W, H, title, big, small) {
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0f1d29'); bg.addColorStop(1, '#070f16'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#173a57'; g.fillRect(0, 0, W, H * 0.2); g.fillStyle = '#2f7fd0'; g.fillRect(0, H * 0.2 - 2, W, 2);
+    g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = '#e3f1ff'; g.font = '600 ' + Math.round(H * 0.11) + 'px system-ui, Segoe UI, sans-serif'; g.fillText(String(title || '').toUpperCase().slice(0, 26), W * 0.04, H * 0.1);
+    const bx = W * 0.85, by = H * 0.055, bw = W * 0.09, bh = H * 0.09; g.strokeStyle = '#e3f1ff'; g.lineWidth = 2; g.strokeRect(bx, by, bw, bh); g.fillStyle = '#e3f1ff'; g.fillRect(bx + bw, by + bh * 0.3, 3, bh * 0.4); g.fillStyle = '#46d27a'; g.fillRect(bx + 3, by + 3, (bw - 6) * 0.78, bh - 6);
+    const s = String(big == null ? '' : big).trim(); const mm = s.match(/^(\S+)\s+(.+)$/); const val = mm ? mm[1] : s, unit = mm ? mm[2] : '';
+    g.textBaseline = 'alphabetic'; g.textAlign = 'right'; g.fillStyle = 'rgba(125,255,176,.07)'; g.font = '700 ' + Math.round(H * 0.38) + 'px Consolas, Courier New, monospace'; g.fillText('8'.repeat(Math.min(7, Math.max(4, val.length))), W * 0.74, H * 0.66);
+    g.fillStyle = '#7dffb0'; g.shadowColor = 'rgba(125,255,176,.55)'; g.shadowBlur = H * 0.05; g.fillText(val, W * 0.74, H * 0.66); g.shadowBlur = 0;
+    g.textAlign = 'left'; g.fillStyle = '#a9cbe6'; g.font = '600 ' + Math.round(H * 0.13) + 'px system-ui, sans-serif'; g.fillText(unit.slice(0, 8), W * 0.765, H * 0.66);
+    g.fillStyle = 'rgba(169,203,230,.18)'; g.fillRect(W * 0.04, H * 0.77, W * 0.92, 1);
+    g.fillStyle = '#a9cbe6'; g.font = Math.round(H * 0.095) + 'px system-ui, sans-serif'; g.textBaseline = 'middle'; g.fillText(String(small || '').slice(0, 44), W * 0.04, H * 0.885);
+    g.fillStyle = s && s !== '---' ? '#46d27a' : '#5b6b7a'; g.beginPath(); g.arc(W * 0.95, H * 0.885, H * 0.03, 0, Math.PI * 2); g.fill();
+  }
   function showReading(big, small, caption) {
     [S.hands.R, S.hands.L].forEach((h) => { if (h && h.screenDraw) h.screenDraw(big, small); });
     const c = rcv(), g = c.getContext('2d');
-    g.fillStyle = '#10161c'; g.fillRect(0, 0, 360, 140); g.fillStyle = '#9fe6ff'; g.font = 'bold 52px monospace'; g.fillText(String(big), 16, 72); g.font = '18px sans-serif'; g.fillStyle = '#cfe3f0'; g.fillText(String(small || ''), 16, 112);
+    lcd(g, 480, 200, caption || L('Reading', 'Mesure'), big, small);
     if (!S.capture) { showScreen(null); showScreen(c, caption); clearTimeout(S.rcT); S.rcT = setTimeout(() => { if (S.screen === c) showScreen(null); }, 5000); }
   }
   // A measuring instrument: left click on a target that knows how to answer this kind of measurement.
   // target.measure = { kind: (A, focus) => ({ v, unit, text }) | null }
   // the instrument's own display: a canvas on its screen mesh, showing the last reading
   function meterScreen(obj, title) {
-    const c = document.createElement('canvas'); c.width = 256; c.height = 128; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    const draw = (big, small) => { const g = c.getContext('2d'); g.fillStyle = '#0b1a12'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#7fe0a0'; g.font = '16px monospace'; g.fillText(String(title).slice(0, 26), 8, 20); g.fillStyle = '#d6ffd8'; g.font = 'bold 44px monospace'; g.fillText(String(big), 8, 78); g.fillStyle = '#9fd6b0'; g.font = '15px sans-serif'; g.fillText(String(small || '').slice(0, 30), 8, 112); t.needsUpdate = true; };
+    const c = document.createElement('canvas'); c.width = 384; c.height = 192; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    const draw = (big, small) => { lcd(c.getContext('2d'), 384, 192, title, big, small); t.needsUpdate = true; };
     let found = false; obj.traverse((m) => { if (!found && m.isMesh && m.material === mat('screen')) { found = true; m.material = new THREE.MeshBasicMaterial({ map: t, toneMapped: false }); } });
     draw('---', ''); return found ? draw : () => {};
   }
@@ -1112,6 +1233,7 @@ ${m.sheet ? m.sheet(A) : ''}
     objective: () => currentObjective(), t0: () => S.t0,
     flashlight: (def) => lampItem(Object.assign({ id: 'flash' }, def), 'flash'), uvLamp: (def) => lampItem(Object.assign({ id: 'uvlamp' }, def), 'uv'),
     flashOn: () => !!S.flashOn, uvOn: () => !!S.uvOn, meter, showReading,
+    quality: () => (GFX ? GFX.G.q : { shadow: S.touch ? 1024 : 2048, post: false }), gfx: GFX,
     exposure: (v) => { if (renderer) renderer.toneMappingExposure = v; }, fov: (v) => { S.camera.fov = v; S.camera.updateProjectionMatrix(); }
   };
 

@@ -624,7 +624,7 @@ test('first-person simulator: UT echo model and file registration', async () => 
   assert.ok(c > 3 * g);
   assert.equal(M.scenario('none').length, 0);
   // every simulator file is served, cached offline and syntax-checked
-  const files = ['cyclops-fps.js', 'cyclops-fps-world.js', 'cyclops-fps-ut.js', 'cyclops-fps-surface.js', 'cyclops-fps-rt.js', 'cyclops-fps-plant.js'];
+  const files = ['cyclops-fps-gfx.js', 'cyclops-fps.js', 'cyclops-fps-world.js', 'cyclops-fps-ut.js', 'cyclops-fps-surface.js', 'cyclops-fps-rt.js', 'cyclops-fps-plant.js'];
   const [html, sw, server, pkg] = await Promise.all(['../index.html', '../sw.js', '../server.mjs', '../package.json'].map((f) => readFile(new URL(f, import.meta.url), 'utf8')));
   for (const f of files) { assert.ok(html.includes(`src="./${f}"`), f); assert.ok(sw.includes(`'/${f}'`), f); assert.ok(server.includes(`['/${f}', '${f}']`), f); assert.ok(pkg.includes(`node --check ${f}`), f); }
 });
@@ -666,4 +666,31 @@ test('NDT academy Level II track: modules in every method, working calculators, 
   assert.match(publicSource(hit[0], 0, 'en').typeLabel, /Level II/);
   const [html, sw, server, pkg] = await Promise.all(['../index.html', '../sw.js', '../server.mjs', '../package.json'].map((f) => readFile(new URL(f, import.meta.url), 'utf8')));
   for (const f of ['cyclops-ndt-l2.js', 'cyclops-ndt-l2b.js']) { assert.ok(html.indexOf(`src="./${f}"`) > html.indexOf('src="./cyclops-ndt-academy.js"'), f); assert.ok(sw.includes(`'/${f}'`), f); assert.ok(server.includes(`['/${f}', '${f}']`), f); assert.ok(pkg.includes(`node --check ${f}`), f); }
+});
+
+test('first-person simulator graphics layer: quality presets, rounded boxes and surface-detail classes', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const vm = await import('node:vm');
+  const THREE = await import('../vendor/three.module.min.js');
+  const store = {};
+  const window = {};
+  vm.runInNewContext(await readFile(new URL('../cyclops-fps-gfx.js', import.meta.url), 'utf8'), { window, Math, localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } }, document: { hidden: false } });
+  const G = window.CYFPS_GFX;
+  assert.deepEqual(Object.keys(G.PRESETS), ['low', 'medium', 'high']);
+  assert.equal(G.PRESETS.low.post, false); assert.equal(G.PRESETS.high.post, true);
+  assert.equal(G.initial(false), 'high'); assert.equal(G.initial(true), 'medium');
+  G.setLevel('low', true); assert.equal(store['cyfps-quality'], 'low'); assert.equal(G.initial(false), 'low');
+  // rounded box keeps the exact outer size and gives unit normals
+  const geo = G.roundedBox(THREE, 0.24, 0.3, 0.055, 0.012);
+  const s = geo.boundingBox.getSize(new THREE.Vector3());
+  assert.ok(Math.abs(s.x - 0.24) < 1e-6 && Math.abs(s.y - 0.3) < 1e-6 && Math.abs(s.z - 0.055) < 1e-6);
+  const n = geo.attributes.normal; for (let i = 0; i < n.count; i += 7) assert.ok(Math.abs(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) - 1) < 1e-5);
+  // detail shader: metals, paints and concrete are patched, screens / transparent / textured materials are not
+  const kinds = [new THREE.MeshStandardMaterial({ metalness: 0.8 }), new THREE.MeshStandardMaterial({ roughness: 0.5 }), new THREE.MeshStandardMaterial({ roughness: 0.95, color: 0x888888 }), new THREE.MeshStandardMaterial({ transparent: true }), new THREE.MeshBasicMaterial()];
+  kinds.forEach((m) => G.patch(m));
+  assert.deepEqual(kinds.map((m) => Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey')), [true, true, true, false, false]);
+  G.setLevel('low'); assert.equal(kinds[0].customProgramCacheKey(), 'cy0'); G.setLevel('high'); assert.equal(kinds[0].customProgramCacheKey(), 'cyd2');
+  const sh = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+  G.setLevel('high'); kinds[0].onBeforeCompile(sh);
+  assert.match(sh.vertexShader, /vCyP = position/); assert.match(sh.fragmentShader, /roughnessFactor = clamp/); assert.match(sh.fragmentShader, /normal = normalize\(abs\(cyDet\)/);
 });

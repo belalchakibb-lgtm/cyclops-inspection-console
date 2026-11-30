@@ -24,8 +24,9 @@
     conc2.wrapS = conc2.wrapT = T.RepeatWrapping; conc2.repeat.set(4, 2);
 
     /* hall */
-    const floor = A.mesh(new T.PlaneGeometry(64, 44), new T.MeshStandardMaterial({ map: concrete, roughness: 0.9 }), 0, 0, 0, sc); floor.rotation.x = -Math.PI / 2; floor.castShadow = false; A.surface(floor);
-    const wallM = new T.MeshStandardMaterial({ map: corr, color: 0xc9d1d8, metalness: 0.35, roughness: 0.6, side: T.DoubleSide });
+    const floorM = A.gfx ? new T.MeshStandardMaterial(Object.assign(A.gfx.concrete(T, 16, 11), { roughness: 1, normalScale: new T.Vector2(0.9, 0.9) })) : new T.MeshStandardMaterial({ map: concrete, roughness: 0.9 }); floorM.userData.detail = 0;
+    const floor = A.mesh(new T.PlaneGeometry(64, 44), floorM, 0, 0, 0, sc); floor.rotation.x = -Math.PI / 2; floor.castShadow = false; A.surface(floor);
+    const wallM = A.gfx ? new T.MeshStandardMaterial(Object.assign(A.gfx.corrugated(T, 12, 2), { color: 0xd4dadf, metalness: 0.45, roughness: 0.5, side: T.DoubleSide })) : new T.MeshStandardMaterial({ map: corr, color: 0xc9d1d8, metalness: 0.35, roughness: 0.6, side: T.DoubleSide });
     // south half = roofed workshop shed (9 m walls); north half = open-air process area behind a 2.4 m wall
     [[0, 4.5, -22, 64, 0, 9], [0, 1.2, 22, 64, 0, 2.4], [-32, 4.5, -11, 22, Math.PI / 2, 9], [32, 4.5, -11, 22, Math.PI / 2, 9], [-32, 1.2, 11, 22, Math.PI / 2, 2.4], [32, 1.2, 11, 22, Math.PI / 2, 2.4]].forEach(([x, y, z, w, ry, h]) => { const m = A.mesh(new T.PlaneGeometry(w, h), wallM, x, y, z, sc); m.rotation.y = ry; m.castShadow = h > 3; A.surface(m); });
     { const roofM = mat('roof', { color: 0x6d7782, metalness: 0.5, roughness: 0.6, side: T.DoubleSide }); const r = A.mesh(new T.PlaneGeometry(64, 22), roofM, 0, 9, -11, sc); r.rotation.x = Math.PI / 2; r.castShadow = true; r.receiveShadow = false;
@@ -56,7 +57,7 @@
     for (let x = -24; x <= 24; x += 12) for (let z = -16; z <= -4; z += 12) { const l = cyl(0.35, 0.5, 0.25, lampM, x, 7.6, z, sc); l.castShadow = false; }
     sc.add(new T.HemisphereLight(0xdfeaf7, 0x6b6253, 0.95));
     const sun = new T.DirectionalLight(0xfff0d6, 2.6); sun.position.set(18, 34, 26); sun.castShadow = true;
-    sun.shadow.mapSize.set(A.touch ? 1024 : 2048, A.touch ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 26, bottom: -26, near: 1, far: 80 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+    const shq = A.quality().shadow; sun.shadow.mapSize.set(shq, shq); W.sun = sun; Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 26, bottom: -26, near: 1, far: 80 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     sc.add(sun);
     // lamps only under the shed roof; the open-air half is lit by the sun and the sky
     [[-20, -12], [0, -12]].forEach(([x, z]) => { const p = new T.PointLight(0xfff1dc, 30, 24, 1.2); p.position.set(x, 6.5, z); sc.add(p); });

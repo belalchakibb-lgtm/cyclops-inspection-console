@@ -102,9 +102,24 @@
 
   /* ---------------- shared props ---------------- */
   function spray(A, id, name, color, capColor, at, info, onSpray) {
-    const g = A.group(); A.cyl(0.03, 0.03, 0.19, A.mat('can' + id, { color, roughness: 0.4, metalness: 0.3 }), 0, 0.095, 0, g); A.cyl(0.031, 0.031, 0.05, A.mat('cap' + capColor, { color: capColor, roughness: 0.5 }), 0, 0.165, 0, g); A.cyl(0.006, 0.006, 0.015, A.mat('black'), 0, 0.2, 0.01, g);
-    const lb = A.label(A.T2(name), 0.055, 0.1, { size: 46, bg: '#ffffff' }); lb.position.set(0, 0.09, 0.0305); g.add(lb);
-    const it = A.item({ id, name, obj: g, at, grip: { p: [0, -0.09, -0.03], r: [0.25, 0, 0] }, hold: true, info,
+    const g = A.group(); const TH = A.THREE; const canM = A.mat('can' + id, { color, roughness: 0.3, metalness: 0.35 });
+    if (A.gfx) {
+      // aerosol can: lathe-turned body with rolled rims, domed steel top, valve cup and coloured actuator, wrapped printed label
+      A.mesh(A.gfx.lathe(TH, [[0, 0.002], [0.025, 0], [0.0295, 0.004], [0.0302, 0.012], [0.0302, 0.148], [0.0295, 0.153], [0.0302, 0.157], [0.0285, 0.163]], 36), canM, 0, 0, 0, g);
+      A.mesh(A.gfx.lathe(TH, [[0.0285, 0.163], [0.024, 0.171], [0.016, 0.177], [0.0135, 0.179], [0.0135, 0.183], [0.0105, 0.185], [0, 0.185]], 36), A.mat('steel'), 0, 0, 0, g);
+      A.box(0.016, 0.011, 0.016, A.mat('cap' + capColor, { color: capColor, roughness: 0.45 }), 0, 0.191, 0, g); A.cyl(0.0022, 0.0022, 0.008, A.mat('black'), 0, 0.193, 0.009, g, 8).rotation.x = Math.PI / 2;
+      const lt = A.canvasTex((c, W, H) => {
+        const hex = '#' + color.toString(16).padStart(6, '0'); c.fillStyle = '#f7f7f4'; c.fillRect(0, 0, W, H); c.fillStyle = hex; c.fillRect(0, 0, W, H * 0.16); c.fillRect(0, H * 0.84, W, H * 0.16);
+        c.fillStyle = '#1b2430'; c.textAlign = 'center'; c.font = 'bold 30px system-ui, sans-serif'; const words = String(A.T2(name)).split(' '); let line = '', y = H * 0.36; const lines = [];
+        words.forEach((w) => { if ((line + ' ' + w).trim().length > 16) { lines.push(line.trim()); line = w; } else line += ' ' + w; }); lines.push(line.trim());
+        lines.slice(0, 3).forEach((l2, i) => c.fillText(l2, W / 2, y + i * 34)); c.font = '600 18px system-ui, sans-serif'; c.fillStyle = '#5a6672'; c.fillText('CYCLOPS NDT · 400 ml', W / 2, H * 0.76);
+        c.save(); c.translate(W * 0.88, H * 0.5); c.rotate(Math.PI / 4); c.strokeStyle = '#c0392b'; c.lineWidth = 5; c.strokeRect(-18, -18, 36, 36); c.restore(); c.fillStyle = '#c0392b'; c.font = 'bold 26px sans-serif'; c.fillText('!', W * 0.88, H * 0.5 + 9);
+      }, 512, 256);
+      const lb = A.mesh(new TH.CylinderGeometry(0.0305, 0.0305, 0.1, 36, 1, true), new TH.MeshStandardMaterial({ map: lt, roughness: 0.35, metalness: 0.1 }), 0, 0.085, 0, g); lb.rotation.y = Math.PI;
+    } else {
+      A.cyl(0.03, 0.03, 0.19, canM, 0, 0.095, 0, g); A.cyl(0.031, 0.031, 0.05, A.mat('cap' + capColor, { color: capColor, roughness: 0.5 }), 0, 0.165, 0, g); A.cyl(0.006, 0.006, 0.015, A.mat('black'), 0, 0.2, 0.01, g);
+      const lb = A.label(A.T2(name), 0.055, 0.1, { size: 46, bg: '#ffffff' }); lb.position.set(0, 0.09, 0.0305); g.add(lb);
+    }    const it = A.item({ id, name, obj: g, at, grip: { p: [0, -0.09, -0.03], r: [0.25, 0, 0] }, hold: true, info,
       usePrompt: () => A.L('hold to spray', 'maintenir pour pulvériser'),
       use: (A2, f, phase, dt) => { if (phase === 'down') A2.sound('spray'); if (phase === 'hold' || phase === 'down') onSpray(A2, f, dt || 0.016, phase); } });
     return it;
@@ -331,6 +346,12 @@
         A.box(0.17, 0.05, 0.04, A.mat('yk' + id, { color: col, roughness: 0.5 }), 0, 0.17, 0, g);
         [-0.075, 0.075].forEach((x) => A.box(0.025, 0.15, 0.025, A.mat('steel'), x, 0.075, 0, g));
         A.box(0.05, 0.06, 0.03, A.mat('black'), 0, 0.225, 0, g);
+        // hinged legs with pole pads, rubber grip on two posts, trigger switch and the mains cable
+        [-0.075, 0.075].forEach((x) => { A.cyl(0.017, 0.017, 0.036, A.mat('dark'), x, 0.148, 0, g, 18).rotation.x = Math.PI / 2; A.box(0.036, 0.012, 0.036, A.mat('dark'), x, 0.006, 0, g); });
+        [-0.03, 0.03].forEach((x) => A.box(0.012, 0.03, 0.02, A.mat('black'), x, 0.262, 0, g));
+        A.cyl(0.015, 0.015, 0.084, A.mat('rubber'), 0, 0.282, 0, g, 18).rotation.z = Math.PI / 2;
+        A.box(0.014, 0.008, 0.012, A.mat('trig' + id, { color: dc ? 0x3d8bff : 0xff4a3d, roughness: 0.4 }), 0, 0.258, 0.012, g);
+        { const TH = A.THREE; const cv = new TH.CatmullRomCurve3([[0.042, 0.282, 0], [0.09, 0.28, -0.03], [0.13, 0.2, -0.08], [0.15, 0.06, -0.12], [0.2, 0.01, -0.2]].map((q) => new TH.Vector3(...q))); A.mesh(new TH.TubeGeometry(cv, 24, 0.006, 8, false), A.mat('black'), 0, 0, 0, g).castShadow = false; }
         const lb = A.label(dc ? 'DC' : 'AC', 0.04, 0.03, { size: 200, bg: dc ? '#1f4f8f' : '#c0392b', fg: '#fff' }); lb.position.set(0, 0.17, 0.021); g.add(lb);
         const it = A.item({ id, name: dc ? ['DC yoke', 'Électroaimant DC'] : ['AC yoke', 'Électroaimant AC'], obj: g, at: off(dc ? -0.55 : -0.75, 0.3), grip: { p: [0, -0.2, -0.02], r: [0, 0, 0] }, info: dc ? ['DC yoke: the field penetrates deeper, finds near-surface flaws too.', 'Électroaimant DC : le champ pénètre plus, trouve aussi les défauts sous-jacents.'] : ['AC yoke: field concentrated at the surface, best for surface-breaking cracks.', 'Électroaimant AC : champ concentré en surface, idéal pour les fissures débouchantes.'],
           onPick: () => { st.yoke = id; const want = cur === 'dc' ? 'ydc' : 'yac'; if (id === want) A.done('yoke'); else A.mistake('equipment', A.L('Yoke not as specified in the job sheet.', 'Électroaimant non conforme à la fiche.'), cur === 'dc' ? A.L('The job asks DC to reach near-surface flaws.', 'La fiche demande du DC pour atteindre les défauts sous-jacents.') : A.L('The job asks AC: best sensitivity to surface cracks.', 'La fiche demande de l’AC : meilleure sensibilité aux fissures débouchantes.'), 'yk' + id); if (!A.isSafe('cable')) A.toast(A.L('Look at the cable and plug first: press F to examine the yoke.', 'Regardez d’abord câble et prise : F pour examiner l’électroaimant.')); },
