@@ -628,3 +628,42 @@ test('first-person simulator: UT echo model and file registration', async () => 
   const [html, sw, server, pkg] = await Promise.all(['../index.html', '../sw.js', '../server.mjs', '../package.json'].map((f) => readFile(new URL(f, import.meta.url), 'utf8')));
   for (const f of files) { assert.ok(html.includes(`src="./${f}"`), f); assert.ok(sw.includes(`'/${f}'`), f); assert.ok(server.includes(`['/${f}', '${f}']`), f); assert.ok(pkg.includes(`node --check ${f}`), f); }
 });
+
+test('NDT academy Level II track: modules in every method, working calculators, knowledge-base passages and registration', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const vm = await import('node:vm');
+  const window = {};
+  const context = vm.createContext({ window, Math, Number, String, console });
+  for (const f of ['cyclops-ndt-l2.js', 'cyclops-ndt-l2b.js']) vm.runInContext(await readFile(new URL(`../${f}`, import.meta.url), 'utf8'), context, { filename: f });
+  const L2 = window.CYNDT_L2;
+  const counts = Object.fromEntries(Object.entries(L2.MODS).map(([m, a]) => [m, a.length]));
+  assert.deepEqual(counts, { UT: 11, MT: 8, RT: 5, VT: 6, PT: 1 });
+  const ids = new Set();
+  for (const m of Object.keys(L2.MODS)) for (const x of L2.MODS[m]) {
+    assert.ok(!ids.has(x.id), x.id); ids.add(x.id);
+    assert.equal(x.lvl, 2);
+    assert.ok(Array.isArray(x.t) && x.t.length === 2 && x.p.length >= 2 && x.p.every((p) => p.length === 2), x.id);
+    assert.ok(/Written by CYCLOPS/.test(x.src[0]) && /Rédigé par CYCLOPS/.test(x.src[1]), x.id);
+    assert.ok(x.q && x.qx.length === 3 && [x.q, ...x.qx].every((q) => q.o.length >= 2 && q.a >= 0 && q.a < q.o.length), x.id);
+    if (x.calc) assert.ok(L2.calc[x.calc], x.calc);
+  }
+  // calculators: fake form elements carrying the default values
+  const run = (k, vals) => { const c = L2.calc[k]; const el = { querySelector: (s) => ({ value: vals[/data-i="(\w+)"/.exec(s)[1]] }) }; return c.out(el); };
+  assert.match(run('coil', { l: 10, d: 2, n: 5, c: 12 }), /5000 A·t → 1000 A/);
+  assert.match(run('coil', { l: 7.5, d: 2.5, n: 5, c: 12 }), /15000 A·t → 3000 A/);
+  assert.match(run('coil', { l: 3, d: 2, n: 5, c: 12 }), /< 2/);
+  assert.match(run('prods', { s: 5, t: 25, d: 1 }), /500–625 A.*300–800 A/);
+  assert.match(run('ug', { f: 3, d: 25, D: 600 }), /Ug = 0\.125 mm/);
+  assert.match(run('tensile', { p: 22000, a: 0.5, l0: 2, l1: 2.6, a1: 0.25 }), /UTS 44\.0 ksi.*30\.0 %.*50\.0 %/);
+  // the AI knowledge base carries every Level II module, labelled as a training summary to verify
+  const { buildKnowledgeBase, retrieve, publicSource } = await import('../kb.mjs');
+  const kb = await buildKnowledgeBase(root);
+  const l2 = kb.chunks.filter((c) => c.type === 'LEVEL2');
+  assert.deepEqual([...new Set(l2.map((c) => c.method))].sort(), ['MT', 'PT', 'RT', 'UT', 'VT']);
+  assert.ok(l2.every((c) => /verify|vérifier/.test(c.revision)));
+  const hit = retrieve(kb, 'coil ampere turns formula L/D', { method: 'MT', lang: 'en', limit: 3 });
+  assert.ok(hit.some((c) => c.type === 'LEVEL2' && /35 000/.test(c.text)));
+  assert.match(publicSource(hit[0], 0, 'en').typeLabel, /Level II/);
+  const [html, sw, server, pkg] = await Promise.all(['../index.html', '../sw.js', '../server.mjs', '../package.json'].map((f) => readFile(new URL(f, import.meta.url), 'utf8')));
+  for (const f of ['cyclops-ndt-l2.js', 'cyclops-ndt-l2b.js']) { assert.ok(html.indexOf(`src="./${f}"`) > html.indexOf('src="./cyclops-ndt-academy.js"'), f); assert.ok(sw.includes(`'/${f}'`), f); assert.ok(server.includes(`['/${f}', '${f}']`), f); assert.ok(pkg.includes(`node --check ${f}`), f); }
+});

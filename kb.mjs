@@ -16,8 +16,10 @@ export const SOURCE_TYPES = {
   CYCLOPS: { en: 'CYCLOPS built-in guidance (general, verify)', fr: 'Guide intégré CYCLOPS (général, à vérifier)' },
   STUDY: { en: 'ASME/API study guide (learning summary, verify the code edition)', fr: 'Guide d’étude ASME/API (résumé pédagogique, édition du code à vérifier)' },
   COURSE: { en: 'CYCLOPS professional course (training summary, status shown)', fr: 'Cours professionnel CYCLOPS (résumé de formation, statut indiqué)' },
+  LEVEL2: { en: 'NDT Level II course summary (training, written by CYCLOPS from AQCS course material — verify values in the code edition)', fr: 'Résumé du cours CND niveau II (formation, rédigé par CYCLOPS d’après les supports de cours AQCS — valeurs à vérifier dans l’édition du code)' },
   DM: { en: 'Damage mechanism summary after API RP 571, 3rd ed. (training summary, not the standard’s text)', fr: 'Fiche mécanisme d’après l’API RP 571, 3e éd. (résumé de formation, pas le texte de la norme)' }
 };
+const L2_FILES = ['cyclops-ndt-l2.js', 'cyclops-ndt-l2b.js'];
 const DM_FILES = ['cyclops-dm-data.js', 'cyclops-dm-data2.js', 'cyclops-dmlab.js'];
 
 // The professional courses (cyclops-procourse*.js), read from the same files the courses use.
@@ -64,6 +66,16 @@ async function loadProCourses(read) {
     try { vm.runInContext(await read(file), context, { filename: file, timeout: 2000 }); } catch (error) { console.warn(`Course file ${file} not loaded into the knowledge base: ${error.message}`); }
   }
   return (window.CYPRO && window.CYPRO.COURSES) || {};
+}
+
+// Level II academy modules (both files share window.CYNDT_L2, so they run in one sandbox).
+async function loadLevel2(read) {
+  const window = {};
+  const context = vm.createContext({ window, console: { log() {}, warn() {}, error() {} } });
+  for (const file of L2_FILES) {
+    try { vm.runInContext(await read(file), context, { filename: file, timeout: 2000 }); } catch (error) { console.warn(`Level II file ${file} not loaded into the knowledge base: ${error.message}`); }
+  }
+  return (window.CYNDT_L2 && window.CYNDT_L2.MODS) || {};
 }
 
 // The damage-mechanism catalogue (API RP 571 summaries) and its assessment notes, read from the lab's own files.
@@ -116,6 +128,7 @@ export async function buildKnowledgeBase(root) {
   const documents = await loadDocuments(root);
   const proCourses = await loadProCourses(read);
   const damage = await loadDamageMechanisms(read);
+  const level2 = await loadLevel2(read);
   const chunks = [];
   const add = (c) => chunks.push({ ...c, id: `${c.type}:${c.method}:${chunks.length}` });
 
@@ -171,6 +184,16 @@ export async function buildKnowledgeBase(root) {
         }
       });
     });
+  }
+  // Level II academy: one passage per paragraph, one for the key points of each module.
+  for (const method of Object.keys(level2)) {
+    for (const mod of level2[method]) {
+      ['en', 'fr'].forEach((lang, i) => {
+        const base = { type: 'LEVEL2', method, lang, source: pick(mod.src || ['NDT Level II course summary', 'Résumé du cours CND niveau II'], i), section: pick(mod.t, i), revision: lang === 'fr' ? 'résumé de formation, à vérifier' : 'training summary, verify' };
+        (mod.p || []).forEach((para) => add({ ...base, text: pick(para, i) }));
+        if ((mod.k || []).length) add({ ...base, text: mod.k.map((k) => pick(k, i)).join(' ') });
+      });
+    }
   }
   // Damage mechanisms: one passage for how it starts and looks, one for where and materials, one for inspection, one for prevention and assessment.
   const DM_METHOD = { scc: 'OTH', h2: 'OTH', ht: 'APVG', thin: 'APVG', mech: 'APVG', metal: 'APVG' };

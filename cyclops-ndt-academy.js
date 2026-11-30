@@ -563,15 +563,19 @@
     draw();
   }
   const doneId = (m, id) => 'mod:' + m + ':' + id;
-  const methodDone = (m, has) => MODS[m].every((x) => has(doneId(m, x.id)));
+  // the beginner track decides "method done"; Level II course modules (lvl 2) are an extra track
+  const methodDone = (m, has) => MODS[m].filter((x) => !x.lvl).every((x) => has(doneId(m, x.id)));
+  const listBtn = (x, i) => '<button type="button" data-mod="' + x.id + '" class="' + (api.has(doneId(st.m, x.id)) ? 'done' : '') + '"><b>' + (i + 1) + '. ' + esc(T2(x.t)) + '</b><small>' + (api.has(doneId(st.m, x.id)) ? '✓ ' + L('Completed', 'Terminé') : x.lvl ? L('Level II · about 8 min', 'Niveau II · environ 8 min') : L('About 4 min', 'Environ 4 min')) + '</small></button>';
   function draw() {
     cancelAnimationFrame(st.raf);
     const methods = Object.keys(MODS);
     let html = '<div class="cynd-methods">' + methods.map((m) => '<button type="button" data-m="' + m + '" class="' + (m === st.m ? 'on' : '') + '">' + m + ' · ' + MODS[m].filter((x) => api.has(doneId(m, x.id))).length + '/' + MODS[m].length + '</button>').join('') + '</div>';
     const mod = st.id && MODS[st.m].find((x) => x.id === st.id);
     if (!mod) {
-      html += '<p>' + L('Pick a topic. Each module has an animated diagram, a step-by-step explanation, key points and a check question.', 'Choisissez un thème. Chaque module contient un schéma animé, une explication pas à pas, des points clés et une question de vérification.') + '</p><div class="cynd-list">' +
-        MODS[st.m].map((x, i) => '<button type="button" data-mod="' + x.id + '" class="' + (api.has(doneId(st.m, x.id)) ? 'done' : '') + '"><b>' + (i + 1) + '. ' + esc(T2(x.t)) + '</b><small>' + (api.has(doneId(st.m, x.id)) ? '✓ ' + L('Completed', 'Terminé') : L('About 4 min', 'Environ 4 min')) + '</small></button>').join('') + '</div>';
+      const all = MODS[st.m], base = all.filter((x) => !x.lvl), lv2 = all.filter((x) => x.lvl === 2);
+      html += '<p>' + L('Pick a topic. Each module has an animated diagram, a step-by-step explanation, key points and a check question.', 'Choisissez un thème. Chaque module contient un schéma animé, une explication pas à pas, des points clés et une question de vérification.') + '</p>' +
+        (lv2.length ? '<h3 class="cynd-sec">🟢 ' + L('Basics', 'Bases') + '</h3>' : '') + '<div class="cynd-list">' + base.map((x) => listBtn(x, all.indexOf(x))).join('') + '</div>' +
+        (lv2.length ? '<h3 class="cynd-sec">🎓 ' + L('Level II course', 'Cours niveau II') + ' · ' + lv2.filter((x) => api.has(doneId(st.m, x.id))).length + '/' + lv2.length + '</h3><p class="cynd-note">' + esc(T2((window.CYNDT_L2 && window.CYNDT_L2.credit) || ['', ''])) + '</p><div class="cynd-list">' + lv2.map((x) => listBtn(x, all.indexOf(x))).join('') + '</div>' : '');
       root.innerHTML = html; return;
     }
     const i = MODS[st.m].indexOf(mod), next = MODS[st.m][i + 1];
@@ -580,11 +584,15 @@
       (mod.interactive ? '<div class="cynd-ctrl"><label>' + L('Probe angle', 'Angle') + ' <select data-k="angle">' + [45, 60, 70].map((a) => '<option' + (a === st.angle ? ' selected' : '') + '>' + a + '</option>').join('') + '</select>°</label><label>' + L('Thickness T', 'Épaisseur T') + ' <input type="range" data-k="T" min="8" max="50" value="' + st.T + '"> <b data-v="T">' + st.T + '</b> mm</label><label>' + L('Sound path S', 'Parcours S') + ' <input type="range" data-k="S" min="5" max="180" value="' + st.S + '"> <b data-v="S">' + st.S + '</b> mm</label></div><p class="cynd-out" data-out></p>' : '') +
       '<ol>' + mod.p.map((p) => '<li>' + esc(T2(p)) + '</li>').join('') + '</ol>' +
       '<div class="cynd-keys"><b>🔑 ' + L('Key points', 'Points clés') + '</b><ul>' + mod.k.map((k) => '<li>' + esc(T2(k)) + '</li>').join('') + '</ul></div>' +
+      (mod.calc ? '<div class="cynd-calc" data-calc="' + mod.calc + '"></div>' : '') +
+      (mod.src ? '<p class="cynd-note">📚 ' + esc(T2(mod.src)) + '</p>' : '') +
       '<div class="cynd-row">' + (mod.tryIt ? '<button type="button" data-try="' + mod.tryIt + '">' + T2(tryLabel[mod.tryIt]) + '</button>' : '') + (mod.words || []).map((w) => '<button type="button" data-word="' + w + '">📖 ' + esc(w === 'iso9712' ? 'ISO 9712' : (api.term(w) || w)) + '</button>').join('') + '<button type="button" data-tutor="1">🧒 ' + L('Explain it again (AI tutor)', 'Réexplique-moi (tuteur IA)') + '</button></div>' +
       '<h3>✅ ' + L('Check your understanding', 'Vérifiez votre compréhension') + '</h3><p><b>' + esc(T2(mod.q.q)) + '</b></p><div class="cyac-opts" data-mq="1">' + mod.q.o.map((o, k) => '<button type="button" data-mo="' + k + '">' + esc(T2(o)) + '</button>').join('') + '</div><div data-mfb></div>' +
+      (mod.qx && mod.qx.length ? '<h3>🧩 ' + L('More practice (Level II style)', 'Plus d’entraînement (style niveau II)') + '</h3>' + mod.qx.map((q, n) => '<p><b>' + (n + 1) + '. ' + esc(T2(q.q)) + '</b></p><div class="cyac-opts" data-xq="' + n + '">' + q.o.map((o, k) => '<button type="button" data-xo="' + k + '">' + esc(T2(o)) + '</button>').join('') + '</div><div data-xfb="' + n + '"></div>').join('') : '') +
       '<p>' + (next ? '<button type="button" data-mod="' + next.id + '">' + L('Next topic', 'Thème suivant') + ' → ' + esc(T2(next.t)) + '</button>' : '<button type="button" data-list="1">🏁 ' + L('Back to the ' + st.m + ' topics', 'Retour aux thèmes ' + st.m) + '</button>') + '</p>' +
       '<p class="cynd-note">' + L('Simplified teaching diagram: on a real job, values come from the approved procedure and the code edition required by the contract.', 'Schéma pédagogique simplifié : sur un vrai chantier, les valeurs viennent de la procédure approuvée et de l’édition du code exigée par le contrat.') + '</p></div>';
     root.innerHTML = html;
+    if (window.CYNDT_L2 && window.CYNDT_L2.decorate) try { window.CYNDT_L2.decorate(root, mod); } catch (e) { console.error(e); }
     animate(mod);
   }
   function animate(mod) {
@@ -617,6 +625,14 @@
       if (ok) api.record(doneId(st.m, mod.id));
       return;
     }
+    if (d.xo != null && mod.qx) {
+      const box = b.closest('[data-xq]'); if (!box || box.dataset.done) return; box.dataset.done = '1';
+      const n = Number(box.dataset.xq), q = mod.qx[n], ok = Number(d.xo) === q.a;
+      window.dispatchEvent(new CustomEvent('cy-answer', { detail: { src: 'module', area: st.m, skill: 'knowledge', ok, q: q.q, given: q.o[Number(d.xo)], right: q.o[q.a], why: q.why, ref: { mod: [st.m, mod.id] } } }));
+      b.classList.add(ok ? 'ok' : 'ko'); box.querySelector('[data-xo="' + q.a + '"]').classList.add('ok');
+      root.querySelector('[data-xfb="' + n + '"]').innerHTML = '<div class="cyac-fb">' + esc((ok ? '✅ ' + L('Correct! ', 'Exact ! ') : '❌ ' + L('Not quite. ', 'Pas tout à fait. ')) + T2(q.why)) + '</div>';
+      return;
+    }
     // data-word buttons are handled by the Academy dialog itself (opens the dictionary)
     if (d.tutor) return api.tutor(L('Explain to me as a complete beginner, step by step with a practical example: ', 'Explique-moi comme à un débutant complet, pas à pas avec un exemple pratique : ') + st.m + ' — ' + T2(mod.t));
     if (d.try) return api.tryIt(d.try, st.m);
@@ -629,5 +645,5 @@
   document.addEventListener('click', onClick);
   document.addEventListener('input', onInput);
   document.addEventListener('change', onInput);
-  window.CYNDT = { MODS, mount, methodDone, count: () => Object.values(MODS).reduce((n, a) => n + a.length, 0), open: (m, id) => { st.m = m; st.id = id || null; } };
+  window.CYNDT = { MODS, DRAW, C, mount, methodDone, count: () => Object.values(MODS).reduce((n, a) => n + a.length, 0), open: (m, id) => { st.m = m; st.id = id || null; } };
 }());

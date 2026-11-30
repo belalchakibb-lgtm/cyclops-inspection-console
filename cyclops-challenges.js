@@ -76,7 +76,7 @@
   function mcqBank() {
     const bank = [], A = window.CYACADEMY, N = window.CYNDT, ST = window.CYSTUDY;
     if (A && A.BASICS) A.BASICS.forEach((b) => bank.push(Object.assign({ diff: 1, area: 'GEN' }, b.q)));
-    if (N && N.MODS) Object.keys(N.MODS).forEach((m) => N.MODS[m].forEach((x) => bank.push(Object.assign({ diff: ['UT', 'RT'].includes(m) ? 3 : 2, area: m }, x.q))));
+    if (N && N.MODS) Object.keys(N.MODS).forEach((m) => N.MODS[m].forEach((x) => { bank.push(Object.assign({ diff: x.lvl ? 4 : ['UT', 'RT'].includes(m) ? 3 : 2, area: m }, x.q)); (x.qx || []).forEach((q) => bank.push(Object.assign({ diff: 4, area: m }, q))); }));
     if (ST && ST.lessons) { ST.lessons.forEach((l) => bank.push(Object.assign({ diff: 4, area: 'CODES' }, l.check))); (ST.exam || []).forEach((e) => bank.push({ diff: 4, area: 'CODES', q: e.q, o: e.o, a: e.a, why: [`Correct answer: ${e.o[e.a][0]}.`, `Bonne réponse : ${e.o[e.a][1]}.`] })); }
     return bank;
   }
