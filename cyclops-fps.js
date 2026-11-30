@@ -94,6 +94,42 @@
 .cyfps-touch-on .cyfps-scr { bottom: 130px; } .cyfps-touch-on .cyfps-pr { bottom: 150px; } .cyfps-touch-on .cyfps-bl { bottom: 150px; }
 .cyfps-pause { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; font-weight: 800; font-size: 15px; }
 @media (max-width: 640px) { .cyfps-tl { max-width: 62%; font-size: 12px; } .cyfps-scr canvas { width: 58vw; } .cyfps-tr { max-width: 38%; } }
+/* game HUD (shared by every mission) */
+.cyfps-hud .glass { position: absolute; background: linear-gradient(180deg, rgba(14,28,52,.82), rgba(6,14,30,.78)); border: 1px solid rgba(120,170,255,.28); border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08); backdrop-filter: blur(4px); }
+.cyfps-brand { left: 12px; top: 10px; display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px 10px; }
+.cyfps-brand svg { width: 46px; height: 28px; } .cyfps-brand b { font-size: 21px; letter-spacing: .06em; color: #fff; display: block; line-height: 1; } .cyfps-brand small { font-size: 10.5px; color: #cfe0ff; }
+.cyfps-hud .cyfps-tl { left: 12px; top: 64px; max-width: min(40%, 380px); padding: 0; overflow: hidden; }
+.cyfps-tl .mh { display: flex; gap: 10px; align-items: center; padding: 9px 12px; border-bottom: 1px solid rgba(120,170,255,.2); }
+.cyfps-tl .mh i { font-style: normal; width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; font-size: 19px; background: #1f6fe0; color: #fff; flex: none; }
+.cyfps-tl .mh b { display: block; font-size: 15px; color: #fff; } .cyfps-tl .mh span { font-size: 12px; color: #cfe0ff; }
+.cyfps-tl ul { list-style: none; margin: 0; padding: 7px 12px 9px; } .cyfps-tl li { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; font-size: 12.5px; color: #e8f0ff; }
+.cyfps-tl li em { font-style: normal; flex: none; width: 17px; height: 17px; border-radius: 4px; display: grid; place-items: center; font-size: 11px; font-weight: 900; }
+.cyfps-tl li.ok em { background: #22b04b; color: #fff; } .cyfps-tl li.cur em { border: 2px solid #ffc531; border-radius: 50%; } .cyfps-tl li.todo em { border: 2px solid rgba(255,255,255,.35); border-radius: 50%; } .cyfps-tl li.todo { opacity: .6; } .cyfps-tl li.cur { font-weight: 750; }
+.cyfps-prog { right: 12px; top: 10px; width: min(330px, 46%); padding: 8px 12px; }
+.cyfps-prog .r { display: flex; justify-content: space-between; align-items: center; font-weight: 750; font-size: 14px; color: #fff; gap: 10px; }
+.cyfps-prog .bars { display: flex; gap: 10px; margin-top: 6px; } .cyfps-prog .bars div { flex: 1; height: 7px; border-radius: 4px; background: rgba(255,255,255,.14); overflow: hidden; } .cyfps-prog .bars i { display: block; height: 100%; background: linear-gradient(90deg, #22b04b, #4be07a); }
+.cyfps-prog .bars div + div i { background: linear-gradient(90deg, #f2b705, #ffd85a); }
+.cyfps-hud .cyfps-tr { top: 66px; right: 12px; }
+.cyfps-hud .cyfps-btns { top: 98px; right: 12px; }
+.cyfps-aic { right: 12px; top: 136px; width: min(290px, 40%); padding: 0; overflow: hidden; pointer-events: auto; }
+.cyfps-aic .ah { display: flex; align-items: center; gap: 8px; padding: 7px 10px; color: #ffc531; font-weight: 800; border-bottom: 1px solid rgba(120,170,255,.2); }
+.cyfps-aic .ah .bot { width: 26px; height: 22px; border-radius: 8px; background: #e8f0ff; display: grid; place-items: center; font-size: 13px; } .cyfps-aic .ah button { margin-left: auto; padding: 0 6px; background: none; border: 0; color: #9fb4d6; font-size: 15px; }
+.cyfps-aic p { margin: 0; padding: 8px 12px; font-size: 13px; line-height: 1.4; color: #eef4ff; } .cyfps-aic .more { display: block; margin: 0 12px 10px auto; padding: 5px 12px; border-radius: 8px; background: rgba(40,90,170,.55); border: 1px solid rgba(120,170,255,.5); color: #fff; font-weight: 700; font-size: 12px; }
+.cyfps-aic.warn .ah { color: #ff9b8a; }
+.cyfps-mapw { left: 12px; bottom: 12px; width: 150px; height: 150px; border-radius: 50%; padding: 0; overflow: hidden; }
+.cyfps-mapw canvas { width: 100%; height: 100%; display: block; }
+.cyfps-bar { left: 50%; bottom: 12px; transform: translateX(-50%); display: flex; gap: 7px; padding: 6px; pointer-events: auto; }
+.cyfps-bar div { position: relative; width: 62px; height: 62px; border-radius: 9px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); display: grid; place-items: center; overflow: hidden; }
+.cyfps-bar div.sel { border: 2px solid #4aa3ff; box-shadow: 0 0 14px rgba(74,163,255,.7); background: rgba(40,110,220,.25); } .cyfps-bar div.lh { border: 2px solid #ffc531; }
+.cyfps-bar img { width: 56px; height: 56px; object-fit: contain; } .cyfps-bar b { position: absolute; left: 4px; top: 2px; font-size: 11px; color: #fff; text-shadow: 0 0 3px #000; } .cyfps-bar s { position: absolute; right: 4px; bottom: 2px; font-size: 10px; text-decoration: none; color: #ffc531; font-weight: 800; }
+.cyfps-keys { right: 12px; bottom: 12px; padding: 7px 10px; font-size: 12px; display: grid; grid-template-columns: auto auto; gap: 3px 10px; align-items: center; }
+.cyfps-keys kbd { display: inline-block; min-width: 15px; padding: 0 4px; margin-right: 2px; border-radius: 4px; border: 1px solid #cfe0ff; color: #fff; font-size: 10.5px; text-align: center; }
+.cyfps-hud .cyfps-scr { right: 12px; bottom: 150px; }
+.cyfps-hud .cyfps-pr { left: calc(50% + 26px); top: calc(50% - 16px); bottom: auto; transform: none; text-align: left; background: rgba(6,12,24,.72); }
+.cyfps-pr .hand { position: absolute; left: -34px; top: 2px; font-size: 22px; filter: drop-shadow(0 0 3px #000); }
+.cyfps-hud .cyfps-toast { top: auto; bottom: 92px; }
+@media (max-width: 760px) { .cyfps-keys, .cyfps-brand small { display: none; } .cyfps-mapw { width: 96px; height: 96px; bottom: 150px; } .cyfps-bar div { width: 46px; height: 46px; } .cyfps-bar img { width: 42px; height: 42px; } .cyfps-aic { top: auto; bottom: 150px; right: 12px; width: 52%; } .cyfps-hud .cyfps-tl { top: 50px; } .cyfps-brand { padding: 3px 8px; } .cyfps-brand b { font-size: 15px; } .cyfps-brand svg { width: 30px; } }
+.cyfps-touch-on .cyfps-bar { bottom: 136px; } .cyfps-touch-on .cyfps-mapw { display: none; } .cyfps-touch-on .cyfps-keys { display: none; }
 `;
   const style = () => { if (!document.getElementById('cyfps-css')) { const s = document.createElement('style'); s.id = 'cyfps-css'; s.textContent = css; document.head.appendChild(s); } };
 
@@ -105,7 +141,7 @@
     Object.assign(S, {
       ui: null, scene: null, camera: null, hscene: null, rig: null, raf: 0, last: 0, ro: null,
       p: null, vy: 0, ground: 0, yaw: 0, pitch: 0, bob: 0, walked: 0, keys: {}, joy: [0, 0], locked: false, dragLook: false,
-      solids: [], surfaces: [], picks: [], items: new Map(), targets: [], hands: { R: null, L: null }, anims: [], frames: [],
+      solids: [], surfaces: [], picks: [], items: new Map(), targets: [], hands: { R: null, L: null }, inv: [], aiMsg: null, aiHidden: false, mapT: 0, anims: [], frames: [],
       focus: null, using: null, alting: null, capture: null, examine: null, panel: false, mission: null, missionObjs: [],
       done: new Set(), safe: new Set(), checks: [], findings: [], timers: new Map(), used: new Set(), t0: 0, screen: null,
       W: {}, user: '', touch: matchMedia('(pointer: coarse)').matches, gloves: false, audio: null, listener: null, lastPrompt: ''
@@ -251,21 +287,37 @@
     S.anims = S.anims.filter((a) => a.obj !== obj);
     S.anims.push({ obj, p0: obj.position.clone(), q0: obj.quaternion.clone(), p1: toPos, q1: toQuat, t: 0, dur, done });
   }
+  // Where an item sits in each hand. A main instrument may have a "gripL" pose: held big in front, screen to the eyes.
+  const gripOf = (it, hand) => (hand === 'L' && it.gripL) || it.grip || {};
+  function gripTo(it, hand, dur = 0.3) {
+    const h = hand === 'R' ? S.handR : S.handL; S.rig.updateMatrixWorld(true); h.userData.grip.attach(it.obj); it.obj.visible = true;
+    const g = gripOf(it, hand); animTo(it.obj, new THREE.Vector3(...(g.p || [0, 0, 0])), new THREE.Quaternion().setFromEuler(new THREE.Euler(...(g.r || [0, 0, 0]))), dur);
+    it.obj.traverse((c) => { c.castShadow = false; });
+  }
+  const INV = 6; // tool belt: up to 6 carried items, the hands included
+  function stash(it) { it.hand = 'B'; S.rig.attach(it.obj); it.obj.visible = false; }
+  // number key: take belt slot n in the right hand (the right-hand tool goes back to the belt)
+  function equip(n) {
+    const it = S.inv[n]; if (!it || S.capture || S.examine) return;
+    if (it === S.hands.R) return;
+    if (it === S.hands.L) { swapHands(); return; }
+    const r = S.hands.R; if (r) { S.hands.R = null; stash(r); }
+    S.hands.R = it; it.hand = 'R'; gripTo(it, 'R', 0.25); sound('pick'); lamps(); hud();
+  }
+  function swapHands() {
+    const r = S.hands.R, l = S.hands.L; S.hands.R = l; S.hands.L = r;
+    [['R', l], ['L', r]].forEach(([h, it]) => { if (it) { it.hand = h; gripTo(it, h, 0.25); } }); hud();
+  }
   function pickUp(it) {
-    const hand = !S.hands.R ? 'R' : !S.hands.L ? 'L' : null;
-    if (!hand) { toast(L('Both hands are full: put something down (G) first.', 'Les deux mains sont pleines : posez d’abord quelque chose (G).'), 'bad'); return; }
+    let hand = !S.hands.R ? 'R' : !S.hands.L ? 'L' : null;
+    if (!hand && S.inv.length >= INV) { toast(L('Tool belt full (6): put something down (G) first.', 'Ceinture d’outils pleine (6) : posez d’abord quelque chose (G).'), 'bad'); return; }
     if (it.canPick && !it.canPick(A)) return;
     if (it.placedOn && it.placedOn.onTake) it.placedOn.onTake(A, it);
     if (it.placedOn && it.placedOn.occupied === it) it.placedOn.occupied = null;
     it.placedOn = null;
-    const h = hand === 'R' ? S.handR : S.handL; const grip = h.userData.grip;
-    S.rig.updateMatrixWorld(true);
-    const wp = new THREE.Vector3(); it.obj.getWorldPosition(wp); const wq = new THREE.Quaternion(); it.obj.getWorldQuaternion(wq);
-    grip.attach(it.obj); // keeps the world pose, then animates into the hand
-    void wp; void wq;
-    const g = it.grip || {}; const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...(g.r || [0, 0, 0])));
-    animTo(it.obj, new THREE.Vector3(...(g.p || [0, 0, 0])), q, 0.32);
-    it.obj.traverse((c) => { c.castShadow = false; });
+    if (!S.inv.includes(it)) S.inv.push(it);
+    if (!hand) { stash(it); S.used.add(it.id); refreshPicks(); sound('pick'); toast(L(`${T2(it.name)} → tool belt (key ${S.inv.indexOf(it) + 1})`, `${T2(it.name)} → ceinture (touche ${S.inv.indexOf(it) + 1})`)); if (it.onPick) it.onPick(A, 'B'); if (S.mission && S.mission.onPick) S.mission.onPick(A, it); hud(); return; }
+    gripTo(it, hand, 0.32); // keeps the world pose, then animates into the hand
     it.hand = hand; S.hands[hand] = it; S.used.add(it.id);
     refreshPicks(); sound('pick');
     if (it.onPick) it.onPick(A, hand);
@@ -289,7 +341,8 @@
     it.obj.traverse((c) => { c.castShadow = !c.userData.hit; });
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rotY, 0));
     animTo(it.obj, pos, q, 0.3);
-    S.hands[hand] = null; it.hand = null; it.placedOn = slotT; if (slotT) slotT.occupied = it;
+    if (S.hands[hand] === it) S.hands[hand] = null; it.hand = null; it.placedOn = slotT; if (slotT) slotT.occupied = it; it.obj.visible = true;
+    S.inv = S.inv.filter((x) => x !== it);
     if (S.examine === it) S.examine = null;
     refreshPicks(); sound('place');
     if (slotT && slotT.onPlace) slotT.onPlace(A, it);
@@ -333,18 +386,79 @@
   const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   function scorePct() { const tot = S.checks.reduce((a, c) => a + c.w, 0); return tot ? Math.round(S.checks.reduce((a, c) => a + (c.ok ? c.w : 0), 0) / tot * 100) : 100; }
   function currentObjective() { const m = S.mission; if (!m) return null; return m.objectives.find((o) => !S.done.has(o.id)) || null; }
+  const DEPT_NAME = { UT: ['Ultrasonic Testing', 'Contrôle par ultrasons'], PT: ['Penetrant Testing', 'Ressuage'], MT: ['Magnetic Particle Testing', 'Magnétoscopie'], VT: ['Visual Testing', 'Contrôle visuel'], RT: ['Radiographic Testing', 'Radiographie'], APVG: ['Pressure Equipment', 'Équipements sous pression'], APL: ['Lifting Equipment', 'Appareils de levage'], APE: ['Electrical Installations', 'Installations électriques'] };
+  const setHTML = (el, html) => { if (el && el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; } };
   function hud() {
     if (!S.ui) return; const m = S.mission; const b = S.ui.body;
-    const tl = b.querySelector('.cyfps-tl'), tr = b.querySelector('.cyfps-tr'), bl = b.querySelector('.cyfps-bl');
-    if (!m) { tl.hidden = true; tr.innerHTML = ''; bl.hidden = true; return; }
-    const o = currentObjective(); const n = m.objectives.filter((x) => S.done.has(x.id)).length;
-    tl.hidden = false;
-    tl.innerHTML = `<div class="dept">${esc(m.dept)} · ${esc(T2(m.title))}</div><div class="obj">🎯 ${o ? esc(T2(o.t)) : L('All objectives done: finish and submit the report (🏁).', 'Tous les objectifs sont faits : terminez et envoyez le rapport (🏁).')}</div>`;
+    const q = (c) => b.querySelector(c);
+    const tl = q('.cyfps-tl'), tr = q('.cyfps-tr'), prog = q('.cyfps-prog'), bar = q('.cyfps-bar'), mapw = q('.cyfps-mapw'), keys = q('.cyfps-keys'), btns = q('.cyfps-btns');
+    [tl, prog, bar, mapw, keys, btns].forEach((e) => { if (e) e.hidden = !m; });
+    if (!m) { tr.innerHTML = ''; aiCard(); return; }
+    S.inv = S.inv.filter((it) => S.items.get(it.id) === it && it.hand);
+    // mission card with the checklist around the current step
+    const objs = m.objectives, cur = currentObjective(), ci = cur ? objs.indexOf(cur) : objs.length;
+    const start = Math.max(0, Math.min(ci - 2, objs.length - 6)); const shown = objs.slice(start, start + 6);
+    setHTML(tl, `<div class="mh"><i>${m.icon || '🎯'}</i><div><b>${esc(m.dept)} – ${esc(T2(DEPT_NAME[m.dept] || m.dept))}</b><span>${L('Mission', 'Mission')} : ${esc(T2(m.title).replace(/^[A-Z]+ — /, ''))}</span></div></div><ul>${shown.map((o) => `<li class="${S.done.has(o.id) ? 'ok' : o === cur ? 'cur' : 'todo'}"><em>${S.done.has(o.id) ? '✓' : ''}</em>${esc(T2(o.t))}</li>`).join('')}${!cur ? `<li class="cur"><em></em>${L('Finish and submit the report (🏁)', 'Terminer et envoyer le rapport (🏁)')}</li>` : ''}</ul>`);
+    // progress and score
+    const n = objs.filter((x) => S.done.has(x.id)).length; const p = Math.round(n / objs.length * 100); const sc = Math.max(0, 1000 - S.checks.filter((c) => !c.ok).reduce((a, c) => a + c.w * 50, 0));
+    setHTML(prog, `<div class="r"><span>${L('Progress', 'Progression')} : ${p} %</span><span>${L('Score', 'Score')} : ${sc} / 1000 <span style="color:#ffc531">★</span></span></div><div class="bars"><div><i style="width:${p}%"></i></div><div><i style="width:${sc / 10}%"></i></div></div>`);
     const safeN = (m.safety || []).filter((x) => S.safe.has(x.id)).length;
-    const tm = [...S.timers.values()].map((t) => `<span class="${t.left <= 0 ? '' : 'warn'}">⏱ ${esc(t.label)} ${fmt(Math.max(0, t.left))}</span>`).join('');
-    tr.innerHTML = `<span>⭐ ${scorePct()} %</span><span>✅ ${n}/${m.objectives.length}</span>${m.safety ? `<span class="${safeN < m.safety.length ? 'warn' : ''}">🦺 ${safeN}/${m.safety.length}</span>` : ''}${S.findings.length ? `<span>📝 ${S.findings.length}</span>` : ''}${tm}`;
-    const nm = (it) => (it ? esc(T2(it.name)) : '—');
-    bl.hidden = false; bl.innerHTML = `✋ ${L('L', 'G')}: ${nm(S.hands.L)} &nbsp;·&nbsp; ${L('R', 'D')}: ${nm(S.hands.R)}`;
+    const tm = [...S.timers.values()].map((t) => `<span class="warn">⏱ ${esc(t.label)} ${fmt(Math.max(0, t.left))}</span>`).join('');
+    tr.innerHTML = `${m.safety ? `<span class="${safeN < m.safety.length ? 'warn' : ''}">🦺 ${safeN}/${m.safety.length}</span>` : ''}${S.findings.length ? `<span>📝 ${S.findings.length}</span>` : ''}${tm}`;
+    // tool belt / hotbar
+    setHTML(bar, Array.from({ length: INV }, (_, i) => { const it = S.inv[i]; const r = it && it === S.hands.R, l = it && it === S.hands.L; return `<div class="${r ? 'sel' : ''} ${l ? 'lh' : ''}" title="${it ? esc(T2(it.name)) : ''}"><b>${i + 1}</b>${it ? `<img src="${icon(it)}" alt="${esc(T2(it.name))}">` : ''}${l ? `<s>${L('L', 'G')}</s>` : r ? `<s>${L('R', 'D')}</s>` : ''}</div>`; }).join(''));
+    aiCard();
+  }
+  // The AI assistant card: the hint for the current step, praise when a step is done, the reason when a mistake is made.
+  function aiCard() {
+    const el = S.ui && S.ui.body.querySelector('.cyfps-aic'); if (!el) return;
+    if (!S.mission || S.aiHidden) { el.hidden = true; return; } el.hidden = false;
+    let t, warn = false;
+    if (S.aiMsg && performance.now() < S.aiMsg.until) { t = S.aiMsg.t; warn = !!S.aiMsg.warn; }
+    else { const o = currentObjective(); t = o ? T2(o.hint || o.t) : L('All objectives done. Submit your report (🏁): I will review it with you.', 'Tous les objectifs sont faits. Envoyez votre rapport (🏁) : je l’analyserai avec vous.'); }
+    el.classList.toggle('warn', warn);
+    setHTML(el, `<div class="ah"><span class="bot">🤖</span>${L('CYCLOPS AI Assistant', 'Assistant IA CYCLOPS')}<button type="button" data-aix aria-label="${L('Hide', 'Masquer')}">×</button></div><p>${esc(t)}</p><button type="button" class="more" data-aim>${L('Show me more…', 'En savoir plus…')}</button>`);
+    if (!el.dataset.bound) { el.dataset.bound = '1'; el.addEventListener('click', (e) => { if (e.target.closest('[data-aix]')) { S.aiHidden = true; aiCard(); } else if (e.target.closest('[data-aim]')) aiPanel(); }); }
+  }
+  // Item thumbnails for the hotbar, rendered once from the real 3D model.
+  const ICON = new Map();
+  function icon(it) {
+    if (ICON.has(it.id)) return ICON.get(it.id);
+    let url = ''; try { url = renderIcon(it); } catch (e) { url = ''; }
+    ICON.set(it.id, url); return url;
+  }
+  function renderIcon(it) {
+    const size = 96;
+    if (!S.iconRT) {
+      S.iconRT = new THREE.WebGLRenderTarget(size, size); S.iconRT.texture.colorSpace = THREE.SRGBColorSpace;
+      S.iconScene = new THREE.Scene(); S.iconScene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 2.4)); const d = new THREE.DirectionalLight(0xffffff, 2.2); d.position.set(1, 2, 1.5); S.iconScene.add(d);
+      S.iconCam = new THREE.PerspectiveCamera(30, 1, 0.001, 10);
+    }
+    const saved = []; it.obj.traverse((c) => { saved.push([c, c.userData]); c.userData = { hit: c.userData.hit }; });
+    let o; try { o = it.obj.clone(true); } finally { saved.forEach(([c, u]) => { c.userData = u; }); }
+    o.visible = true; o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1);
+    o.traverse((c) => { c.visible = !c.userData.hit; }); S.iconScene.add(o); o.updateMatrixWorld(true);
+    const bb = new THREE.Box3(); o.traverse((c) => { if (c.isMesh && !c.userData.hit) bb.expandByObject(c); });
+    const ctr = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()).length() || 0.1; const cam = S.iconCam;
+    cam.position.copy(ctr).add(new THREE.Vector3(0.6, 0.55, 0.9).normalize().multiplyScalar(sz * 1.75)); cam.lookAt(ctr); cam.near = sz * 0.02; cam.far = sz * 10; cam.updateProjectionMatrix();
+    const prev = renderer.getRenderTarget(); renderer.setRenderTarget(S.iconRT); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(S.iconScene, cam);
+    const px = new Uint8Array(size * size * 4); renderer.readRenderTargetPixels(S.iconRT, 0, 0, size, size, px); renderer.setRenderTarget(prev); renderer.setClearColor(0x000000, 1); S.iconScene.remove(o);
+    const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); const im = g.createImageData(size, size);
+    for (let y = 0; y < size; y++) im.data.set(px.subarray((size - 1 - y) * size * 4, (size - y) * size * 4), y * size * 4);
+    g.putImageData(im, 0, 0); return c.toDataURL();
+  }
+  // Round minimap, north up (north = −z), the player arrow, the mission tools as dots.
+  function drawMap() {
+    const c = S.ui && S.ui.body.querySelector('.cyfps-mapw canvas'); if (!c || !S.mission) return; const g = c.getContext('2d'); const W = c.width, R = W / 2, k = R / 24;
+    g.save(); g.clearRect(0, 0, W, W); g.beginPath(); g.arc(R, R, R - 2, 0, Math.PI * 2); g.clip();
+    g.fillStyle = '#0e2036'; g.fillRect(0, 0, W, W);
+    g.strokeStyle = 'rgba(120,170,255,.12)'; for (let i = -24; i <= 24; i += 4) { const x = R + (Math.round(S.p.x / 4) * 4 + i - S.p.x) * k, y = R + (Math.round(S.p.z / 4) * 4 + i - S.p.z) * k; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, W); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    for (const s of S.solids) { if (s.x1 - s.x0 > 60 || s.z1 - s.z0 > 60) continue; const x = R + (s.x0 - S.p.x) * k, y = R + (s.z0 - S.p.z) * k, w = (s.x1 - s.x0) * k, h = (s.z1 - s.z0) * k; if (x > W || y > W || x + w < 0 || y + h < 0) continue; g.fillStyle = s.y1 > 2.5 ? '#6f8fb8' : s.y1 > 1.2 ? '#4f6d93' : '#3a5578'; g.fillRect(x, y, Math.max(1.5, w), Math.max(1.5, h)); }
+    g.fillStyle = '#ffc531'; for (const it of S.items.values()) { if (it.hand) continue; const p = it.obj.position; const x = R + (p.x - S.p.x) * k, y = R + (p.z - S.p.z) * k; g.beginPath(); g.arc(x, y, 2.2, 0, Math.PI * 2); g.fill(); }
+    g.translate(R, R); g.rotate(-S.yaw); g.fillStyle = '#3aa0ff'; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 9); g.lineTo(0, 4); g.lineTo(-9, 9); g.closePath(); g.fill(); g.stroke();
+    g.restore();
+    g.strokeStyle = 'rgba(200,220,255,.75)'; g.lineWidth = 3; g.beginPath(); g.arc(R, R, R - 3, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#fff'; g.font = 'bold 20px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; [['N', R, 16], ['S', R, W - 16], ['W', 15, R], ['E', W - 15, R]].forEach(([t, x, y]) => { g.fillStyle = 'rgba(6,14,30,.85)'; g.beginPath(); g.arc(x, y, 12, 0, Math.PI * 2); g.fill(); g.fillStyle = '#fff'; g.fillText(t, x, y + 1); });
   }
   function prompt() {
     const el = S.ui && S.ui.body.querySelector('.cyfps-pr'), x = S.ui && S.ui.body.querySelector('.cyfps-x'); if (!el) return;
@@ -368,7 +482,7 @@
       if (Lh && Lh.altPrompt) { const p = Lh.altPrompt(A, f); if (p) lines.push(k(L('Right click / C', 'Clic droit / C'), p)); }
       if ((R || Lh) && !(f && f.ref && f.ref.accepts && f.ref.accepts(R || Lh))) lines.push(k('G', L('Put down: ', 'Poser : ') + T2((R || Lh).name)));
     }
-    const html = lines.slice(0, 5).join('');
+    const html = (lines.length && f && f.ref && !S.capture ? '<span class="hand">✋</span>' : '') + lines.slice(0, 5).join('');
     if (html !== S.lastPrompt) { el.innerHTML = html; el.hidden = !html; S.lastPrompt = html; }
     x.classList.toggle('on', !!(f && f.ref));
   }
@@ -388,12 +502,15 @@
       const before = m.objectives.slice(0, m.objectives.indexOf(o)).filter((x) => !x.free && !S.done.has(x.id) && !x.optional);
       if (before.length) mistake('sequence', L(`Done out of order: “${T2(o.t)}” before “${T2(before[0].t)}”.`, `Fait dans le désordre : « ${T2(o.t)} » avant « ${T2(before[0].t)} ».`), L('The procedure order matters: each step prepares the next.', 'L’ordre de la procédure compte : chaque étape prépare la suivante.'), 'seq' + before[0].id);
     }
-    S.done.add(id); toast('✅ ' + T2(o.t), 'good'); hud(); return true;
+    S.done.add(id); toast('✅ ' + T2(o.t), 'good');
+    const nx = currentObjective(); S.aiHidden = false;
+    S.aiMsg = { t: L('Good! ', 'Bien ! ') + (nx ? L('Next: ', 'Ensuite : ') + T2(nx.hint || nx.t) : L('Everything is done: write and submit your report.', 'Tout est fait : rédigez et envoyez votre rapport.')), until: performance.now() + 7000 };
+    hud(); return true;
   }
   function safe(id) { const m = S.mission; if (!m || S.safe.has(id)) return; S.safe.add(id); const s = (m.safety || []).find((x) => x.id === id); if (s) toast('🦺 ' + T2(s.t), 'good'); hud(); }
   function check(cat, ok, t, why, w = 1) { S.checks.push({ cat, ok: !!ok, t: T2(t), why: T2(why || ''), w }); hud(); }
   const warned = new Set();
-  function mistake(cat, t, why, key) { if (key) { if (warned.has(key)) return; warned.add(key); } S.checks.push({ cat, ok: false, t: T2(t), why: T2(why || ''), w: 1, mistake: true }); toast('⚠ ' + T2(t), 'bad'); hud(); }
+  function mistake(cat, t, why, key) { if (key) { if (warned.has(key)) return; warned.add(key); } S.checks.push({ cat, ok: false, t: T2(t), why: T2(why || ''), w: 1, mistake: true }); toast('⚠ ' + T2(t), 'bad'); S.aiHidden = false; S.aiMsg = { t: '⚠ ' + T2(t) + (why ? ' — ' + T2(why) : ''), warn: true, until: performance.now() + 9000 }; hud(); }
   function timer(id, labelText, secs, onEnd) { S.timers.set(id, { label: T2(labelText), left: secs, total: secs, onEnd, fired: false }); hud(); }
   const timerLeft = (id) => (S.timers.has(id) ? S.timers.get(id).left : null);
 
@@ -604,6 +721,7 @@ ${m.sheet ? m.sheet(A) : ''}
     if (m && m.cleanup) try { m.cleanup(A); } catch (e) { console.warn(e); }
     S.capture = null; S.examine = null; S.using = null; S.alting = null; showScreen(null);
     for (const h of ['R', 'L']) if (S.hands[h]) { const it = S.hands[h]; it.obj.parent && it.obj.parent.remove(it.obj); S.hands[h] = null; }
+    S.inv.forEach((it) => { if (it.obj.parent) it.obj.parent.remove(it.obj); }); S.inv = []; S.aiMsg = null;
     const gone = []; if (S.scene) S.scene.traverse((o) => { if (o.userData.mission && o.parent === S.scene) gone.push(o); });
     S.targets.forEach((t) => (Array.isArray(t.obj) ? t.obj : [t.obj]).forEach((o) => o.traverse((c) => { if (c.userData.ref === t) delete c.userData.ref; })));
     gone.forEach((o) => { S.scene.remove(o); if (o.userData.osc) try { o.userData.osc.stop(); } catch (e) { /* stopped */ } o.traverse((c) => { if (c.geometry) c.geometry.dispose(); }); });
@@ -635,13 +753,14 @@ ${m.sheet ? m.sheet(A) : ''}
     if (typing(e)) return;
     if (S.panel) { if (down && e.code === 'Escape') { e.preventDefault(); closePanel(); } return; }
     const c = e.code; S.keys[c] = down;
-    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(c)) e.preventDefault();
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'Tab', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(c)) e.preventDefault();
     if (c === 'KeyC' && !down) { altUse(false); return; }
     if (!down || e.repeat || !S.mission) return;
     if (S.capture && S.capture.key && S.capture.key(A, c)) return;
     if (c === 'KeyE') interact();
     else if (c === 'KeyG') { const it = S.hands.R || S.hands.L; if (it) putDown(it); }
-    else if (c === 'KeyX') { const r = S.hands.R, l = S.hands.L; S.hands.R = l; S.hands.L = r; [['R', l], ['L', r]].forEach(([h, it]) => { if (it) { it.hand = h; (h === 'R' ? S.handR : S.handL).userData.grip.attach(it.obj); const g = it.grip || {}; animTo(it.obj, new THREE.Vector3(...(g.p || [0, 0, 0])), new THREE.Quaternion().setFromEuler(new THREE.Euler(...(g.r || [0, 0, 0]))), 0.25); } }); hud(); }
+    else if (c === 'KeyX') swapHands();
+    else if (/^Digit[1-6]$/.test(c)) equip(Number(c.slice(5)) - 1);
     else if (c === 'KeyF') examine();
     else if (c === 'KeyR') { if (S.mission.onRecord) S.mission.onRecord(A); else recordHere(); }
     else if (c === 'KeyH') aiPanel();
@@ -682,7 +801,7 @@ ${m.sheet ? m.sheet(A) : ''}
     else if (it && !it.alt) toast(L('This tool works from the right hand: press X to swap hands.', 'Cet outil s’utilise de la main droite : appuyez sur X pour changer de main.'));
   }
   function examine() {
-    if (S.examine) { const it = S.examine; S.examine = null; const g = it.grip || {}; animTo(it.obj, new THREE.Vector3(...(g.p || [0, 0, 0])), new THREE.Quaternion().setFromEuler(new THREE.Euler(...(g.r || [0, 0, 0]))), 0.25); return; }
+    if (S.examine) { const it = S.examine; S.examine = null; const g = gripOf(it, it.hand); animTo(it.obj, new THREE.Vector3(...(g.p || [0, 0, 0])), new THREE.Quaternion().setFromEuler(new THREE.Euler(...(g.r || [0, 0, 0]))), 0.25); return; }
     const it = S.hands.R || S.hands.L; if (!it) { toast(L('Hold a tool to examine it.', 'Tenez un outil pour l’examiner.')); return; }
     S.examine = it; S.exRot = [0.3, 0];
     if (it.info) toast(T2(it.info));
@@ -769,7 +888,14 @@ ${m.sheet ? m.sheet(A) : ''}
     // hands: idle sway, walking bob, reach when using
     const sw = Math.sin(now / 900) * 0.004;
     for (const [h, hand] of [['R', S.handR], ['L', S.handL]]) {
-      const base = HAND_POS[h]; const it = S.hands[h];
+      const it = S.hands[h]; const base = (it && h === 'L' && it.holdL) || HAND_POS[h];
+      // while a tool is on the part (probe, yoke) the right hand stays on it, in the world
+      if (h === 'R' && S.capture && S.capture.handAt) {
+        S.rig.updateMatrixWorld(true); const lp = S.rig.worldToLocal(S.capture.handAt().clone()); lp.y += 0.03; lp.z += 0.05; lp.x += 0.01;
+        hand.position.lerp(lp, 0.5); hand.rotation.set(0.45, 0.45, 0); hand.visible = true;
+        hand.userData.fingers.forEach((fg) => { fg.rotation.x += (-1.0 - fg.rotation.x) * 0.25; }); continue;
+      }
+      hand.rotation.set(0, 0, 0);
       let x = base[0], y = base[1] + sw + Math.abs(bob) * 0.4, z = base[2];
       if (S.examine && S.examine === it) { x = 0; y = -0.12; z = -0.36; }
       else if ((h === 'R' && S.using) || (h === 'L' && S.alting)) { z -= 0.06; y += 0.03; }
@@ -788,6 +914,7 @@ ${m.sheet ? m.sheet(A) : ''}
     for (const [id, t] of S.timers) { if (t.left > 0) { const b = Math.ceil(t.left); t.left -= dt; if (Math.ceil(t.left) !== b) tick = true; if (t.left <= 0 && !t.fired) { t.fired = true; tick = true; S.timers.delete(id); if (t.onEnd) t.onEnd(A); sound('beep'); } } }
     if (tick) hud();
     for (const fn of S.frames) fn(A, dt, now);
+    S.mapT += dt; if (S.mapT > 0.15) { S.mapT = 0; drawMap(); if (S.aiMsg && performance.now() > S.aiMsg.until) { S.aiMsg = null; aiCard(); } }
     updateFocus(); prompt();
     renderer.clear(); renderer.render(S.scene, cam); renderer.clearDepth(); renderer.render(S.hscene, cam);
   }
@@ -805,7 +932,9 @@ ${m.sheet ? m.sheet(A) : ''}
     const dlg = S.ui.dlg; dlg.addEventListener('cancel', (e) => { e.preventDefault(); if (S.panel && S.mission) closePanel(); });
     dlg.addEventListener('close', close);
     dlg.querySelector('[data-fps="menu"]').addEventListener('click', () => { if (S.ui) menu(); });
-    S.ui.body.innerHTML = `<div class="cyfps-v"><div class="cyfps-hud"><div class="box cyfps-tl" hidden></div><div class="box cyfps-tr"></div><div class="cyfps-x" hidden></div><div class="box cyfps-pr" hidden></div><div class="box cyfps-bl" hidden></div><div class="box cyfps-toast" style="opacity:0" role="status" aria-live="polite"></div><div class="box cyfps-scr" hidden></div><div class="cyfps-pause" hidden>🖱 ${L('Click in the view to continue', 'Cliquez dans la vue pour continuer')}</div>
+    S.ui.body.innerHTML = `<div class="cyfps-v"><div class="cyfps-hud"><div class="glass cyfps-brand"><svg viewBox="0 0 46 28" aria-hidden="true"><path d="M2 14 Q23 -6 44 14 Q23 34 2 14Z" fill="none" stroke="#fff" stroke-width="3"/><circle cx="23" cy="14" r="8" fill="#1f6fe0"/><circle cx="23" cy="14" r="3.5" fill="#06101f"/><circle cx="25.5" cy="11.5" r="1.6" fill="#fff"/></svg><div><b>CYCLOPS</b><small>AQCS – Algerian Quality Consulting &amp; Service</small></div></div>
+<div class="glass cyfps-tl" hidden></div><div class="glass cyfps-prog" hidden></div><div class="box cyfps-tr"></div><div class="glass cyfps-aic" hidden></div><div class="glass cyfps-mapw" hidden><canvas width="300" height="300"></canvas></div><div class="glass cyfps-bar" hidden></div>
+<div class="glass cyfps-keys" hidden><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>${L('Move', 'Marcher')}</span><span><kbd>🖱</kbd></span><span>${L('Look', 'Regarder')}</span><span><kbd>E</kbd></span><span>${L('Interact', 'Interagir')}</span><span><kbd>🖱 L</kbd></span><span>${L('Use tool', 'Utiliser')}</span><span><kbd>1</kbd>–<kbd>6</kbd></span><span>${L('Tool belt', 'Ceinture')}</span><span><kbd>Shift</kbd></span><span>${L('Run', 'Courir')}</span><span><kbd>H</kbd></span><span>${L('AI', 'IA')}</span><span><kbd>Esc</kbd></span><span>${L('Free mouse', 'Libérer la souris')}</span></div><div class="cyfps-x" hidden></div><div class="box cyfps-pr" hidden></div><div class="box cyfps-bl" hidden></div><div class="box cyfps-toast" style="opacity:0" role="status" aria-live="polite"></div><div class="box cyfps-scr" hidden></div><div class="cyfps-pause" hidden>🖱 ${L('Click in the view to continue', 'Cliquez dans la vue pour continuer')}</div>
 <div class="cyfps-btns"><button type="button" data-b="M">☰ ${L('Mission', 'Mission')}</button><button type="button" data-b="H">🤖 ${L('AI', 'IA')}</button><button type="button" data-b="R">📝</button><button type="button" data-b="T">⚙</button><button type="button" data-b="F">🏁</button></div></div><div class="cyfps-touch" hidden></div><div class="cyfps-ov" hidden></div></div>`;
     S.ui.body.querySelectorAll('[data-b]').forEach((b) => b.addEventListener('click', () => { if (!S.mission) return; const k = b.dataset.b; if (k === 'M') missionSheet(); else if (k === 'H') aiPanel(); else if (k === 'R') (S.mission.onRecord ? S.mission.onRecord(A) : recordHere()); else if (k === 'T') (S.mission.instrument ? S.mission.instrument(A) : toast(L('No instrument settings in this mission.', 'Pas de réglages d’appareil dans cette mission.'))); else if (k === 'F') finishMission(); }));
     await loadThree();
@@ -817,9 +946,18 @@ ${m.sheet ? m.sheet(A) : ''}
     } catch (e) { failed = true; renderer = null; return fail(); }
     ray.rc = new THREE.Raycaster(); ray.v = new THREE.Vector2(0, 0);
     const v = S.ui.body.querySelector('.cyfps-v'); v.prepend(renderer.domElement);
-    S.scene = new THREE.Scene(); S.scene.background = new THREE.Color(0x9aa9b8); S.scene.fog = new THREE.Fog(0x9aa9b8, 30, 90);
+    S.scene = new THREE.Scene();
+    // sky (equirectangular gradient with sun and clouds) used as background and as reflection environment
+    const sky = canvasTex((g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2a62ad'); gr.addColorStop(0.3, '#5f9bd6'); gr.addColorStop(0.47, '#cfe0ee'); gr.addColorStop(0.5, '#e9efe9'); gr.addColorStop(0.53, '#a9a395'); gr.addColorStop(1, '#5f5a4e'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      const sx = w * 0.62, sy = h * 0.2; const sg = g.createRadialGradient(sx, sy, 2, sx, sy, 120); sg.addColorStop(0, 'rgba(255,252,235,1)'); sg.addColorStop(0.15, 'rgba(255,240,200,.9)'); sg.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = sg; g.fillRect(0, 0, w, h * 0.5);
+      for (let i = 0; i < 40; i++) { const x = (i * 97) % w, y = h * (0.12 + ((i * 37) % 30) / 100), r = 18 + (i * 13) % 40; const cg = g.createRadialGradient(x, y, 1, x, y, r); cg.addColorStop(0, 'rgba(255,255,255,.55)'); cg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = cg; g.beginPath(); g.ellipse(x, y, r * 2.2, r * 0.6, 0, 0, Math.PI * 2); g.fill(); }
+    }, 1024, 512);
+    sky.mapping = THREE.EquirectangularReflectionMapping; S.scene.background = sky;
+    try { const pm = new THREE.PMREMGenerator(renderer); S.env = pm.fromEquirectangular(sky).texture; pm.dispose(); S.scene.environment = S.env; S.scene.environmentIntensity = 0.55; } catch (e) { /* no reflections */ }
+    S.scene.fog = new THREE.Fog(0xcfdbe6, 70, 300);
     S.camera = new THREE.PerspectiveCamera(68, 1, 0.05, 160);
-    S.hscene = new THREE.Scene(); S.rig = new THREE.Group(); S.hscene.add(S.rig);
+    S.hscene = new THREE.Scene(); S.rig = new THREE.Group(); S.hscene.add(S.rig); if (S.env) { S.hscene.environment = S.env; S.hscene.environmentIntensity = 0.6; }
     S.hscene.add(new THREE.HemisphereLight(0xdfe8f5, 0x404650, 1.3)); const hl = new THREE.DirectionalLight(0xffffff, 1.4); hl.position.set(0.5, 1, 0.6); S.hscene.add(hl);
     S.handR = makeHand('R'); S.handL = makeHand('L'); S.rig.add(S.handR, S.handL); S.handR.position.set(...HAND_POS.R); S.handL.position.set(...HAND_POS.L);
     S.p = new THREE.Vector3(0, 0, 0);
@@ -864,14 +1002,22 @@ ${m.sheet ? m.sheet(A) : ''}
   }
   const rcv = () => { if (!S.rc) { S.rc = document.createElement('canvas'); S.rc.width = 360; S.rc.height = 140; } return S.rc; };
   function showReading(big, small, caption) {
+    [S.hands.R, S.hands.L].forEach((h) => { if (h && h.screenDraw) h.screenDraw(big, small); });
     const c = rcv(), g = c.getContext('2d');
     g.fillStyle = '#10161c'; g.fillRect(0, 0, 360, 140); g.fillStyle = '#9fe6ff'; g.font = 'bold 52px monospace'; g.fillText(String(big), 16, 72); g.font = '18px sans-serif'; g.fillStyle = '#cfe3f0'; g.fillText(String(small || ''), 16, 112);
     if (!S.capture) { showScreen(null); showScreen(c, caption); clearTimeout(S.rcT); S.rcT = setTimeout(() => { if (S.screen === c) showScreen(null); }, 5000); }
   }
   // A measuring instrument: left click on a target that knows how to answer this kind of measurement.
   // target.measure = { kind: (A, focus) => ({ v, unit, text }) | null }
+  // the instrument's own display: a canvas on its screen mesh, showing the last reading
+  function meterScreen(obj, title) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 128; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const draw = (big, small) => { const g = c.getContext('2d'); g.fillStyle = '#0b1a12'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#7fe0a0'; g.font = '16px monospace'; g.fillText(String(title).slice(0, 26), 8, 20); g.fillStyle = '#d6ffd8'; g.font = 'bold 44px monospace'; g.fillText(String(big), 8, 78); g.fillStyle = '#9fd6b0'; g.font = '15px sans-serif'; g.fillText(String(small || '').slice(0, 30), 8, 112); t.needsUpdate = true; };
+    let found = false; obj.traverse((m) => { if (!found && m.isMesh && m.material === mat('screen')) { found = true; m.material = new THREE.MeshBasicMaterial({ map: t, toneMapped: false }); } });
+    draw('---', ''); return found ? draw : () => {};
+  }
   function meter(def) {
-    const it = item(Object.assign({ grip: { p: [0, -0.02, -0.04], r: [0.4, 0, 0] } }, def, {
+    const it = item(Object.assign({ grip: { p: [-0.03, 0.04, -0.03], r: [1.05, -0.4, 0] }, gripL: { p: [0.06, 0.05, -0.02], r: [1.1, 0.5, 0] }, holdL: [-0.21, -0.24, -0.38] }, def, {
       usePrompt: (A2, f) => (f && f.ref && f.ref.measure && f.ref.measure[def.kind] ? L('measure here', 'mesurer ici') : null),
       use: (A2, f, phase) => {
         if (phase !== 'down') return;
@@ -880,10 +1026,12 @@ ${m.sheet ? m.sheet(A) : ''}
         if (!fn || f.dist > 2.2) { toast(L('No reading here: aim at the right place, closer.', 'Pas de mesure ici : visez le bon endroit, plus près.')); return; }
         const r = fn(A2, f); if (!r) return;
         sound('beep'); S.lastReading = { value: r.v, unit: r.unit };
-        showReading(`${r.v} ${r.unit}`, r.text || '', T2(def.name));
+        showReading(`${r.v} ${r.unit}`, r.text || '', T2(def.name)); it.screenDraw(`${r.v} ${r.unit}`, r.text || '');
         if (S.mission && S.mission.onMeasure) S.mission.onMeasure(A2, def.kind, f.ref, r, f);
       }
     }));
+    it.screenDraw = meterScreen(it.obj, T2(def.name));
+    const sr = showReading; it.show = (big, small) => { it.screenDraw(big, small); void sr; };
     return it;
   }
 
@@ -896,7 +1044,7 @@ ${m.sheet ? m.sheet(A) : ''}
     remove: (o) => { if (o && o.parent) { o.parent.remove(o); o.traverse((c) => { if (c.geometry) c.geometry.dispose(); }); } },
     surface: (o) => { o.traverse((c) => { if (c.isMesh) S.surfaces.push(c); }); return o; },
     // put a held item's object back into its hand (after it was used in the world, e.g. a probe on a part)
-    toHand: (it) => { if (!it.hand) return; const h = it.hand === 'R' ? S.handR : S.handL; S.rig.updateMatrixWorld(true); h.userData.grip.attach(it.obj); const g = it.grip || {}; animTo(it.obj, new THREE.Vector3(...(g.p || [0, 0, 0])), new THREE.Quaternion().setFromEuler(new THREE.Euler(...(g.r || [0, 0, 0]))), 0.25); it.obj.traverse((c) => { c.castShadow = false; }); },
+    toHand: (it) => { if (it.hand === 'R' || it.hand === 'L') gripTo(it, it.hand, 0.25); },
     look: (yaw, pitch, k = 0.08) => { let d = yaw - S.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); S.yaw += clamp(d, -k, k); S.pitch += clamp(pitch - S.pitch, -k * 0.7, k * 0.7); },
     holding: (id) => (S.hands.R && S.hands.R.id === id) || (S.hands.L && S.hands.L.id === id),
     heldIn: (h) => S.hands[h], item: item, itemById: (id) => S.items.get(id), put: (it, pos, rotY, tgt) => putDown(it, { pos, rotY, target: tgt }), pickUp,

@@ -103,7 +103,7 @@
     brief: ['Job: ultrasonic testing of a 20 mm carbon-steel butt weld in the NDT workshop. Read the job sheet on the board, prepare and connect the instrument, calibrate on the block, build the DAC, then scan the weld from both sides and report every indication.', 'Travail : contrôle par ultrasons d’une soudure bout à bout de 20 mm en acier au carbone dans l’atelier CND. Lisez la fiche au tableau, préparez et connectez l’appareil, étalonnez sur le bloc, construisez la DAC, puis contrôlez la soudure des deux côtés et rapportez chaque indication.'],
     procedure: ['CYCLOPS exercise procedure UT-EX-01 (training values; the real technique and acceptance come from the approved procedure and the governing code, e.g. ISO 17640 / ISO 11666 or ASME V, to verify)', 'Procédure d’exercice CYCLOPS UT-EX-01 (valeurs de formation ; la technique et l’acceptation réelles viennent de la procédure approuvée et du code applicable, ex. ISO 17640 / ISO 11666 ou ASME V, à vérifier)'],
     spawn: [-17, -6.5, Math.PI * 0.75],
-    options: [{ id: 'def', t: ['Training indications in the weld', 'Indications de formation dans la soudure'], v: [['random', ['Random (1 or 2)', 'Aléatoire (1 ou 2)']], ['crack', ['Root crack', 'Fissure à la racine']], ['lof', ['Lack of sidewall fusion', 'Manque de fusion latéral']], ['slag', ['Slag inclusion', 'Inclusion de laitier']], ['pore', ['Porosity', 'Porosités']], ['none', ['No defect (sound weld)', 'Aucun défaut (soudure saine)']]] }],
+    options: [{ id: 'where', t: ['What to inspect', 'Quoi inspecter'], v: [['vessel', ['Pressure vessel V-201, weld C2 (outdoors)', 'Appareil à pression V-201, soudure C2 (extérieur)']], ['plate', ['Weld test plate in the workshop', 'Tôle soudée d’essai à l’atelier']]] }, { id: 'def', t: ['Training indications in the weld', 'Indications de formation dans la soudure'], v: [['random', ['Random (1 or 2)', 'Aléatoire (1 ou 2)']], ['crack', ['Root crack', 'Fissure à la racine']], ['lof', ['Lack of sidewall fusion', 'Manque de fusion latéral']], ['slag', ['Slag inclusion', 'Inclusion de laitier']], ['pore', ['Porosity', 'Porosités']], ['none', ['No defect (sound weld)', 'Aucun défaut (soudure saine)']]] }],
     safety: [{ id: 'ppe', t: ['Wear PPE (gloves, safety glasses)', 'Porter les EPI (gants, lunettes)'] }, { id: 'clean', t: ['Wipe the couplant off the parts at the end', 'Essuyer le couplant des pièces à la fin'], why: ['Couplant left on parts causes corrosion and slips.', 'Le couplant laissé sur les pièces provoque corrosion et glissades.'] }],
     objectives: [
       { id: 'sheet', t: ['Read the job sheet on the board', 'Lire la fiche de travail au tableau'], hint: ['The white board on the workshop wall: press E on it.', 'Le tableau blanc au mur de l’atelier : appuyez sur E dessus.'] },
@@ -139,19 +139,27 @@
       /* the case with the flaw detector */
       const tb = W.utTable; const top = tb.h;
       const caseG = A.group(tb.x - 0.55, top, tb.z - 0.05); const caseM = A.mat('case', { color: 0xf2b705, roughness: 0.6 });
-      A.box(0.46, 0.08, 0.34, caseM, 0, 0.04, 0, caseG); const lid = A.group(0, 0.08, -0.17, caseG); A.box(0.46, 0.05, 0.34, caseM, 0, 0.025, 0.17, lid); A.box(0.12, 0.02, 0.03, A.mat('black'), 0, 0.06, 0.34, lid);
+      A.box(0.46, 0.14, 0.34, caseM, 0, 0.07, 0, caseG); const lid = A.group(0, 0.14, -0.17, caseG); A.box(0.46, 0.05, 0.34, caseM, 0, 0.025, 0.17, lid); A.box(0.12, 0.02, 0.03, A.mat('black'), 0, 0.06, 0.34, lid);
       A.add(caseG); A.surface(caseG);
       st.caseOpen = false;
       A.target({ id: 'case', name: ['UT equipment case', 'Mallette UT'], obj: caseG, act: { label: () => (st.caseOpen ? L2('Close the case', 'Fermer la mallette') : L2('Open the case', 'Ouvrir la mallette')), fn: () => { st.caseOpen = !st.caseOpen; lid.rotation.x = st.caseOpen ? -1.9 : 0; A.sound('click'); } } });
       // instrument: body, screen (live A-scan), knobs, connector
       const cv = document.createElement('canvas'); cv.width = 640; cv.height = 400; st.cv = cv; st.g = cv.getContext('2d');
       const stex = new TH.CanvasTexture(cv); stex.colorSpace = TH.SRGBColorSpace; st.tex = stex;
-      const inst = A.group(); const body = A.mat('ut', { color: 0x2b2f36, roughness: 0.55 });
-      A.box(0.26, 0.17, 0.06, body, 0, 0.085, 0, inst); A.box(0.27, 0.02, 0.07, A.mat('yellow'), 0, 0.005, 0, inst); A.box(0.27, 0.02, 0.07, A.mat('yellow'), 0, 0.168, 0, inst);
-      const scr = A.mesh(new TH.PlaneGeometry(0.16, 0.1), new TH.MeshBasicMaterial({ map: stex }), -0.03, 0.095, 0.031, inst); scr.castShadow = false;
-      for (let i = 0; i < 3; i++) { const k = A.cyl(0.011, 0.011, 0.012, A.mat('black'), 0.085, 0.13 - i * 0.035, 0.034, inst, 12); k.rotation.x = Math.PI / 2; }
-      st.conn = A.cyl(0.007, 0.007, 0.02, A.mat('steel'), 0.1, 0.17, 0.0, inst, 10); st.conn.position.y = 0.18;
-      st.inst = A.item({ id: 'inst', name: ['Ultrasonic flaw detector', 'Appareil à ultrasons'], obj: inst, at: [tb.x - 0.55, top + 0.04, tb.z - 0.05], rotY: 0, grip: { p: [0.02, -0.02, -0.06], r: [0.35, -0.25, 0] }, info: ['Flaw detector: pulser/receiver, A-scan screen, gain, range, velocity, zero (probe delay), gate, DAC.', 'Appareil : émetteur/récepteur, écran A-scan, gain, gamme, vitesse, zéro (retard palpeur), porte, DAC.'],
+      // rugged flaw detector: rubber body with yellow bumpers, live screen, F1–F4, arrow pad, orange power key
+      const inst = A.group(); const body = A.mat('ut', { color: 0x23272d, roughness: 0.62, metalness: 0.1 }); const rub = A.mat('utrub', { color: 0x15171a, roughness: 0.9 });
+      A.box(0.24, 0.3, 0.055, body, 0, 0.15, 0, inst);
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => A.box(0.035, 0.05, 0.065, A.mat('yellow'), sx * 0.115, 0.15 + sy * 0.13, 0, inst));
+      A.box(0.21, 0.155, 0.006, rub, 0, 0.215, 0.028, inst);
+      const scr = A.mesh(new TH.PlaneGeometry(0.19, 0.125), new TH.MeshBasicMaterial({ map: stex, toneMapped: false }), 0, 0.215, 0.0315, inst); scr.castShadow = false;
+      const keyM = A.mat('utkey', { color: 0x2f343b, roughness: 0.5 });
+      for (let i = 0; i < 4; i++) { A.box(0.036, 0.018, 0.01, keyM, -0.072 + i * 0.048, 0.118, 0.031, inst); const kl = A.label('F' + (i + 1), 0.024, 0.012, { size: 260, bg: '#2f343b', fg: '#ffffff' }); kl.position.set(-0.072 + i * 0.048, 0.118, 0.0365); inst.add(kl); }
+      [[0, 0.012], [0, -0.032], [-0.022, -0.01], [0.022, -0.01]].forEach(([x, y]) => A.box(0.018, 0.018, 0.01, keyM, -0.03 + x, 0.06 + y, 0.031, inst));
+      A.box(0.034, 0.024, 0.01, keyM, -0.09, 0.05, 0.031, inst);
+      const pw = A.cyl(0.014, 0.014, 0.012, A.mat('utpw', { color: 0xf39c12, emissive: 0x6a3a00, roughness: 0.4 }), 0.075, 0.052, 0.033, inst, 16); pw.rotation.x = Math.PI / 2;
+      const strap = A.box(0.2, 0.02, 0.012, rub, 0, 0.15, -0.034, inst); void strap;
+      st.conn = A.cyl(0.008, 0.008, 0.03, A.mat('steel'), 0.07, 0.3, 0.0, inst, 10); st.conn.position.y = 0.31;
+      st.inst = A.item({ id: 'inst', name: ['Ultrasonic flaw detector', 'Appareil à ultrasons'], obj: inst, at: [tb.x - 0.55, top + 0.04, tb.z - 0.05], rotY: 0, grip: { p: [0.02, -0.02, -0.06], r: [0.35, -0.25, 0] }, gripL: { p: [0.1, 0.02, -0.01], r: [0.22, 0.62, 0.1] }, holdL: [-0.27, -0.33, -0.43], info: ['Flaw detector: pulser/receiver, A-scan screen, gain, range, velocity, zero (probe delay), gate, DAC.', 'Appareil : émetteur/récepteur, écran A-scan, gain, gamme, vitesse, zéro (retard palpeur), porte, DAC.'],
         canPick: () => { if (!st.caseOpen) { A.toast(L2('Open the case first (E on the case).', 'Ouvrez d’abord la mallette (E sur la mallette).')); return false; } return true; },
         onPick: () => { A.done('inst'); } });
       // table slots: instrument (green), block (blue)
@@ -215,8 +223,24 @@
       const sa = A.label('A', 0.03, 0.03, { size: 300 }); sa.rotation.x = -Math.PI / 2; sa.position.set(-0.12, 0.0206, -0.13); wp.add(sa);
       const sb = A.label('B', 0.03, 0.03, { size: 300 }); sb.rotation.x = -Math.PI / 2; sb.position.set(0.12, 0.0206, -0.13); wp.add(sb);
       A.add(wp);
-      A.target({ id: 'weld', name: ['Butt weld test plate (T = 20 mm)', 'Tôle soudée bout à bout (T = 20 mm)'], obj: wp });
-      st.parts.weld = { id: 'weld', obj: wp, T, u0: -150, u1: 150, w0: 0, w1: 300, refl: weldReflectors(T, st.defects), local: (lp) => ({ u: lp.x * 1000, w: (lp.z + 0.15) * 1000 }), world: (u, w) => new TH.Vector3(u / 1000, 0.02, w / 1000 - 0.15), topY: 0.02, weld: true, name: ['weld plate', 'tôle soudée'] };
+      st.where = opts.where === 'vessel' ? 'vessel' : 'plate';
+      if (st.where === 'plate') {
+        A.target({ id: 'weld', name: ['Butt weld test plate (T = 20 mm)', 'Tôle soudée bout à bout (T = 20 mm)'], obj: wp });
+        st.parts.weld = { id: 'weld', obj: wp, T, u0: -150, u1: 150, w0: 0, w1: 300, refl: weldReflectors(T, st.defects), local: (lp) => ({ u: lp.x * 1000, w: (lp.z + 0.15) * 1000 }), world: (u, w) => new TH.Vector3(u / 1000, 0.02, w / 1000 - 0.15), topY: 0.02, weld: true, name: ['weld plate', 'tôle soudée'] };
+      } else {
+        // circumferential weld C2 of separator V-201, outdoors: u along the vessel axis from the weld, w along the circumference
+        const SP = A.W.sep, R = SP.R, yA = SP.y, phi0 = 1.05; // scan area starts 60° from the top, on the walkway side
+        const phiOf = (w) => phi0 + w / 1000 / R;
+        st.parts.weld = { id: 'weld', obj: SP.g, T, u0: -150, u1: 150, w0: 0, w1: 300, refl: weldReflectors(T, st.defects), curved: true,
+          local: (lp) => ({ u: (lp.x - SP.weldX) * 1000, w: (Math.atan2(lp.z, lp.y - yA) - phi0) * R * 1000 }),
+          world: (u, w) => new TH.Vector3(SP.weldX + u / 1000, yA + R * Math.cos(phiOf(w)), R * Math.sin(phiOf(w))),
+          normal: (u, w) => new TH.Vector3(0, Math.cos(phiOf(w)), Math.sin(phiOf(w))), weld: true, name: ['vessel V-201 weld C2', 'soudure C2 de l’appareil V-201'] };
+        A.target({ id: 'weld', name: ['Separator V-201 — circumferential weld C2 (wall 20 mm)', 'Séparateur V-201 — soudure circulaire C2 (paroi 20 mm)'], obj: SP.g });
+        // chalk marks: scan area, datum and sides
+        const P = st.parts.weld; const mark = (txt, u, w, s = 0.05) => { const m = A.label(txt, s, s * 0.6, { size: 200, bg: '#f4f1e8', fg: '#1a3a8a' }); const p = P.world(u, w); const n = P.normal(u, w); m.position.copy(p).addScaledVector(n, 0.002); SP.g.add(m); m.lookAt(SP.g.localToWorld(p.clone().add(n))); m.userData.mission = false; st.marks = (st.marks || []).concat(m); return m; };
+        mark('A', -90, -25); mark('B', 90, -25); mark('Y0', 25, 0, 0.04); mark('Y300', 25, 300, 0.04);
+        A.restore(() => (st.marks || []).forEach((m) => m.parent && m.parent.remove(m)));
+      }
 
       /* cable between instrument connector and probe */
       st.cable = null; st.cableT = 0;
@@ -248,7 +272,9 @@
         const lp = p.obj.worldToLocal(f.point.clone()); const { u } = p.local(lp);
         const key = sideKey(p, u); st.wet.add(key);
         const gm = A2.mesh(new TH.PlaneGeometry(p.weld ? 0.1 : 0.06, p.weld ? 0.28 : 0.03), A2.mat('gelfilm', { color: 0x9fd8ff, transparent: true, opacity: 0.45, roughness: 0.05, metalness: 0 }), 0, 0, 0);
-        gm.rotation.x = -Math.PI / 2; gm.castShadow = false; const c = p.weld ? p.world(u < 0 ? -70 : 70, 150) : lp.clone().setY(p.topY); gm.position.copy(c); gm.position.y = p.topY + 0.0008; p.obj.add(gm);
+        gm.castShadow = false;
+        if (p.curved) { const c = p.world(u < 0 ? -70 : 70, 150), n = p.normal(u < 0 ? -70 : 70, 150); gm.position.copy(c).addScaledVector(n, 0.0015); p.obj.add(gm); gm.lookAt(p.obj.localToWorld(c.clone().add(n))); gm.rotateZ(Math.PI / 2); }
+        else { gm.rotation.x = -Math.PI / 2; const c = p.weld ? p.world(u < 0 ? -70 : 70, 150) : lp.clone().setY(p.topY); gm.position.copy(c); gm.position.y = p.topY + 0.0008; p.obj.add(gm); }
         (st.gels[p.id] = st.gels[p.id] || []).push(gm);
         A2.sound('spray'); A2.toast(L2(`Couplant applied on the ${A2.T2(p.name)}${p.weld ? (u < 0 ? ' (side A)' : ' (side B)') : ''}.`, `Couplant appliqué sur le ${A2.T2(p.name)}${p.weld ? (u < 0 ? ' (côté A)' : ' (côté B)') : ''}.`));
       }
@@ -260,6 +286,7 @@
         if (!st.connected || st.probe !== pd.id) { A2.toast(L2('Connect this probe to the instrument first.', 'Connectez d’abord ce traducteur à l’appareil.'), 'bad'); return true; }
         if (f.dist > 1.9) { A2.toast(L2('Come closer to the part.', 'Approchez-vous de la pièce.')); return true; }
         if (p.id === 'v1' && !st.v1.placedOn) { A2.toast(L2('Put the block on the table first.', 'Posez d’abord le bloc sur la table.')); return true; }
+        { const ip = new TH.Vector3(); st.inst.obj.getWorldPosition(ip); if (ip.distanceTo(f.point) > 2.4) { A2.toast(L2('The cable is too short: take the flaw detector with you (left hand).', 'Le câble est trop court : emportez l’appareil avec vous (main gauche).'), 'bad'); return true; } }
         startContact(A2, p, f.point);
         return true;
       }
@@ -277,13 +304,13 @@
         const it = A2.itemById(st.probe); st.probeHand = it.hand;
         A2.scene.attach(it.obj); placeProbe();
         A2.capture({
-          hideHand: st.probeHand,
+          handAt: () => st.probeObj.getWorldPosition(new TH.Vector3()),
           prompt: () => [[L2('Mouse', 'Souris'), L2('slide the probe', 'glisser le traducteur')], ['T', L2('turn the probe round', 'retourner le traducteur')], [L2('Wheel', 'Molette'), L2('gain ±1 dB', 'gain ±1 dB')], ['R', L2('record the echo', 'enregistrer l’écho')], ['Tab', L2('instrument controls', 'réglages de l’appareil')], [L2('Click / G', 'Clic / G'), L2('lift the probe', 'lever le traducteur')]],
-          move: (A3, dx, dy) => { const c = st.contact; if (!c) return; const yaw = A3.player.yaw; const pr = new TH.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), fw = new TH.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)); const mv = pr.multiplyScalar(dx * 0.35).add(fw.multiplyScalar(-dy * 0.35)); const q = new TH.Quaternion(); p.obj.getWorldQuaternion(q); mv.applyQuaternion(q.invert()); c.u += mv.x; c.w += mv.z; clampContact(); placeProbe(); },
+          move: (A3, dx, dy) => { const c = st.contact; if (!c) return; const yaw = A3.player.yaw; const pr = new TH.Vector3(Math.cos(yaw), 0, -Math.sin(yaw)), fw = new TH.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)); const mv = pr.multiplyScalar(dx * 0.35).add(fw.multiplyScalar(-dy * 0.35)); const q = new TH.Quaternion(); p.obj.getWorldQuaternion(q); mv.applyQuaternion(q.invert()); c.u += mv.x; c.w += p.curved ? dy * 0.35 : mv.z; clampContact(); placeProbe(); },
           key: (A3, code) => { if (code === 'KeyT') { st.contact.dir *= -1; clampContact(); placeProbe(); A3.sound('click'); return true; } if (code === 'KeyG' || code === 'KeyE') { endContact(A3); return true; } if (code === 'KeyR') { self.onRecord(A3); return true; } if (code === 'Tab') { self.instrument(A3); return true; } if (code === 'KeyH' || code === 'KeyM') return false; return true; },
           click: (A3, down) => { if (down) endContact(A3); }
         });
-        A2.screen(st.cv, L2('A-scan (live)', 'A-scan (direct)'));
+        if (!A2.holding('inst')) A2.screen(st.cv, L2('A-scan (live)', 'A-scan (direct)')); // in the hand, the instrument's own screen is enough
         if (p.weld) checkGain(A2);
       }
       function clampContact() {
@@ -293,7 +320,9 @@
       }
       function placeProbe() {
         const c = st.contact; const o = st.probeObj; const wpos = c.p.world(c.u, c.w); c.p.obj.localToWorld(wpos);
-        o.position.copy(wpos); const q = new TH.Quaternion(); c.p.obj.getWorldQuaternion(q); o.quaternion.copy(q); o.rotateY(c.dir > 0 ? -Math.PI / 2 : Math.PI / 2);
+        o.position.copy(wpos); const q = new TH.Quaternion(); c.p.obj.getWorldQuaternion(q);
+        if (c.p.curved) { const n = c.p.normal(c.u, c.w).applyQuaternion(q); o.quaternion.setFromUnitVectors(new TH.Vector3(0, 1, 0), n); } else o.quaternion.copy(q);
+        o.rotateY(c.dir > 0 ? -Math.PI / 2 : Math.PI / 2);
         // the camera follows the probe softly
         const cam = A.camera.position; const dx = wpos.x - cam.x, dz = wpos.z - cam.z, dy = wpos.y - cam.y;
         A.look(Math.atan2(-dx, -dz), Math.atan2(dy, Math.hypot(dx, dz)));

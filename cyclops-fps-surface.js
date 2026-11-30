@@ -380,7 +380,7 @@
         st.placed = { u: f.uv.x, v: f.uv.y, axis: across ? 90 : 0, it };
         A2.scene.attach(it.obj); placeYoke();
         A2.capture({
-          hideHand: it.hand,
+          handAt: () => it.obj.getWorldPosition(new TH.Vector3()).add(new TH.Vector3(0, 0.2, 0)),
           prompt: () => [[A2.L('Hold left click', 'Maintenir clic gauche'), A2.L('current ON (magnetise)', 'courant (magnétiser)')], [A2.L('Right click / C', 'Clic droit / C'), A2.L('ink from the left hand', 'liqueur de la main gauche')], [A2.L('Mouse', 'Souris'), A2.L('move the yoke', 'déplacer l’électroaimant')], ['T', A2.L('turn 90°', 'tourner de 90°')], ['G / E', A2.L('lift the yoke', 'lever l’électroaimant')]],
           move: (A3, dx, dy) => { if (st.on) return; const p = st.placed; const yw = A3.player.yaw - P.g.rotation.y; const mx = Math.cos(yw) * dx + Math.sin(yw) * dy, mz = -Math.sin(yw) * dx + Math.cos(yw) * dy; p.u = Math.max(0.15, Math.min(0.85, p.u + mx * 0.0012)); p.v = Math.max(0.2, Math.min(0.8, p.v - mz * 0.0016)); placeYoke(); },
           key: (A3, code) => { if (code === 'KeyT') { if (!st.on) { st.placed.axis = st.placed.axis ? 0 : 90; placeYoke(); A3.sound('click'); } return true; } if (code === 'KeyG' || code === 'KeyE') { lift(A3); return true; } if (code === 'KeyC') return false; if (code === 'KeyH' || code === 'KeyM' || code === 'KeyR') return false; return true; },

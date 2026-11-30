@@ -26,22 +26,36 @@
     /* hall */
     const floor = A.mesh(new T.PlaneGeometry(64, 44), new T.MeshStandardMaterial({ map: concrete, roughness: 0.9 }), 0, 0, 0, sc); floor.rotation.x = -Math.PI / 2; floor.castShadow = false; A.surface(floor);
     const wallM = new T.MeshStandardMaterial({ map: corr, color: 0xc9d1d8, metalness: 0.35, roughness: 0.6, side: T.DoubleSide });
-    [[0, 4.5, -22, 64, 0], [0, 4.5, 22, 64, 0], [-32, 4.5, 0, 44, Math.PI / 2], [32, 4.5, 0, 44, Math.PI / 2]].forEach(([x, y, z, w, ry]) => { const m = A.mesh(new T.PlaneGeometry(w, 9), wallM, x, y, z, sc); m.rotation.y = ry; m.castShadow = false; A.surface(m); });
+    // south half = roofed workshop shed (9 m walls); north half = open-air process area behind a 2.4 m wall
+    [[0, 4.5, -22, 64, 0, 9], [0, 1.2, 22, 64, 0, 2.4], [-32, 4.5, -11, 22, Math.PI / 2, 9], [32, 4.5, -11, 22, Math.PI / 2, 9], [-32, 1.2, 11, 22, Math.PI / 2, 2.4], [32, 1.2, 11, 22, Math.PI / 2, 2.4]].forEach(([x, y, z, w, ry, h]) => { const m = A.mesh(new T.PlaneGeometry(w, h), wallM, x, y, z, sc); m.rotation.y = ry; m.castShadow = h > 3; A.surface(m); });
+    { const roofM = mat('roof', { color: 0x6d7782, metalness: 0.5, roughness: 0.6, side: T.DoubleSide }); const r = A.mesh(new T.PlaneGeometry(64, 22), roofM, 0, 9, -11, sc); r.rotation.x = Math.PI / 2; r.castShadow = true; r.receiveShadow = false;
+      for (let x = -28; x <= 28; x += 8) { const sk = A.mesh(new T.PlaneGeometry(2.2, 20), mat('skyl', { color: 0xe8f2ff, emissive: 0xbfd6ee, emissiveIntensity: 0.5, transparent: true, opacity: 0.6, side: T.DoubleSide }), x + 4, 8.98, -11, sc); sk.rotation.x = Math.PI / 2; sk.castShadow = false; } }
+    // ground outside the plant and a distant refinery skyline
+    { const g = A.mesh(new T.PlaneGeometry(700, 700), mat('dirt', { color: 0x9b917c, roughness: 1 }), 0, -0.02, 0, sc); g.rotation.x = -Math.PI / 2; g.castShadow = false; g.receiveShadow = false;
+      const steelF = mat('farsteel', { color: 0xa9b2bb, metalness: 0.7, roughness: 0.35 }), whiteF = mat('fartank', { color: 0xe3e6e8, metalness: 0.3, roughness: 0.5 }), rustF = mat('farrust', { color: 0x8a6a52, roughness: 0.8 });
+      const far = (x, z) => Math.hypot(x, z) > 48;
+      const R = rng(42);
+      for (let i = 0; i < 26; i++) { const a = -0.2 + R() * (Math.PI + 0.4), d = 60 + R() * 110; const x = Math.cos(a) * d, z = Math.sin(a) * d + 10; if (!far(x, z)) continue; const h = 14 + R() * 30, r = 0.8 + R() * 2.2; const c = cyl(r, r, h, steelF, x, h / 2, z, sc, 14); c.castShadow = false; for (let k = 1; k < 4; k++) { const pl = cyl(r + 0.5, r + 0.5, 0.2, rustF, x, h * k / 4, z, sc, 14); pl.castShadow = false; } }
+      for (let i = 0; i < 9; i++) { const a = R() * Math.PI, d = 70 + R() * 90; const x = Math.cos(a) * d, z = Math.sin(a) * d + 15; const r = 6 + R() * 8; const t = cyl(r, r, 8 + R() * 6, whiteF, x, 5, z, sc, 28); t.castShadow = false; }
+      for (let i = 0; i < 5; i++) { const a = 0.3 + R() * 2.5, d = 80 + R() * 60; const s = A.sph(5 + R() * 3, whiteF, Math.cos(a) * d, 9, Math.sin(a) * d + 10, sc); s.castShadow = false; }
+      for (let i = 0; i < 6; i++) { const z = 34 + i * 9; const rk = box(90 + R() * 60, 0.6, 2.5, steelF, (R() - 0.5) * 40, 6 + (i % 2) * 2, z, sc); rk.castShadow = false; for (let k = 0; k < 4; k++) { const p = cyl(0.35, 0.35, 90, mat('farpipe', { color: [0x8f9aa5, 0xc9ced3, 0x6f7a63, 0xb5a07a][k] , metalness: 0.6, roughness: 0.4 }), rk.position.x, rk.position.y + 0.6 + k * 0.05, z - 0.9 + k * 0.6, sc, 10); p.rotation.z = Math.PI / 2; p.castShadow = false; } }
+      const fl = cyl(0.8, 1.2, 55, rustF, -70, 27.5, 110, sc, 10); fl.castShadow = false; const flame = A.sph(2.4, mat('flame', { color: 0xffa040, emissive: 0xff7a00, emissiveIntensity: 3 }), -70, 57, 110, sc); flame.scale.y = 1.8; flame.castShadow = false; }
     A.solidBox(-33, 33, -23, -22, 0, 9); A.solidBox(-33, 33, 22, 23, 0, 9); A.solidBox(-33, -32, -23, 23, 0, 9); A.solidBox(32, 33, -23, 23, 0, 9);
     const dado = mat('dado', { color: 0x3f5f7a, roughness: 0.7 });
     [[0, 0.6, -21.95, 64, 1.2, 0.02], [0, 0.6, 21.95, 64, 1.2, 0.02], [-31.95, 0.6, 0, 0.02, 1.2, 44], [31.95, 0.6, 0, 0.02, 1.2, 44]].forEach(([x, y, z, w, h, d]) => box(w, h, d, dado, x, y, z, sc).castShadow = false);
     // roof trusses and columns
     const beam = mat('beam', { color: 0x2f5d8c, metalness: 0.5, roughness: 0.5 });
     for (let x = -28; x <= 28; x += 8) {
-      box(0.3, 0.5, 44, beam, x, 8.6, 0, sc).castShadow = false;
-      [-21.7, 21.7].forEach((z) => { const c = box(0.35, 8.8, 0.35, beam, x, 4.4, z, sc); A.solid(c); });
+      box(0.3, 0.5, 22, beam, x, 8.6, -11, sc).castShadow = false;
+      [[-21.7, 8.8], [0, 8.8], [21.7, 2.6]].forEach(([z, h]) => { const c = box(0.35, h, 0.35, beam, x, h / 2, z, sc); A.solid(c); });
     }
-    for (let z = -16; z <= 16; z += 8) box(64, 0.25, 0.2, beam, 0, 8.3, z, sc).castShadow = false;
+    for (let z = -16; z <= 0; z += 8) box(64, 0.25, 0.2, beam, 0, 8.3, z, sc).castShadow = false;
+    box(64, 0.6, 0.3, beam, 0, 8.7, 0, sc);
     // skylights and high-bay lamps
     const lampM = mat('lamp', { color: 0xffffff, emissive: 0xfff4dd, emissiveIntensity: 2.2 });
-    for (let x = -24; x <= 24; x += 12) for (let z = -14; z <= 14; z += 14) { const l = cyl(0.35, 0.5, 0.25, lampM, x, 7.6, z, sc); l.castShadow = false; }
-    sc.add(new T.HemisphereLight(0xe4ecf5, 0x55534d, 1.25));
-    const sun = new T.DirectionalLight(0xfff3e0, 1.7); sun.position.set(14, 30, 10); sun.castShadow = true;
+    for (let x = -24; x <= 24; x += 12) for (let z = -16; z <= -4; z += 12) { const l = cyl(0.35, 0.5, 0.25, lampM, x, 7.6, z, sc); l.castShadow = false; }
+    sc.add(new T.HemisphereLight(0xdfeaf7, 0x6b6253, 0.95));
+    const sun = new T.DirectionalLight(0xfff0d6, 2.6); sun.position.set(18, 34, 26); sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 26, bottom: -26, near: 1, far: 80 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     sc.add(sun);
     [[-20, -12], [0, -12], [21, -10], [-16, 11], [12, 11], [28, 10]].forEach(([x, z]) => { const p = new T.PointLight(0xfff1dc, 26, 22, 1.2); p.position.set(x, 6.5, z); sc.add(p); });
@@ -170,7 +184,25 @@
     W.pv.plate = box(0.32, 0.22, 0.01, mat('steel'), 2.4, 0.75, 0.96, vg);
     W.pv.earth = box(0.03, 0.03, 0.6, mat('copper'), -2.4, 0.08, 1.2, vg);
     noz(-3.0, 1.75, -1.1, 0.07, 0.4, Math.PI / 2, 0);
+    // visible weld seams: circumferential, head-to-shell and one longitudinal seam
+    const seamM = mat('seam', { color: 0x8c9196, metalness: 0.65, roughness: 0.55 });
+    const seam = (parent, x, r, y = 1.75) => { const s = A.mesh(new T.TorusGeometry(r + 0.004, 0.011, 6, 64), seamM, x, y, 0, parent); s.rotation.y = Math.PI / 2; s.castShadow = false; return s; };
+    [-3.45, -1.2, 1.2, 3.45].forEach((x) => seam(vg, x, 1.1));
+    { const ls = box(2.3, 0.01, 0.022, seamM, -2.3, 2.857, 0, vg); ls.castShadow = false; }
     W.pv.g = vg; W.pv.shell = shell; W.pv.heads = [h1, h2];
+    // separator V-201 (outdoor, wall 20 mm): circumferential weld C2 at its centre is the outdoor UT job
+    W.sep = { R: 1.0, y: 1.45, weldX: 0 };
+    { const g = group(-5.5, 0, 7.6, sc); const shM = mat('sep', { color: 0xc7ccd1, metalness: 0.8, roughness: 0.28 });
+      const sh = cyl(1.0, 1.0, 6, shM, 0, 1.45, 0, g, 48); sh.rotation.z = Math.PI / 2;
+      const hg = new T.SphereGeometry(1.0, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2);
+      const a = A.mesh(hg, shM, 3, 1.45, 0, g); a.rotation.z = -Math.PI / 2; a.scale.set(1, 0.5, 1); const b = A.mesh(hg, shM, -3, 1.45, 0, g); b.rotation.z = Math.PI / 2; b.scale.set(1, 0.5, 1);
+      [-2, 2].forEach((x) => { box(0.3, 0.75, 1.7, mat('dark'), x, 0.375, 0, g); });
+      [-2.97, 0, 2.97].forEach((x) => seam(g, x, 1.0, 1.45));
+      const cap = A.mesh(new T.TorusGeometry(1.006, 0.014, 6, 80), mat('seamc', { color: 0x7e8388, metalness: 0.55, roughness: 0.6 }), 0, 1.45, 0, g); cap.rotation.y = Math.PI / 2; cap.castShadow = false;
+      const n1 = cyl(0.12, 0.12, 0.5, mat('steel'), 1.6, 2.6, 0, g, 16); void n1; cyl(0.2, 0.2, 0.05, mat('steel'), 1.6, 2.85, 0, g, 20);
+      const n2 = cyl(0.1, 0.1, 0.45, mat('steel'), -1.6, 1.45, 1.15, g, 16); n2.rotation.x = Math.PI / 2;
+      const tag = A.label('V-201', 0.5, 0.18, { bg: '#f2b705', size: 120 }); tag.position.set(-2.0, 0.62, 0.86); g.add(tag);
+      W.sep.g = g; W.sep.shell = sh; W.sep.cap = cap; A.solid(g); A.surface(sh); }
     A.solid(vg); A.surface(shell);
     // platform with stairs along the vessel side (z = 10.6..12.2, top 2.3 m)
     const grate = mat('grate', { color: 0x5a636b, metalness: 0.6, roughness: 0.5 });
@@ -186,7 +218,8 @@
     // fire-tube boiler
     W.boiler = {};
     const bg = group(-10, 0, 15, sc);
-    const bsh = cyl(1.05, 1.05, 5, mat('boiler', { color: 0x8c949c, metalness: 0.45, roughness: 0.55 }), 0, 1.45, 0, bg, 40); bsh.rotation.z = Math.PI / 2;
+    [-1.2, 1.2].forEach((x) => { const s = A.mesh(new T.TorusGeometry(1.055, 0.011, 6, 64), mat('seam'), x, 1.45, 0, bg); s.rotation.y = Math.PI / 2; s.castShadow = false; });
+    const bsh = cyl(1.05, 1.05, 5,mat('boiler', { color: 0x8c949c, metalness: 0.45, roughness: 0.55 }), 0, 1.45, 0, bg, 40); bsh.rotation.z = Math.PI / 2;
     const front = cyl(1.06, 1.06, 0.08, mat('dark'), -2.5, 1.45, 0, bg, 40); front.rotation.z = Math.PI / 2;
     const back = cyl(1.06, 1.06, 0.08, mat('dark'), 2.5, 1.45, 0, bg, 40); back.rotation.z = Math.PI / 2;
     const burner = group(-2.8, 1.25, 0, bg); { const b1 = cyl(0.25, 0.3, 0.5, mat('red'), 0, 0, 0, burner); b1.rotation.z = Math.PI / 2; box(0.4, 0.4, 0.5, mat('red'), -0.35, 0.1, 0, burner); }
