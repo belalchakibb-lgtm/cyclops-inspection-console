@@ -229,7 +229,7 @@
   const GFX = window.CYFPS_GFX || null;
   function mesh(geo, m, x = 0, y = 0, z = 0, parent) { const o = new THREE.Mesh(geo, typeof m === 'string' ? mat(m) : m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; if (GFX) GFX.patch(o.material); if (parent) parent.add(o); return o; }
   // small objects (tools, instruments, furniture parts) get rounded edges that catch the light; thin plates and big boxes stay sharp
-  const boxGeo = (w, h, d) => { const mn = Math.min(w, h, d), mx = Math.max(w, h, d); return GFX && mn >= 0.008 && mx <= 0.8 ? GFX.roundedBox(THREE, w, h, d, Math.min(0.012, mn * 0.22)) : new THREE.BoxGeometry(w, h, d); };
+  const boxGeo = (w, h, d) => { const mn = Math.min(w, h, d), mx = Math.max(w, h, d); return GFX && mn >= 0.015 && mx <= 0.8 ? GFX.roundedBox(THREE, w, h, d, Math.min(0.012, mn * 0.22)) : new THREE.BoxGeometry(w, h, d); };
   const box = (w, h, d, m, x, y, z, parent) => mesh(boxGeo(w, h, d), m, x, y, z, parent);
   const cyl = (rt, rb, h, m, x, y, z, parent, seg = 20) => mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m, x, y, z, parent);
   const sph = (r, m, x, y, z, parent) => mesh(new THREE.SphereGeometry(r, 16, 12), m, x, y, z, parent);
@@ -413,6 +413,7 @@
     const f = S.focus;
     if (at) pos = at.pos.clone(), rotY = at.rotY != null ? at.rotY : rotY, slotT = at.target || null;
     else if (f && f.ref && !isItem(f.ref) && f.ref.accepts && f.ref.accepts(it)) { slotT = f.ref; pos = new THREE.Vector3(...(slotT.slot || [f.point.x, f.point.y, f.point.z])); if (slotT.slotRot != null) rotY = slotT.slotRot; }
+    else if (f && f.ref && f.ref.keepClear && f.dist < 3) { pos = f.ref.keepClear(f.point); toast(L('Put down beside the test plate: nothing may lie on the area under test.', 'Posé à côté de la plaque : rien ne doit rester sur la zone contrôlée.')); }
     else if (f && f.normal.y > 0.6 && f.dist < 3) pos = f.point.clone();
     else {
       const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw); const x = S.p.x + fx * 0.7, z = S.p.z + fz * 0.7;

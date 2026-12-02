@@ -30,8 +30,9 @@
     const esmall = document.createElement('canvas'); esmall.width = GX; esmall.height = GY; const esg = esmall.getContext('2d');
     const tex = new TH.CanvasTexture(cv); tex.colorSpace = TH.SRGBColorSpace; tex.anisotropy = 4;
     const etex = new TH.CanvasTexture(ev); etex.colorSpace = TH.SRGBColorSpace;
-    const mt = new TH.MeshStandardMaterial({ map: tex, emissiveMap: etex, emissive: 0xffffff, emissiveIntensity: 0, metalness: 0.45, roughness: 0.55 });
-    const top = A.mesh(geo, mt, 0, 0.012, 0, g);
+    // the painted layer sits just above the steel and wins the depth test, so cleaning, penetrant, developer and particles always show
+    const mt = new TH.MeshStandardMaterial({ map: tex, emissiveMap: etex, emissive: 0xffffff, emissiveIntensity: 0, metalness: 0.45, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const top = A.mesh(geo, mt, 0, 0.0124, 0, g);
     A.add(g);
     const N = GX * GY; const L = { dirt: new Float32Array(N), wet: new Float32Array(N), pen: new Float32Array(N), dev: new Float32Array(N), paint: new Float32Array(N), ink: new Float32Array(N), inkT: new Float32Array(N), wipe: new Float32Array(N), cov: new Uint8Array(N) };
     const P = { g, top, L, fluo: !!fluo, flaws: [], dirty: true, tex, etex, mt, glow: 0, mode: 'pt' };
@@ -79,6 +80,8 @@
       f.pin = 0; f.show = 0; f.acc = 0; f.world = f.cells.map(([u, v]) => P.uvToWorld(u, v));
       P.flaws.push(f); return f;
     };
+    // a spot on the bench just in front of the plate, at the same height as the clicked point along the weld
+    P.beside = (p) => { const l = g.worldToLocal(p.clone()); const me = window.CYFPS._.S.p; const side = me ? Math.sign(g.worldToLocal(me.clone()).z) || 1 : 1; const out = g.localToWorld(new TH.Vector3(Math.max(-0.17, Math.min(0.17, l.x)), 0, 0.24 * side)); out.y = g.position.y; return out; }; // on the side facing the inspector
     P.flawAvg = (f, arr) => f.idx.reduce((s, c) => s + arr[c], 0) / f.idx.length;
     A.frame(() => P.compose());
     return P;
@@ -127,7 +130,7 @@
   function rag(A, at, P, st, opts = {}) {
     const g = A.group(); A.box(0.13, 0.012, 0.11, A.mat('rag', { color: 0xf2f2ee, roughness: 1 }), 0, 0.006, 0, g);
     const it = A.item({ id: 'rag', name: ['Lint-free cloth', 'Chiffon non pelucheux'], obj: g, at, grip: { p: [0, -0.02, -0.03], r: [0.4, 0, 0] }, hold: true, info: ['Dry: first wipe of the excess. Lightly moistened with cleaner: final wipe. Never flood the surface.', 'Sec : premier essuyage de l’excès. Légèrement humecté de nettoyant : essuyage final. Ne jamais inonder la surface.'],
-      usePrompt: () => (it.damp > 0 ? A.L('hold to wipe (damp cloth)', 'maintenir pour essuyer (chiffon humide)') : A.L('hold to wipe (dry cloth)', 'maintenir pour essuyer (chiffon sec)')),
+      usePrompt: () => { const base = it.damp > 0 ? A.L('hold to wipe (damp cloth)', 'maintenir pour essuyer (chiffon humide)') : A.L('hold to wipe (dry cloth)', 'maintenir pour essuyer (chiffon sec)'); return opts.progress ? base + opts.progress(A) : base; },
       use: (A2, f, phase, dt) => { if (!f || f.ref !== st.plateT || f.dist > 1.5) return; if (phase === 'down') A2.sound('place'); opts.wipe(A2, f, dt || 0.016, it.damp > 0); } });
     it.damp = 0; return it;
   }
@@ -177,7 +180,7 @@
       const bench = fluo ? W.booth.bench : W.bench;
       const pos = fluo ? [bench.x, bench.h, bench.z] : [bench.x - 0.3, bench.h, bench.z];
       const P = st.P = paintPlate(A, pos, fluo ? Math.PI / 2 : 0, fluo); P.mode = 'pt';
-      st.plateT = A.target({ id: 'plate', name: ['Weld test plate', 'Tôle soudée d’essai'], obj: P.g });
+      st.plateT = A.target({ id: 'plate', name: ['Weld test plate', 'Tôle soudée d’essai'], obj: P.g, keepClear: (p) => P.beside(p) });
       // contamination: oily patches over the weld zone
       for (let n = 0; n < 9; n++) P.disc({ x: 0.08 + Math.random() * 0.84, y: 0.4 + Math.random() * 0.2 }, 10 + Math.random() * 8, (c, w) => { P.L.dirt[c] = Math.min(1, P.L.dirt[c] + w); });
       for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) if (band(j / GY) && Math.random() < 0.05) P.L.dirt[j * GX + i] = Math.max(P.L.dirt[j * GX + i], 0.5);
@@ -222,9 +225,10 @@
       });
       devC.info = ['Developer: shake it (F) before use. A thin white layer draws the penetrant out of the flaws.', 'Révélateur : agitez-le (F) avant usage. Une fine couche blanche attire le pénétrant hors des défauts.'];
       devC.onPick = () => {}; st.devItem = devC;
-      const r = rag(A, off(0.3, -0.3), P, st, { wipe: (A2, f, dt, damp) => {
+      const r = rag(A, off(0.3, -0.3), P, st, { progress: (A2) => (!A2.isDone('pen') && !A2.isDone('clean') ? A2.L(` — weld zone clean: ${Math.round((1 - P.bandAvg(P.L.dirt, 0.15)) * 100)} %`, ` — zone de soudure propre : ${Math.round((1 - P.bandAvg(P.L.dirt, 0.15)) * 100)} %`) : ''), wipe: (A2, f, dt, damp) => {
         if (!f.uv) return;
         const penPhase = A2.isDone('pen');
+        if (!penPhase && !A2.isDone('clean')) { let oilyDry = 0; P.disc(f.uv, 9, (c) => { if (P.L.dirt[c] > 0.15 && P.L.wet[c] <= 0.05) oilyDry++; }); if (oilyDry > 30 && !st.dryHint) { st.dryHint = true; A2.toast(A2.L('A dry cloth alone does not remove oil: spray cleaner on the dirty area first, then wipe while it is wet.', 'Un chiffon sec seul n’enlève pas l’huile : pulvérisez d’abord le nettoyant sur la zone sale, puis essuyez tant qu’elle est humide.')); } }
         if (penPhase && !A2.isDone('dwell')) A2.mistake('sequence', A2.L('Excess removed before the end of the dwell time.', 'Excès éliminé avant la fin de l’imprégnation.'), A2.L('The penetrant had no time to enter the flaws.', 'Le pénétrant n’a pas eu le temps d’entrer dans les défauts.'), 'dwell');
         if (penPhase && !st.removing) { st.removing = true; const left = A2.timerLeft('dwell'); const frac = left == null ? 1 : Math.max(0, 1 - left / (600 / k)); st.flaws.forEach((fl) => { fl.pin = Math.min(1, P.flawAvg(fl, P.L.pen) > 0.4 ? frac : 0); }); A2.clearTimer('dwell'); }
         if (penPhase && A2.isDone('dev')) return;
@@ -233,7 +237,7 @@
           P.L.pen[c] = damp ? P.L.pen[c] * Math.max(0, 1 - w * dt * 14) : Math.max(Math.min(P.L.pen[c], 0.14), P.L.pen[c] * Math.max(0, 1 - w * dt * 10)); P.L.wipe[c] += w * dt * (damp ? 1 : 0.3);
         });
         if (penPhase && damp) st.flaws.forEach((fl) => { const over = P.flawAvg(fl, P.L.wipe); if (over > 2.2) { fl.pin *= 1 - dt * 0.6; if (!st.over) { st.over = true; A2.mistake('technique', A2.L('Over-removal: too much wiping with the moistened cloth.', 'Sur-élimination : trop d’essuyage au chiffon humide.'), A2.L('Repeated damp wiping pulls penetrant out of shallow flaws.', 'Des essuyages humides répétés retirent le pénétrant des défauts peu profonds.')); } } });
-        if (!penPhase && !A2.isDone('clean') && P.bandAvg(P.L.dirt, 0.15) < 0.05) { A2.done('clean'); A2.timer('dry', A2.L('drying', 'séchage'), 25 / Math.sqrt(k), (A3) => { P.L.wet.fill(0); P.dirty = true; A3.done('dry'); }); }
+        if (!penPhase && !A2.isDone('clean') && P.bandAvg(P.L.dirt, 0.15) < 0.08) { A2.done('clean'); A2.timer('dry', A2.L('drying', 'séchage'), 25 / Math.sqrt(k), (A3) => { P.L.wet.fill(0); P.dirty = true; A3.done('dry'); }); }
         if (penPhase && !A2.isDone('remove') && P.bandMean(P.L.pen) < 0.09) { if (!r.everDamp) A2.mistake('technique', A2.L('Final removal without a moistened cloth.', 'Élimination finale sans chiffon humecté.'), A2.L('A light final wipe with a cloth moistened with remover leaves a clean background.', 'Un dernier essuyage léger au chiffon humecté laisse un fond propre.'), 'nodamp'); A2.done('remove'); }
         if (damp) r.everDamp = true;
         if (damp) { r.damp = Math.max(0, r.damp - dt * 0.25); }
@@ -332,7 +336,7 @@
       const bench = fluo ? W.booth.bench : W.bench;
       const pos = fluo ? [bench.x, bench.h, bench.z] : [bench.x - 0.3, bench.h, bench.z];
       const P = st.P = paintPlate(A, pos, fluo ? Math.PI / 2 : 0, fluo); P.mode = 'mt';
-      st.plateT = A.target({ id: 'plate', name: ['Weld test plate', 'Tôle soudée d’essai'], obj: P.g });
+      st.plateT = A.target({ id: 'plate', name: ['Weld test plate', 'Tôle soudée d’essai'], obj: P.g, keepClear: (p) => P.beside(p) });
       for (let n = 0; n < 7; n++) P.disc({ x: 0.08 + Math.random() * 0.84, y: 0.4 + Math.random() * 0.2 }, 10 + Math.random() * 8, (c, w) => { P.L.dirt[c] = Math.min(1, P.L.dirt[c] + w); });
       const all = cur === 'dc' ? ['crackL', 'crackT', 'toe', 'sub'] : ['crackL', 'crackT', 'toe'];
       let kinds = opts.def === 'none' ? [] : pick(opts.def, all);

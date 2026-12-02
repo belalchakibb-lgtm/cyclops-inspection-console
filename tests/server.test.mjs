@@ -730,3 +730,13 @@ test('simulator props: every placed CC0 model is on disk, credited, and the serv
   assert.ok(re.test('/models/polyhaven/Barrel_01/Barrel_01_1k.gltf')); assert.ok(re.test('/models/polyhaven/Barrel_01/textures/Barrel_01_diff_1k.jpg'));
   for (const bad of ['/models/polyhaven/../server.mjs', '/models/polyhaven/x/../../.env', '/models/polyhaven/a/b/c.gltf', '/models/polyhaven/a/x.js']) assert.ok(!re.test(bad), bad);
 });
+
+test('PT / MT plate: the painted layer is drawn above the steel and nothing can be put down on the area under test', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const surf = await readFile(new URL('../cyclops-fps-surface.js', import.meta.url), 'utf8');
+  assert.match(surf, /polygonOffset: true, polygonOffsetFactor: -2/);
+  assert.match(surf, /A\.mesh\(geo, mt, 0, 0\.0124, 0, g\)/);
+  assert.equal((surf.match(/keepClear: \(p\) => P\.beside\(p\)/g) || []).length, 2);
+  const core = await readFile(new URL('../cyclops-fps.js', import.meta.url), 'utf8');
+  assert.match(core, /mn >= 0\.015 && mx <= 0\.8/); assert.match(core, /f\.ref\.keepClear && f\.dist < 3/);
+});

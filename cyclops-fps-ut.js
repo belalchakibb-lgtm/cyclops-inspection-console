@@ -220,9 +220,9 @@
       A.box(0.15, 0.02, 0.3, plM, -0.0875, 0.01, 0, wp); A.box(0.15, 0.02, 0.3, plM, 0.0875, 0.01, 0, wp);
       const cap = A.cyl(0.0125, 0.0125, 0.3, A.mat('weld', { color: 0x6e7176, metalness: 0.6, roughness: 0.6 }), 0, 0.02, 0, wp, 16); cap.rotation.x = Math.PI / 2; cap.scale.set(1, 1, 0.2); cap.scale.set(1, 0.2, 1);
       const scale = A.canvasTex((g, w, h) => { g.fillStyle = 'rgba(0,0,0,0)'; g.clearRect(0, 0, w, h); g.fillStyle = '#111'; g.font = 'bold 22px sans-serif'; for (let i = 0; i <= 300; i += 10) { const y = i / 300 * (h - 1); g.fillRect(0, y, i % 50 ? 14 : 30, 2); if (i % 50 === 0) g.fillText(String(i), 34, Math.min(h - 4, y + 8)); } }, 80, 600);
-      const sm = A.mesh(new TH.PlaneGeometry(0.02, 0.3), new TH.MeshBasicMaterial({ map: scale, transparent: true }), -0.14, 0.0205, 0, wp); sm.rotation.x = -Math.PI / 2; sm.castShadow = false;
-      const sa = A.label('A', 0.03, 0.03, { size: 300 }); sa.rotation.x = -Math.PI / 2; sa.position.set(-0.12, 0.0206, -0.13); wp.add(sa);
-      const sb = A.label('B', 0.03, 0.03, { size: 300 }); sb.rotation.x = -Math.PI / 2; sb.position.set(0.12, 0.0206, -0.13); wp.add(sb);
+      const sm = A.mesh(new TH.PlaneGeometry(0.02, 0.3), new TH.MeshBasicMaterial({ map: scale, transparent: true }), -0.14, 0.0215, 0, wp); sm.rotation.x = -Math.PI / 2; sm.castShadow = false;
+      const sa = A.label('A', 0.03, 0.03, { size: 300 }); sa.rotation.x = -Math.PI / 2; sa.position.set(-0.12, 0.0216, -0.13); wp.add(sa);
+      const sb = A.label('B', 0.03, 0.03, { size: 300 }); sb.rotation.x = -Math.PI / 2; sb.position.set(0.12, 0.0216, -0.13); wp.add(sb);
       A.add(wp);
       st.where = opts.where === 'vessel' ? 'vessel' : 'plate';
       if (st.where === 'plate') {
