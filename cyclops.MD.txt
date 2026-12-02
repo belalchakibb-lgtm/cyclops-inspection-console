@@ -876,6 +876,12 @@ Sauvegarde des fichiers d'origine : _backup-2026-11-03/
 - Base de connaissances : nouveau type de source « Guide d'étude ASME/API » (résumé pédagogique, édition à vérifier), aussi utilisable par l'assistant principal. Nouveau test serveur (8 tests).
 - Constat : le modèle NVIDIA actuel (llama-3.2-90b-vision) est trop lent sur l'offre gratuite pour les réponses longues (délai dépassé) ; à revoir (autre modèle ou clé Anthropic).
 
+### Simulateur à la première personne (« le jeu ») : supprimé à la demande de l'utilisateur
+- Demande de l'utilisateur : « DELETE THE GAME DIDNT LIKE IT ». Supprimés : cyclops-fps.js, -gfx, -world, -pro, -props, -ut, -surface, -rt, -plant (les 15 missions, le tutoriel, le rapport AQCS du simulateur, la relecture, les ouvriers, les options), les modèles Poly Haven (models/polyhaven) et le chargeur glTF (vendor/GLTFLoader.js, vendor/BufferGeometryUtils.js).
+- Retirés aussi : la tuile « Inspecteur à la première personne » de l'unité virtuelle 3D, les entrées serveur (fichiers publics, route des modèles, types .gltf/.bin), le cache hors ligne (version v2026-12-02c), les contrôles npm run check et les 5 tests du simulateur (31 tests restants, tous réussis).
+- Conservés : l'unité virtuelle 3D (missions d'inspection, chasse aux défauts) et tous les autres modules ; dans le tableau de bord formation, les scores « simulateur » déjà enregistrés restent lisibles.
+- Récupérable : tout le code supprimé reste dans l'historique git (dernier état : commit 0df124e).
+
 ### Simulateur à la première personne : correction PT « la plaque ne se nettoie pas, le pénétrant ne se voit pas »
 - Signalé par l'utilisateur. Cause : régression de la présentation professionnelle — les petites boîtes à bords arrondis ont rendu la couche peinte de la plaque PT/MT exactement coplanaire avec l'acier dessous ; les deux surfaces se disputaient chaque pixel (rayures), et l'acier masquait le nettoyage, le pénétrant, le révélateur et les particules.
 - Corrections : couche peinte légèrement au-dessus de l'acier et prioritaire au test de profondeur ; les plaques fines (< 15 mm) gardent des faces exactes ; repères du bloc UT relevés de 1 mm. Contrôle automatique de toutes les missions : plus aucune surface plate coplanaire avec une boîte arrondie.

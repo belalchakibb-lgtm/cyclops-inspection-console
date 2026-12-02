@@ -592,43 +592,6 @@ test('live classroom over HTTP: only supervisors and admins open a class; player
   assert.equal((await fetch(`${base}/api/class/state?code=${code}`)).status, 401, 'signed-out visitors see nothing');
 });
 
-test('first-person simulator: UT echo model and file registration', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const vm = await import('node:vm');
-  const window = {};
-  vm.runInNewContext(await readFile(new URL('../cyclops-fps-ut.js', import.meta.url), 'utf8'), { window, Math, console });
-  const M = window.CYFPS_UT.model;
-  const best = (part, pr, src) => M.echoes(part, pr).filter((e) => !src || e.src.startsWith(src)).sort((a, b) => b.a - a.a)[0];
-  // R100 arc: the echo is at 100 mm and strongest with the probe index on the arc centre
-  const v1 = { T: 100, arc: { uc: 100, R: 100 }, refl: [] };
-  const centre = best(v1, { u: 100, w: 12, dir: -1, angle: 60 }, 'R100');
-  assert.ok(Math.abs(centre.S - 100) < 0.01);
-  assert.ok(centre.a > best(v1, { u: 110, w: 12, dir: -1, angle: 60 }, 'R100').a * 1.5);
-  // the instrument reads 100 mm only with the right velocity and zero
-  assert.ok(Math.abs(M.shown(100, { zero: 8, vel: 3240 }, { delay: 8, angle: 60 }) - 100) < 0.01);
-  assert.ok(Math.abs(M.shown(100, { zero: 0, vel: 3240 }, { delay: 8, angle: 60 }) - 100) > 10);
-  // a side-drilled hole is found where the beam axis crosses it
-  const ref = { T: 20, refl: [{ id: 'sdh2', u: 100, z: 10, w0: 0, w1: 40, db: 0 }] };
-  const at = 100 - 10 * Math.tan(Math.PI / 3);
-  assert.ok(best(ref, { u: at, w: 20, dir: 1, angle: 60 }).a > 5 * (best(ref, { u: at - 15, w: 20, dir: 1, angle: 60 }) || { a: 0 }).a);
-  // lack of fusion on the side-B bevel: much stronger from side A (beam square to the 30° face)
-  const lof = [{ k: 'lof', id: 'lof0', side: 1, z0: 6, z1: 13, w0: 50, w1: 80 }];
-  const part = { T: 20, refl: M.weldReflectors(20, lof) };
-  let fromA = 0, fromB = 0;
-  for (let u = 18; u <= 100; u++) { for (const e of M.echoes(part, { u: -u, w: 60, dir: 1, angle: 60 })) if (e.src === 'lof0') fromA = Math.max(fromA, e.a); for (const e of M.echoes(part, { u, w: 60, dir: -1, angle: 60 })) if (e.src === 'lof0') fromB = Math.max(fromB, e.a); }
-  assert.ok(fromA > 1.5 * fromB, `side A ${fromA} vs side B ${fromB}`);
-  // root geometry is far weaker than a root crack
-  const crack = [{ k: 'crack', id: 'c', u: 0.6, h: 3, w0: 50, w1: 80 }];
-  const pc = { T: 20, refl: M.weldReflectors(20, crack) };
-  let c = 0, g = 0; for (let u = 18; u <= 100; u++) for (const e of M.echoes(pc, { u: -u, w: 60, dir: 1, angle: 60 })) { if (e.src === 'c') c = Math.max(c, e.a); if (/^root/.test(e.src)) g = Math.max(g, e.a); }
-  assert.ok(c > 3 * g);
-  assert.equal(M.scenario('none').length, 0);
-  // every simulator file is served, cached offline and syntax-checked
-  const files = ['cyclops-fps-gfx.js', 'cyclops-fps.js', 'cyclops-fps-world.js', 'cyclops-fps-pro.js', 'cyclops-fps-props.js', 'cyclops-fps-ut.js', 'cyclops-fps-surface.js', 'cyclops-fps-rt.js', 'cyclops-fps-plant.js'];
-  const [html, sw, server, pkg] = await Promise.all(['../index.html', '../sw.js', '../server.mjs', '../package.json'].map((f) => readFile(new URL(f, import.meta.url), 'utf8')));
-  for (const f of files) { assert.ok(html.includes(`src="./${f}"`), f); assert.ok(sw.includes(`'/${f}'`), f); assert.ok(server.includes(`['/${f}', '${f}']`), f); assert.ok(pkg.includes(`node --check ${f}`), f); }
-});
-
 test('NDT academy Level II track: modules in every method, working calculators, knowledge-base passages and registration', async () => {
   const { readFile } = await import('node:fs/promises');
   const vm = await import('node:vm');
@@ -668,33 +631,6 @@ test('NDT academy Level II track: modules in every method, working calculators, 
   for (const f of ['cyclops-ndt-l2.js', 'cyclops-ndt-l2b.js']) { assert.ok(html.indexOf(`src="./${f}"`) > html.indexOf('src="./cyclops-ndt-academy.js"'), f); assert.ok(sw.includes(`'/${f}'`), f); assert.ok(server.includes(`['/${f}', '${f}']`), f); assert.ok(pkg.includes(`node --check ${f}`), f); }
 });
 
-test('first-person simulator graphics layer: quality presets, rounded boxes and surface-detail classes', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const vm = await import('node:vm');
-  const THREE = await import('../vendor/three.module.min.js');
-  const store = {};
-  const window = {};
-  vm.runInNewContext(await readFile(new URL('../cyclops-fps-gfx.js', import.meta.url), 'utf8'), { window, Math, localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } }, document: { hidden: false } });
-  const G = window.CYFPS_GFX;
-  assert.deepEqual(Object.keys(G.PRESETS), ['low', 'medium', 'high']);
-  assert.equal(G.PRESETS.low.post, false); assert.equal(G.PRESETS.high.post, true);
-  assert.equal(G.initial(false), 'high'); assert.equal(G.initial(true), 'medium');
-  G.setLevel('low', true); assert.equal(store['cyfps-quality'], 'low'); assert.equal(G.initial(false), 'low');
-  // rounded box keeps the exact outer size and gives unit normals
-  const geo = G.roundedBox(THREE, 0.24, 0.3, 0.055, 0.012);
-  const s = geo.boundingBox.getSize(new THREE.Vector3());
-  assert.ok(Math.abs(s.x - 0.24) < 1e-6 && Math.abs(s.y - 0.3) < 1e-6 && Math.abs(s.z - 0.055) < 1e-6);
-  const n = geo.attributes.normal; for (let i = 0; i < n.count; i += 7) assert.ok(Math.abs(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) - 1) < 1e-5);
-  // detail shader: metals, paints and concrete are patched, screens / transparent / textured materials are not
-  const kinds = [new THREE.MeshStandardMaterial({ metalness: 0.8 }), new THREE.MeshStandardMaterial({ roughness: 0.5 }), new THREE.MeshStandardMaterial({ roughness: 0.95, color: 0x888888 }), new THREE.MeshStandardMaterial({ transparent: true }), new THREE.MeshBasicMaterial()];
-  kinds.forEach((m) => G.patch(m));
-  assert.deepEqual(kinds.map((m) => Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey')), [true, true, true, false, false]);
-  G.setLevel('low'); assert.equal(kinds[0].customProgramCacheKey(), 'cy0'); G.setLevel('high'); assert.equal(kinds[0].customProgramCacheKey(), 'cyd2');
-  const sh = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
-  G.setLevel('high'); kinds[0].onBeforeCompile(sh);
-  assert.match(sh.vertexShader, /vCyP = position/); assert.match(sh.fragmentShader, /roughnessFactor = clamp/); assert.match(sh.fragmentShader, /normal = normalize\(abs\(cyDet\)/);
-});
-
 test('simulator results reach the training records: "sim" events per department, best score in the summary', async () => {
   const { cleanEvent, memoryStore } = await import('../training-store.mjs');
   assert.deepEqual(cleanEvent({ kind: 'sim', course: 'apvg', score: 87.4 }), { kind: 'sim', course: 'APVG', seen: null, total: null, score: 87 });
@@ -705,38 +641,3 @@ test('simulator results reach the training records: "sim" events per department,
   assert.equal(row.sims, 2); assert.equal(row.simBest, 91); assert.equal(row.attempts, 1); assert.equal(row.best, 70);
 });
 
-test('simulator professional layer: AQCS report document carries the training disclaimer and every section', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const src = await readFile(new URL('../cyclops-fps-pro.js', import.meta.url), 'utf8');
-  for (const s of ['General information', 'Equipment used', 'Safety and conditions', 'Findings', 'Location sketch', 'Observations and conclusion', 'Training assessment', 'Signatures']) assert.ok(src.includes(s), s);
-  assert.match(src, /not an inspection certificate, a qualification or a certification/);
-  assert.match(src, /id: 'tutorial', group: 'START'/);
-  const core = await readFile(new URL('../cyclops-fps.js', import.meta.url), 'utf8');
-  assert.match(core, /hook\('onResults', card, S\.lastResult\)/); assert.match(core, /dept: m\.dept, mission: m\.id/);
-});
-
-test('simulator props: every placed CC0 model is on disk, credited, and the server serves only that folder pattern', async () => {
-  const { readFile, stat } = await import('node:fs/promises');
-  const src = await readFile(new URL('../cyclops-fps-props.js', import.meta.url), 'utf8');
-  const ids = [...new Set([...src.matchAll(/\['([A-Za-z0-9_]+)', [0-9.]+,/g)].map((m) => m[1]))];
-  assert.ok(ids.length >= 12, 'models listed');
-  for (const id of ids.concat('hanging_industrial_lamp')) {
-    const g = JSON.parse(await readFile(new URL(`../models/polyhaven/${id}/${id}_1k.gltf`, import.meta.url), 'utf8'));
-    for (const u of [...(g.buffers || []), ...(g.images || [])].map((x) => x.uri)) assert.ok((await stat(new URL(`../models/polyhaven/${id}/${u}`, import.meta.url))).isFile(), `${id}/${u}`);
-  }
-  assert.match(await readFile(new URL('../models/polyhaven/README.txt', import.meta.url), 'utf8'), /CC0/);
-  const server = await readFile(new URL('../server.mjs', import.meta.url), 'utf8');
-  const re = new RegExp(server.match(/const modelFile = \/(.+?)\/\.test\(path\)/)[1]);
-  assert.ok(re.test('/models/polyhaven/Barrel_01/Barrel_01_1k.gltf')); assert.ok(re.test('/models/polyhaven/Barrel_01/textures/Barrel_01_diff_1k.jpg'));
-  for (const bad of ['/models/polyhaven/../server.mjs', '/models/polyhaven/x/../../.env', '/models/polyhaven/a/b/c.gltf', '/models/polyhaven/a/x.js']) assert.ok(!re.test(bad), bad);
-});
-
-test('PT / MT plate: the painted layer is drawn above the steel and nothing can be put down on the area under test', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const surf = await readFile(new URL('../cyclops-fps-surface.js', import.meta.url), 'utf8');
-  assert.match(surf, /polygonOffset: true, polygonOffsetFactor: -2/);
-  assert.match(surf, /A\.mesh\(geo, mt, 0, 0\.0124, 0, g\)/);
-  assert.equal((surf.match(/keepClear: \(p\) => P\.beside\(p\)/g) || []).length, 2);
-  const core = await readFile(new URL('../cyclops-fps.js', import.meta.url), 'utf8');
-  assert.match(core, /mn >= 0\.015 && mx <= 0\.8/); assert.match(core, /f\.ref\.keepClear && f\.dist < 3/);
-});
