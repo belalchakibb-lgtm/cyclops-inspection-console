@@ -4,7 +4,8 @@
    lifting (sling legs, test loads, rope wear), electrical (Ohm, voltage drop, insulation), units, materials.
    Material values are typical textbook values; code formulas are shown for learning and must be applied with
    the governing code edition, the approved procedure and qualified personnel.
-   window.CYWORK = { open(areaOrCalcId) } */
+   Extra calculators (cyclops-workspace-plus.js) are added to CALCS; areas are chosen with buttons and a search box.
+   window.CYWORK = { open(areaOrCalcId), CALCS } */
 (function () {
   'use strict';
   const L = (en, fr) => (typeof lang !== 'undefined' && lang === 'fr') ? fr : en;
@@ -152,12 +153,15 @@
 .cyws-why { border-left: 3px solid var(--blue); padding: 7px 10px; margin: 10px 0; line-height: 1.5; }
 .cyws-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; } .cyws-table td, .cyws-table th { border-bottom: 1px solid var(--line); padding: 5px 6px; text-align: left; }
 .cyws .cylab-tabs button { font-size: 12.5px; padding: 5px 9px; }
+.cyws-areas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; } .cyws-areas button { font-weight: 700; padding: 6px 11px; border-radius: 999px; } .cyws-areas button.on { background: var(--blue, #3da9ff); color: #04121f; border-color: var(--blue, #3da9ff); } .cyws-areas small { opacity: .7; font-weight: 600; margin-left: 3px; }
+.cyws-q { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); padding: 8px 12px; font: inherit; margin-bottom: 6px; }
+.cyws-hits { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; } .cyws-hits button { font-size: 12.5px; padding: 5px 9px; } .cyws-hits small { opacity: .65; margin-left: 4px; }
 @media (max-width: 760px) { .cyws-layout { grid-template-columns: minmax(0, 1fr); } .cyws .cylab-tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; } .cyws .cylab-tabs button { white-space: nowrap; } }
 `;
   let cur = null, vals = {}, ui = null, used = new Set();
   function open(target) {
     if (!window.CYLAB) return;
-    const id = CALCS.find((c) => c.id === target) ? target : AREA_FIRST[target] || 'ut-path';
+    const id = CALCS.find((c) => c.id === target) ? target : ((CALCS.find((c) => c.area === target) || {}).id || AREA_FIRST[target] || 'ut-path');
     ui = window.CYLAB.shell({ cls: 'cyws', title: '🧮 ' + L('Engineering workspace', 'Atelier de calcul'), sub: L('Formulas, your values, results and units — step by step · typical values, verify against the governing code', 'Formules, vos valeurs, résultats et unités — pas à pas · valeurs typiques, à vérifier avec le code applicable') });
     if (!document.getElementById('cyws-css')) { const s = document.createElement('style'); s.id = 'cyws-css'; s.textContent = css; document.head.appendChild(s); }
     ui.body.addEventListener('input', onInput); ui.body.addEventListener('change', onInput); ui.body.addEventListener('click', onClick);
@@ -168,9 +172,21 @@
     if (cur.id === 'units') vals.from = 'in';
     draw();
   }
+  const AREA_NAMES = { UT: ['Ultrasonics', 'Ultrasons'], RT: ['Radiography', 'Radiographie'], MT: ['Magnetic particles', 'Magnétoscopie'], PT: ['Penetrant', 'Ressuage'], VT: ['Visual & welding', 'Visuel et soudage'], APVG: ['Pressure equipment', 'Équipements sous pression'], APL: ['Lifting', 'Levage'], APE: ['Electrical', 'Électricité'], GEN: ['General', 'Général'] };
+  const areaRank = (a) => { const i = Object.keys(AREA_NAMES).indexOf(a); return i < 0 ? 99 : i; };
+  const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  function search(q) {
+    const box = ui.body.querySelector('[data-wshits]'); if (!box) return; const n = norm(q).trim();
+    if (n.length < 2) { box.hidden = true; box.innerHTML = ''; return; }
+    const words = n.split(/\s+/);
+    const hits = CALCS.filter((c) => { const hay = norm([c.id, c.area, c.t[0], c.t[1], c.intro ? c.intro[0] + ' ' + c.intro[1] : ''].join(' ')); return words.every((w) => hay.includes(w)); }).slice(0, 12);
+    box.hidden = false; box.innerHTML = hits.length ? hits.map((c) => `<button type="button" data-ws="${c.id}">${c.icon} ${esc(T2(c.t))} <small>${esc(T2(AREA_NAMES[c.area] || [c.area, c.area]))}</small></button>`).join('') : `<p class="cylab-note">${L('No calculation found.', 'Aucun calcul trouvé.')}</p>`;
+  }
   function draw() {
-    const groups = [...new Set(CALCS.map((c) => c.area))];
-    ui.body.innerHTML = `<div class="cylab-tabs">${groups.map((g) => CALCS.filter((c) => c.area === g).map((c) => `<button type="button" data-ws="${c.id}" class="${c.id === cur.id ? 'on' : ''}">${c.icon} ${esc(T2(c.t))}</button>`).join('')).join('')}</div>
+    const groups = [...new Set(CALCS.map((c) => c.area))].sort((a, b) => areaRank(a) - areaRank(b));
+    ui.body.innerHTML = `<div class="cyws-nav"><div class="cyws-areas">${groups.map((g) => `<button type="button" data-wa="${g}" class="${g === cur.area ? 'on' : ''}">${esc(T2(AREA_NAMES[g] || [g, g]))} <small>${CALCS.filter((c) => c.area === g).length}</small></button>`).join('')}</div>
+<input type="search" class="cyws-q" data-wsq placeholder="${L('Search a calculation (e.g. heat input, sling, dew point)…', 'Chercher un calcul (ex. apport de chaleur, élingue, point de rosée)…')}" aria-label="${L('Search a calculation', 'Chercher un calcul')}"><div class="cyws-hits" data-wshits hidden></div></div>
+<div class="cylab-tabs">${CALCS.filter((c) => c.area === cur.area).map((c) => `<button type="button" data-ws="${c.id}" class="${c.id === cur.id ? 'on' : ''}">${c.icon} ${esc(T2(c.t))}</button>`).join('')}</div>
 <h2 style="margin:4px 0">${cur.icon} ${esc(T2(cur.t))}</h2><p>${esc(T2(cur.intro))}</p>
 <div class="cyws-layout"><div class="cyws-in">${inputsHtml()}<button type="button" data-ws-ai="1">🧒 ${L('Explain this calculation (AI tutor)', 'Explique ce calcul (tuteur IA)')}</button></div><div data-ws-out></div></div>`;
     compute();
@@ -201,6 +217,7 @@
   }
   const matTable = () => `<table class="cyws-table"><tr><th>${L('Material', 'Matériau')}</th><th>V_L (m/s)</th><th>V_T (m/s)</th><th>ρ (g/cm³)</th></tr>${Object.values(MAT).map((m) => `<tr><td>${esc(T2(m[0]))}</td><td>${m[1]}</td><td>${m[2] || '—'}</td><td>${f(m[3], m[3] < 0.1 ? 4 : 2)}</td></tr>`).join('')}</table><p class="cylab-note">${L('Typical values: real velocities vary with alloy, heat treatment and temperature — measure on a reference block of the same material.', 'Valeurs typiques : les vitesses réelles varient selon l’alliage, le traitement thermique et la température — mesurez sur un bloc de référence du même matériau.')}</p>`;
   function onInput(e) {
+    if (e.target.hasAttribute && e.target.hasAttribute('data-wsq')) { search(e.target.value); return; }
     const k = e.target.dataset && e.target.dataset.k; if (!k) return;
     vals[k] = e.target.value;
     if (cur.id === 'units' && k === 'cat') { vals.from = cur.units[vals.cat][0][0]; ui.body.querySelector('.cyws-in').innerHTML = inputsHtml() + `<button type="button" data-ws-ai="1">🧒 ${L('Explain this calculation (AI tutor)', 'Explique ce calcul (tuteur IA)')}</button>`; }
@@ -209,6 +226,7 @@
   function onClick(e) {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.ws) return select(b.dataset.ws);
+    if (b.dataset.wa) { const first = CALCS.find((c) => c.area === b.dataset.wa); if (first) select(first.id); return; }
     if (b.dataset.wsAi) {
       const desc = cur.inputs.map((i) => T2(i.l) + ' = ' + (i.o ? vals[i.k] : vals[i.k] + ' ' + (i.u || ''))).join(', ');
       ui.close(); if (window.CY3 && window.CY3.beginner) window.CY3.beginner(L('Explain step by step, with the physical meaning of each step, this calculation: ', 'Explique pas à pas, avec le sens physique de chaque étape, ce calcul : ') + T2(cur.t) + ' (' + desc + ').');

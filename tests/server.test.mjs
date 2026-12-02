@@ -641,3 +641,27 @@ test('simulator results reach the training records: "sim" events per department,
   assert.equal(row.sims, 2); assert.equal(row.simBest, 91); assert.equal(row.attempts, 1); assert.equal(row.best, 70);
 });
 
+test('engineering workspace: every calculator runs with its defaults and key results match hand calculations', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const vm = await import('node:vm');
+  const window = {}; const ctx = vm.createContext({ window, console, CustomEvent: class {}, lang: 'en' });
+  for (const f of ['cyclops-workspace.js', 'cyclops-workspace-plus.js']) vm.runInContext(await readFile(new URL(`../${f}`, import.meta.url), 'utf8'), ctx, { filename: f });
+  const C = window.CYWORK.CALCS; assert.ok(C.length >= 48, 'calculators');
+  assert.equal(new Set(C.map((c) => c.id)).size, C.length, 'unique ids');
+  const run = (c, over = {}) => { const v = {}; c.inputs.forEach((i) => { v[i.k] = i.o ? i.v : Number(i.v); }); return c.run(Object.assign(v, over)); };
+  for (const c of C.filter((x) => x.run)) { const txt = run(c).steps.map((s) => s.join(' ')).join(' '); assert.ok(!/NaN|undefined|Infinity/.test(txt), c.id); assert.ok(c.why && c.intro && c.t.length === 2, c.id); }
+  const val = (id, lab, over) => run(C.find((x) => x.id === id), over).steps.find((s) => s[0].includes(lab))[3];
+  assert.equal(val('ut-near', 'Near-field'), '16.9 mm');
+  assert.equal(val('ut-tofd', 'Depth of the tip'), '19.3 mm');
+  assert.equal(val('rt-iqi', 'Equivalent'), '2.00 %');
+  assert.equal(val('mt-coil', 'High fill'), '1000 A (±10 %)');
+  assert.equal(val('weld-heat', 'Heat input'), '1.382 kJ/mm');
+  assert.equal(val('weld-ce', 'CE (IIW)'), '0.425');
+  assert.equal(val('apvg-mawp', 'Vessel MAWP'), '17.4 bar');
+  assert.equal(val('apvg-pipe', 'Nominal to order'), '6.18 mm');
+  assert.equal(val('apl-weight', 'Weight'), '169.6 kg (28.26 kg/m)');
+  assert.equal(val('ape-3ph', 'Smallest section'), '11.25 mm² → 16 mm²');
+  assert.equal(val('ape-rod', 'Single rod'), '41.5 Ω');
+  assert.equal(val('gen-dew', 'Dew point'), '19.1 °C');
+  assert.equal(val('apl-cog', 'Load at point 1', { a: 2, b: 2 }), '5.00 t');
+});
