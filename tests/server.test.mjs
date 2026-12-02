@@ -624,7 +624,7 @@ test('first-person simulator: UT echo model and file registration', async () => 
   assert.ok(c > 3 * g);
   assert.equal(M.scenario('none').length, 0);
   // every simulator file is served, cached offline and syntax-checked
-  const files = ['cyclops-fps-gfx.js', 'cyclops-fps.js', 'cyclops-fps-world.js', 'cyclops-fps-pro.js', 'cyclops-fps-ut.js', 'cyclops-fps-surface.js', 'cyclops-fps-rt.js', 'cyclops-fps-plant.js'];
+  const files = ['cyclops-fps-gfx.js', 'cyclops-fps.js', 'cyclops-fps-world.js', 'cyclops-fps-pro.js', 'cyclops-fps-props.js', 'cyclops-fps-ut.js', 'cyclops-fps-surface.js', 'cyclops-fps-rt.js', 'cyclops-fps-plant.js'];
   const [html, sw, server, pkg] = await Promise.all(['../index.html', '../sw.js', '../server.mjs', '../package.json'].map((f) => readFile(new URL(f, import.meta.url), 'utf8')));
   for (const f of files) { assert.ok(html.includes(`src="./${f}"`), f); assert.ok(sw.includes(`'/${f}'`), f); assert.ok(server.includes(`['/${f}', '${f}']`), f); assert.ok(pkg.includes(`node --check ${f}`), f); }
 });
@@ -713,4 +713,20 @@ test('simulator professional layer: AQCS report document carries the training di
   assert.match(src, /id: 'tutorial', group: 'START'/);
   const core = await readFile(new URL('../cyclops-fps.js', import.meta.url), 'utf8');
   assert.match(core, /hook\('onResults', card, S\.lastResult\)/); assert.match(core, /dept: m\.dept, mission: m\.id/);
+});
+
+test('simulator props: every placed CC0 model is on disk, credited, and the server serves only that folder pattern', async () => {
+  const { readFile, stat } = await import('node:fs/promises');
+  const src = await readFile(new URL('../cyclops-fps-props.js', import.meta.url), 'utf8');
+  const ids = [...new Set([...src.matchAll(/\['([A-Za-z0-9_]+)', [0-9.]+,/g)].map((m) => m[1]))];
+  assert.ok(ids.length >= 12, 'models listed');
+  for (const id of ids.concat('hanging_industrial_lamp')) {
+    const g = JSON.parse(await readFile(new URL(`../models/polyhaven/${id}/${id}_1k.gltf`, import.meta.url), 'utf8'));
+    for (const u of [...(g.buffers || []), ...(g.images || [])].map((x) => x.uri)) assert.ok((await stat(new URL(`../models/polyhaven/${id}/${u}`, import.meta.url))).isFile(), `${id}/${u}`);
+  }
+  assert.match(await readFile(new URL('../models/polyhaven/README.txt', import.meta.url), 'utf8'), /CC0/);
+  const server = await readFile(new URL('../server.mjs', import.meta.url), 'utf8');
+  const re = new RegExp(server.match(/const modelFile = \/(.+?)\/\.test\(path\)/)[1]);
+  assert.ok(re.test('/models/polyhaven/Barrel_01/Barrel_01_1k.gltf')); assert.ok(re.test('/models/polyhaven/Barrel_01/textures/Barrel_01_diff_1k.jpg'));
+  for (const bad of ['/models/polyhaven/../server.mjs', '/models/polyhaven/x/../../.env', '/models/polyhaven/a/b/c.gltf', '/models/polyhaven/a/x.js']) assert.ok(!re.test(bad), bad);
 });

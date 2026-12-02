@@ -314,7 +314,7 @@
       if (c.geometry) c.geometry.dispose();
       if (c.isLight && c.dispose) c.dispose(); // frees the shadow map
       const ms =Array.isArray(c.material) ? c.material : [c.material];
-      ms.forEach((m) => { if (!m || keep.has(m) || m === hitMat) return; ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap', 'bumpMap'].forEach((k) => { if (m[k] && m[k] !== S.env) m[k].dispose(); }); m.dispose(); });
+      ms.forEach((m) => { if (!m || keep.has(m) || m === hitMat) return; for (const k in m) { const v = m[k]; if (v && v.isTexture && v !== S.env) v.dispose(); } m.dispose(); });
     });
   }
   let hitMat = null;
@@ -1114,7 +1114,8 @@ ${m.sheet ? m.sheet(A) : ''}
     reset();
     S.ui = window.CYLAB.shell({ cls: 'cyfps', title: '🎮 ' + L('First-person inspector simulator', 'Simulateur d’inspecteur à la première personne'), sub: L('Walk, take the tools, inspect and report · CND, APVG, APL, APE · training simulation', 'Marchez, prenez les outils, inspectez et rapportez · CND, APVG, APL, APE · simulation de formation'), actions: `<button type="button" data-fps="menu">☰ ${L('Missions', 'Missions')}</button>` });
     const dlg = S.ui.dlg; dlg.addEventListener('cancel', (e) => { e.preventDefault(); if (S.panel && S.mission) closePanel(); });
-    dlg.addEventListener('close', close);
+    // close runs at once and only once; a late close event of an old window must not end a newer session
+    const myUi = S.ui; const rawClose = myUi.close; myUi.close = () => { rawClose(); if (S.ui === myUi) close(); }; dlg.addEventListener('close', () => { if (S.ui === myUi) close(); });
     // a click on the window edge must not close the game; ✕ asks first during a mission
     dlg.addEventListener('click', (e) => {
       if (e.target === dlg) { e.stopImmediatePropagation(); return; }
@@ -1174,7 +1175,7 @@ ${m.sheet ? m.sheet(A) : ''}
       if (S.scene) disposeObj(S.scene); if (S.hscene) disposeObj(S.hscene);
       if (S.scene && S.scene.background && S.scene.background.dispose) S.scene.background.dispose();
       if (S.envRT) S.envRT.dispose(); else if (S.env) S.env.dispose(); S.envRT = null; if (S.iconRT) S.iconRT.dispose(); S.iconRT = null; if (POST) POST.dispose();
-      if (S.listener) { try { S.listener.context.close(); } catch (e) { /* closed */ } }
+      if (S.listener) { try { const ac = S.listener.context; if (ac && ac.state === 'running') ac.suspend().catch(() => {}); } catch (e) { /* closed */ } } // the audio context is shared by three.js: pause it, never close it
       if (renderer) { renderer.renderLists.dispose(); renderer.info.reset(); }
     } catch (e) { console.warn('CYCLOPS FPS cleanup', e); }
     S.scene = S.hscene = null; S.ui = null;
