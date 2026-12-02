@@ -18,7 +18,7 @@
   const MISSIONS = [];
   const WORLDS = [];
   const DEPTS = [
-    ['CND', ['NDT', 'CND'], '🔬'], ['APVG', ['APVG · pressure equipment', 'APVG · équipements sous pression'], '🛢'],
+    ['START', ['Getting started', 'Prise en main'], '🎓'], ['CND', ['NDT', 'CND'], '🔬'], ['APVG', ['APVG · pressure equipment', 'APVG · équipements sous pression'], '🛢'],
     ['APL', ['APL · lifting equipment', 'APL · appareils de levage'], '🏗'], ['APE', ['APE · electrical', 'APE · électricité'], '⚡']
   ];
   const CATS = {
@@ -204,7 +204,7 @@
       solids: [], surfaces: [], picks: [], items: new Map(), targets: [], hands: { R: null, L: null }, inv: [], flash: null, uv: null, drag: null, env: null, shT: 0, aiMsg: null, aiHidden: false, mapT: 0, anims: [], frames: [],
       focus: null, using: null, alting: null, capture: null, examine: null, panel: false, mission: null, missionObjs: [],
       done: new Set(), safe: new Set(), checks: [], findings: [], timers: new Map(), used: new Set(), t0: 0, screen: null,
-      W: {}, user: '', touch: matchMedia('(pointer: coarse)').matches, gloves: false, audio: null, listener: null, lastPrompt: ''
+      log: [], path: [], pathT: 0, wframes: [], hintsUsed: 0, W: {}, user: '', touch: matchMedia('(pointer: coarse)').matches, gloves: false, audio: null, listener: null, lastPrompt: ''
     });
   }
   reset();
@@ -446,7 +446,7 @@
     if (kind === 'pick') tone(520, 0.08, 'triangle'); else if (kind === 'place') { noise(0.08, 0.12, 300); } else if (kind === 'beep') tone(1800, 0.12, 'square', 0.03);
     else if (kind === 'ok') { tone(660, 0.12); setTimeout(() => sound('ok2'), 110); } else if (kind === 'ok2') tone(990, 0.15);
     else if (kind === 'bad') tone(180, 0.25, 'sawtooth', 0.05); else if (kind === 'spray') noise(0.35, 0.08, 3500); else if (kind === 'click') tone(1200, 0.03, 'square', 0.04);
-    else if (kind === 'step') noise(0.05, 0.03, 180); else if (kind === 'buzz') tone(110, 0.4, 'sawtooth', 0.04); else if (kind === 'alarm') tone(880, 0.4, 'square', 0.04);
+    else if (kind === 'step') { if (S.p && S.p.y > 0.05) { noise(0.06, 0.045, 2600); tone(330 + Math.random() * 60, 0.05, 'triangle', 0.012); } else noise(0.05, 0.03, 160 + Math.random() * 60); } else if (kind === 'buzz') tone(110, 0.4, 'sawtooth', 0.04); else if (kind === 'alarm') tone(880, 0.4, 'square', 0.04);
   }
   // A quiet positional hum (transformer, ventilation) placed in the world.
   function hum(pos, freq = 100, vol = 0.25) {
@@ -455,6 +455,24 @@
     const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = freq; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 260; o.connect(f);
     pa.setNodeSource(f); pa.setRefDistance(1.5); pa.setRolloffFactor(1.6); pa.setVolume(vol); o.start();
     const g = group(...pos); g.add(pa); S.scene.add(g); g.userData.mission = true; g.userData.osc = o; return g;
+  }
+
+  /* ---------------- extension hooks, event log, snapshots ---------------- */
+  const PRO = () => window.CYFPS_PRO || null;
+  const hook = (name, ...args) => { const p = PRO(); if (p && typeof p[name] === 'function') { try { return p[name](A, S, ...args); } catch (e) { console.warn('CYCLOPS FPS ' + name, e); } } return undefined; };
+  // A small picture of what the inspector sees right now (for the report and the replay).
+  function snap(w = 360) {
+    try {
+      if (!renderer || !S.camera || !S.scene) return null; renderNow(0.016);
+      const src = renderer.domElement; const c = document.createElement('canvas'); c.width = w; c.height = Math.max(1, Math.round(w * src.height / src.width));
+      c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.72);
+    } catch (e) { return null; }
+  }
+  function logEv(kind, text, extra) {
+    if (!S.mission || !S.p) return null;
+    const ev = Object.assign({ t: Math.round((Date.now() - S.t0) / 100) / 10, kind, text: T2(text), x: S.p.x, z: S.p.z, yaw: S.yaw }, extra || {});
+    if ((kind === 'mistake' || kind === 'finding') && S.log.filter((e) => e.img).length < 24) ev.img = snap();
+    S.log.push(ev); if (S.log.length > 800) S.log.shift(); return ev;
   }
 
   /* ---------------- HUD ---------------- */
@@ -498,7 +516,7 @@
     if (!S.mission || S.aiHidden) { el.hidden = true; return; } el.hidden = false;
     let t, warn = false;
     if (S.aiMsg && performance.now() < S.aiMsg.until) { t = S.aiMsg.t; warn = !!S.aiMsg.warn; }
-    else if (S.touch || (S.ui && S.ui.body.clientWidth < 760)) { el.hidden = true; return; } // small screens: the card only pops up with news
+    else if (S.touch || (S.ui && S.ui.body.clientWidth < 760) || (S.opts && S.opts.level && S.opts.level !== 'guided')) { el.hidden = true; return; } // small screens and standard/expert levels: the card only pops up with news
     else { const o = currentObjective(); t = o ? T2(o.hint || o.t) : L('All objectives done. Submit your report (flag button): I will review it with you.', 'Tous les objectifs sont faits. Envoyez votre rapport (bouton drapeau) : je l’analyserai avec vous.'); }
     el.classList.toggle('warn', warn);
     setHTML(el, `<div class="ah"><span class="bot">${ic('ai', 14)}</span>${L('CYCLOPS AI Assistant', 'Assistant IA CYCLOPS')}<button type="button" data-aix aria-label="${L('Hide', 'Masquer')}">×</button></div><p>${esc(t)}</p><button type="button" class="more" data-aim>${L('Show me more…', 'En savoir plus…')}</button>`);
@@ -538,7 +556,7 @@
     g.fillStyle = '#0e2036'; g.fillRect(0, 0, W, W);
     g.strokeStyle = 'rgba(120,170,255,.12)'; for (let i = -24; i <= 24; i += 4) { const x = R + (Math.round(S.p.x / 4) * 4 + i - S.p.x) * k, y = R + (Math.round(S.p.z / 4) * 4 + i - S.p.z) * k; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, W); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
     for (const s of S.solids) { if (s.x1 - s.x0 > 60 || s.z1 - s.z0 > 60) continue; const x = R + (s.x0 - S.p.x) * k, y = R + (s.z0 - S.p.z) * k, w = (s.x1 - s.x0) * k, h = (s.z1 - s.z0) * k; if (x > W || y > W || x + w < 0 || y + h < 0) continue; g.fillStyle = s.y1 > 2.5 ? '#6f8fb8' : s.y1 > 1.2 ? '#4f6d93' : '#3a5578'; g.fillRect(x, y, Math.max(1.5, w), Math.max(1.5, h)); }
-    g.fillStyle = '#ffc531'; for (const it of S.items.values()) { if (it.hand) continue; const p = it.obj.position; const x = R + (p.x - S.p.x) * k, y = R + (p.z - S.p.z) * k; g.beginPath(); g.arc(x, y, 2.2, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#ffc531'; if (!(S.opts && S.opts.level === 'expert')) for (const it of S.items.values()) { if (it.hand) continue; const p = it.obj.position; const x = R + (p.x - S.p.x) * k, y = R + (p.z - S.p.z) * k; g.beginPath(); g.arc(x, y, 2.2, 0, Math.PI * 2); g.fill(); }
     g.translate(R, R); g.rotate(-S.yaw); g.fillStyle = '#3aa0ff'; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -13); g.lineTo(9, 9); g.lineTo(0, 4); g.lineTo(-9, 9); g.closePath(); g.fill(); g.stroke();
     g.restore();
     g.strokeStyle = 'rgba(200,220,255,.75)'; g.lineWidth = 3; g.beginPath(); g.arc(R, R, R - 3, 0, Math.PI * 2); g.stroke();
@@ -557,7 +575,7 @@
       else { g.fillStyle = 'rgba(255,255,255,.45)'; g.fillRect(x - 0.75, H - 10, 1.5, 6); }
     }
     g.globalAlpha = 1; g.fillStyle = '#f5b301';
-    for (const it of S.items.values()) { if (it.hand) continue; const p = it.obj.position; const dx = p.x - S.p.x, dz = p.z - S.p.z; if (Math.hypot(dx, dz) > 30) continue; const b = (Math.atan2(dx, -dz) * 180 / Math.PI + 360) % 360; const x = X(b); if (x < 8 || x > W - 8) continue; g.beginPath(); g.moveTo(x, 9); g.lineTo(x - 5, 2); g.lineTo(x + 5, 2); g.closePath(); g.fill(); }
+    if (!(S.opts && S.opts.level === 'expert')) for (const it of S.items.values()) { if (it.hand) continue; const p = it.obj.position; const dx = p.x - S.p.x, dz = p.z - S.p.z; if (Math.hypot(dx, dz) > 30) continue; const b = (Math.atan2(dx, -dz) * 180 / Math.PI + 360) % 360; const x = X(b); if (x < 8 || x > W - 8) continue; g.beginPath(); g.moveTo(x, 9); g.lineTo(x - 5, 2); g.lineTo(x + 5, 2); g.closePath(); g.fill(); }
     g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(W / 2, H - 2); g.lineTo(W / 2 - 6, H - 9); g.lineTo(W / 2 + 6, H - 9); g.closePath(); g.fill();
     g.fillStyle = 'rgba(255,255,255,.6)'; g.font = '600 12px Inter, Segoe UI, system-ui, sans-serif'; g.textAlign = 'right'; g.fillText(Math.round(hd) + '°', W - 8, 12);
   }
@@ -592,7 +610,15 @@
       if ((R || Lh) && !(f && f.ref && f.ref.accepts && f.ref.accepts(R || Lh))) lines.push(k('G', L('Put down: ', 'Poser : ') + T2((R || Lh).name)));
     }
     const html = (lines.length && f && f.ref && !S.capture ? '<span class="hand">' + ic('hand', 22) + '</span>' : '') + lines.slice(0, 5).join('');
-    if (html !== S.lastPrompt) { el.innerHTML = html; el.hidden = !html; S.lastPrompt = html; }
+    if (html !== S.lastPrompt) {
+      el.innerHTML = html; el.hidden = !html; S.lastPrompt = html;
+      if (S.touch && S.ui) { // the touch buttons say what they will do now
+        const tb = S.ui.body.querySelector('.cyfps-tb'); const short = (s, n = 11) => { s = String(s || '').replace(/^.*?: /, ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+        const eTxt = f && f.ref ? (isItem(f.ref) ? L('Pick up', 'Prendre') : (f.ref.act && (!f.ref.act.when || f.ref.act.when(A)) ? short(typeof f.ref.act.label === 'function' ? f.ref.act.label(A) : T2(f.ref.act.label)) : 'E')) : 'E';
+        const uTxt = R && R.usePrompt ? short(R.usePrompt(A, f) || L('USE', 'UTIL.')) : L('USE', 'UTIL.');
+        if (tb) { const eb = tb.querySelector('[data-t="E"] span'), ub = tb.querySelector('[data-t="USE"] span'); if (eb) eb.textContent = eTxt; if (ub) ub.textContent = uTxt; tb.querySelector('[data-t="E"]').classList.toggle('hot', eTxt !== 'E'); }
+      }
+    }
     x.classList.toggle('on', !!(f && f.ref));
   }
   function showScreen(canvas, caption) {
@@ -611,15 +637,15 @@
       const before = m.objectives.slice(0, m.objectives.indexOf(o)).filter((x) => !x.free && !S.done.has(x.id) && !x.optional);
       if (before.length) mistake('sequence', L(`Done out of order: “${T2(o.t)}” before “${T2(before[0].t)}”.`, `Fait dans le désordre : « ${T2(o.t)} » avant « ${T2(before[0].t)} ».`), L('The procedure order matters: each step prepares the next.', 'L’ordre de la procédure compte : chaque étape prépare la suivante.'), 'seq' + before[0].id);
     }
-    S.done.add(id); toast('✅ ' + T2(o.t), 'good');
-    const nx = currentObjective(); S.aiHidden = false;
+    S.done.add(id); toast('✅ ' + T2(o.t), 'good'); logEv('done', o.t);
+    const nx = currentObjective(); S.aiHidden = false; if (S.opts && S.opts.level === 'expert') { hud(); return true; }
     S.aiMsg = { t: L('Good! ', 'Bien ! ') + (nx ? L('Next: ', 'Ensuite : ') + T2(nx.hint || nx.t) : L('Everything is done: write and submit your report.', 'Tout est fait : rédigez et envoyez votre rapport.')), until: performance.now() + 7000 };
     hud(); return true;
   }
-  function safe(id) { const m = S.mission; if (!m || S.safe.has(id)) return; S.safe.add(id); const s = (m.safety || []).find((x) => x.id === id); if (s) toast('🦺 ' + T2(s.t), 'good'); hud(); }
+  function safe(id) { const m = S.mission; if (!m || S.safe.has(id)) return; S.safe.add(id); const s = (m.safety || []).find((x) => x.id === id); if (s) { toast('🦺 ' + T2(s.t), 'good'); logEv('safe', s.t); } hud(); }
   function check(cat, ok, t, why, w = 1) { S.checks.push({ cat, ok: !!ok, t: T2(t), why: T2(why || ''), w }); hud(); }
   const warned = new Set();
-  function mistake(cat, t, why, key) { if (key) { if (warned.has(key)) return; warned.add(key); } S.checks.push({ cat, ok: false, t: T2(t), why: T2(why || ''), w: 1, mistake: true }); toast('⚠ ' + T2(t), 'bad'); S.aiHidden = false; S.aiMsg = { t: '⚠ ' + T2(t) + (why ? ' — ' + T2(why) : ''), warn: true, until: performance.now() + 9000 }; hud(); }
+  function mistake(cat, t, why, key) { if (key) { if (warned.has(key)) return; warned.add(key); } S.checks.push({ cat, ok: false, t: T2(t), why: T2(why || ''), w: 1, mistake: true }); logEv('mistake', t, { why: T2(why || ''), cat }); toast('⚠ ' + T2(t), 'bad'); S.aiHidden = false; if (S.opts && S.opts.level === 'expert') { hud(); return; } S.aiMsg = { t: '⚠ ' + T2(t) + (why ? ' — ' + T2(why) : ''), warn: true, until: performance.now() + 9000 }; hud(); }
   function timer(id, labelText, secs, onEnd) { S.timers.set(id, { label: T2(labelText), left: secs, total: secs, onEnd, fired: false }); hud(); }
   const timerLeft = (id) => (S.timers.has(id) ? S.timers.get(id).left : null);
 
@@ -653,7 +679,7 @@
       card.querySelector('[data-save]').addEventListener('click', () => {
         const v = (k) => card.querySelector(`[data-f="${k}"]`).value;
         const fnd = { n: S.findings.length + 1, type: v('type'), value: v('value'), decision: v('decision'), note: v('note'), where: T2(pre.where || ''), pos: pre.pos ? pre.pos.clone() : null, extra: pre.extra || null, unit: pre.unit || '' };
-        S.findings.push(fnd);
+        S.findings.push(fnd); const fev = logEv('finding', L(`Finding #${fnd.n}`, `Constat n°${fnd.n}`) + ' — ' + fnd.where, { n: fnd.n }); if (fev && fev.img) fnd.img = fev.img;
         if (pre.pos) { const mk = sph(0.012, mat('m', { color: 0xffd400, emissive: 0x664400 }), pre.pos.x, pre.pos.y, pre.pos.z); mk.userData.mission = true; S.scene.add(mk); fnd.marker = mk; }
         if (m.onFinding) m.onFinding(A, fnd);
         closePanel(); toast(L(`Finding #${fnd.n} recorded.`, `Constat n°${fnd.n} enregistré.`), 'good'); hud();
@@ -706,6 +732,7 @@ ${m.reportFields ? m.reportFields(A) : ''}
     (m.safety || []).forEach((s) => { if (!S.safe.has(s.id)) check('safety', false, L(`Safety step not done: ${T2(s.t)}`, `Étape de sécurité non faite : ${T2(s.t)}`), s.why || ADVICE.safety, 1); else check('safety', true, T2(s.t), '', 1); });
     m.objectives.forEach((o) => { if (!o.optional && !o.free && !S.done.has(o.id)) check('sequence', false, L(`Objective not done: ${T2(o.t)}`, `Objectif non fait : ${T2(o.t)}`), T2(o.hint || ''), 1); });
     if (m.assess) m.assess(A, rep);
+    logEv('report', L('Report submitted', 'Rapport envoyé'));
     results();
   }
   function results() {
@@ -716,16 +743,18 @@ ${m.reportFields ? m.reportFields(A) : ''}
     const truth = S.truth || [];
     const elapsed = Math.round((Date.now() - S.t0) / 1000);
     S.resultText = `${T2(m.title)} — ${pct}%\n` + cats.map((c) => `${T2(CATS[c[0]])}: ${c[1]}%`).join('\n') + '\n' + bad.map((b) => `- ${b.t}${b.why ? ' (' + b.why + ')' : ''}`).join('\n');
-    window.dispatchEvent(new CustomEvent('cy-learn', { detail: { id: 'fps:' + m.id, ok: pct >= 70, score: pct } }));
+    window.dispatchEvent(new CustomEvent('cy-learn', { detail: { id: 'fps:' + m.dept + ':' + m.id, dept: m.dept, mission: m.id, ok: pct >= 70, score: pct } }));
+    S.lastResult = { m, pct, cats, bad, truth, elapsed, level: (S.opts && S.opts.level) || 'guided', hints: S.hintsUsed };
     panel(`<h2>📊 ${L('Training assessment', 'Évaluation de formation')} — ${esc(T2(m.title))}</h2>
 <p><b style="font-size:1.4rem">⭐ ${pct} %</b> · ✅ ${S.done.size}/${m.objectives.length} ${L('objectives', 'objectifs')} · 📝 ${S.findings.length} ${L('findings', 'constats')} · ⏱ ${fmt(elapsed)}</p>
 <div class="cyfps-cats">${cats.map((c) => `<span>${esc(T2(CATS[c[0]]))}</span><div class="cyfps-bar"><i style="width:${c[1]}%;background:${c[1] >= 75 ? '#2fae6b' : c[1] >= 50 ? '#e6a700' : '#c0392b'}"></i></div><b>${c[1]} %</b>`).join('')}</div>
 <h3>${L('What was really there', 'Ce qu’il y avait vraiment')}</h3><ul class="cyfps-list">${truth.length ? truth.map((t) => `<li class="${t.finding ? 'ok' : 'ko'}">${t.finding ? '✔' : '✘'} ${esc(T2(t.label))}${t.why ? `<div class="cyfps-why">${esc(T2(t.why))}</div>` : ''}</li>`).join('') : `<li>${L('No defect: the part was sound in this scenario.', 'Aucun défaut : la pièce était saine dans ce scénario.')}</li>`}</ul>
 ${bad.length ? `<h3>${L('Mistakes and why they matter', 'Erreurs et pourquoi elles comptent')}</h3><ul class="cyfps-list">${bad.map((b) => `<li class="ko">✘ ${esc(b.t)}${b.why ? `<div class="cyfps-why">${esc(b.why)}</div>` : ''}</li>`).join('')}</ul>` : `<p class="ok">${L('No mistake recorded. Well done.', 'Aucune erreur enregistrée. Bravo.')}</p>`}
 ${weak.length ? `<h3>${L('To improve', 'À améliorer')}</h3><ul>${weak.map((c) => `<li><b>${esc(T2(CATS[c]))}</b> — ${esc(T2(ADVICE[c]))}</li>`).join('')}</ul>` : ''}
+<p class="note">${L('Guidance level', 'Niveau d’accompagnement')}: ${esc(({ guided: L('Guided', 'Guidé'), standard: L('Standard', 'Standard'), expert: L('Expert', 'Expert') })[(S.opts && S.opts.level) || 'guided'])} · ${L('AI instructor opened', 'Instructeur IA ouvert')}: ${S.hintsUsed}×</p><div data-pro></div>
 <p class="note">${L('Training assessment only: it is not a certification and not a qualification result.', 'Évaluation de formation seulement : ce n’est ni une certification ni un résultat de qualification.')}</p>
 <div class="row"><button type="button" class="go" data-ai>🤖 ${L('AI review of my inspection', 'Analyse IA de mon inspection')}</button><button type="button" data-again>🔄 ${L('Same mission again', 'Refaire la mission')}</button><button type="button" data-menu>☰ ${L('Missions', 'Missions')}</button><button type="button" data-copy>📋 ${L('Copy the report', 'Copier le rapport')}</button></div><div data-airesult></div>`, (card) => {
-      card.querySelector('[data-again]').addEventListener('click', () => startMission(m.id, S.opts));
+      card.querySelector('[data-again]').addEventListener('click', () => startMission(m.id, S.opts)); hook('onResults', card, S.lastResult);
       card.querySelector('[data-menu]').addEventListener('click', menu);
       card.querySelector('[data-copy]').addEventListener('click', () => { const txt = S.resultText + '\n\n' + S.findings.map((f) => `#${f.n} ${f.where} ${f.type} ${f.value} ${f.unit} ${f.decision} ${f.note}`).join('\n') + '\n' + (S.report ? S.report.observations : ''); try { navigator.clipboard.writeText(txt); toast(L('Report copied.', 'Rapport copié.'), 'good'); } catch (e) { /* no clipboard */ } });
       card.querySelector('[data-ai]').addEventListener('click', () => askAI(L('Review my training inspection: explain each mistake, what I should have done and what to study next. Also check my findings against what was really there.', 'Analyse mon inspection de formation : explique chaque erreur, ce que j’aurais dû faire et quoi étudier ensuite. Vérifie aussi mes constats par rapport à ce qu’il y avait vraiment.'), card.querySelector('[data-airesult]'), true));
@@ -759,7 +788,7 @@ ${weak.length ? `<h3>${L('To improve', 'À améliorer')}</h3><ul>${weak.map((c) 
     } catch (e) { const h = offline(); out.innerHTML = `<p class="note">${L('No connection to the AI.', 'Pas de connexion à l’IA.')}</p>${h ? `<div class="cyfps-why">💡 ${esc(h)}</div>` : ''}`; }
   }
   function aiPanel() {
-    const o = currentObjective(); const held = S.hands.R || S.hands.L;
+    const o = currentObjective(); const held = S.hands.R || S.hands.L; if (S.mission) { S.hintsUsed++; logEv('help', L('Opened the AI instructor', 'A ouvert l’instructeur IA')); }
     panel(`<h2>🤖 ${L('CYCLOPS AI instructor', 'Instructeur IA CYCLOPS')}</h2>
 ${o && o.hint ? `<div class="cyfps-why">💡 <b>${L('Hint', 'Indice')}:</b> ${esc(T2(o.hint))}</div>` : ''}
 <div class="row"><button type="button" data-q="hint">🧭 ${L('Help me with my current step', 'Aide-moi pour l’étape actuelle')}</button>${held ? `<button type="button" data-q="tool">🧰 ${L('Explain the tool I hold', 'Explique l’outil que je tiens')}</button>` : ''}<button type="button" data-q="mist">⚠ ${L('Explain my mistakes', 'Explique mes erreurs')}</button><button type="button" data-q="ind">🔎 ${L('Help me interpret what I see', 'Aide-moi à interpréter ce que je vois')}</button><button type="button" data-q="rep">📝 ${L('Help me write the report', 'Aide-moi à rédiger le rapport')}</button></div>
@@ -806,6 +835,8 @@ ${DEPTS.map((d) => MISSIONS.some((m) => m.group === d[0]) ? `<div class="cyfps-d
     panel(`<h2>${m.icon || '🎯'} ${esc(T2(m.title))}</h2><p>${esc(T2(m.brief || m.desc))}</p>
 ${m.options ? `<h3>${L('Training configuration', 'Configuration de formation')}</h3><div class="cyfps-grid">${m.options.map((o) => `<label>${esc(T2(o.t))}<select data-opt="${o.id}">${o.v.map((v) => `<option value="${v[0]}">${esc(T2(v[1]))}</option>`).join('')}</select></label>`).join('')}</div>` : ''}
 ${m.safety ? `<h3>🦺 ${L('Safety checklist', 'Liste de sécurité')}</h3><ul>${m.safety.map((s) => `<li>${esc(T2(s.t))}</li>`).join('')}</ul>` : ''}
+<h3>${L('Guidance level', 'Niveau d’accompagnement')}</h3><div class="cyfps-grid"><label>${L('How much help during the mission?', 'Combien d’aide pendant la mission ?')}<select data-opt="level"><option value="guided">${L('Guided — hints on screen (learning)', 'Guidé — indices à l’écran (apprentissage)')}</option><option value="standard">${L('Standard — hints only when asked', 'Standard — indices seulement sur demande')}</option><option value="expert">${L('Expert — no hints, no tool markers (exam-like)', 'Expert — sans indices ni repères d’outils (type examen)')}</option></select></label></div>
+${hook('briefExtra', m) || ''}
 <h3>${L('Controls', 'Commandes')}</h3>${controlsHelp()}
 <div class="row"><button type="button" class="go" data-go>▶ ${L('Enter the facility', 'Entrer dans l’installation')}</button><button type="button" data-back>← ${L('Missions', 'Missions')}</button></div>`, (card) => {
       card.querySelector('[data-back]').addEventListener('click', menu);
@@ -839,7 +870,7 @@ ${m.sheet ? m.sheet(A) : ''}
     S.items = new Map(); S.targets = []; S.solids = S.solids.filter((s) => !s.mission); S.frames = []; S.anims = [];
     (S.restore || []).forEach((f) => f()); S.restore = [];
     if (S.flash) { S.flash.visible = false; S.uv.visible = false; } S.flashOn = S.uvOn = false; if (renderer) renderer.toneMappingExposure = 1.0; if (S.camera) S.camera.fov = 68, S.camera.updateProjectionMatrix();
-    S.truth = null; S.mission = null; S.done = new Set(); S.safe = new Set(); S.checks = []; S.findings = []; S.timers = new Map(); S.used = new Set(); warned.clear();
+    S.log = []; S.path = []; S.hintsUsed = 0; S.truth = null; S.mission = null; S.done = new Set(); S.safe = new Set(); S.checks = []; S.findings = []; S.timers = new Map(); S.used = new Set(); warned.clear();
     setGloves(false); refreshPicks(); hud();
   }
   function startMission(id, opts = {}) {
@@ -852,7 +883,7 @@ ${m.sheet ? m.sheet(A) : ''}
     S.solidMark = S.solids.length;
     try { m.setup(A, opts); } catch (e) { console.error('CYCLOPS FPS mission setup', e); toast('Mission error: ' + e.message, 'bad'); }
     S.solids.slice(S.solidMark).forEach((s) => { s.mission = true; });
-    refreshPicks(); hud();
+    refreshPicks(); hud(); logEv('start', L('Mission started', 'Mission commencée')); hook('onStart', m);
     toast(S.touch && innerHeight > innerWidth ? L('Tip: turn your phone sideways for a bigger view.', 'Astuce : tournez le téléphone en paysage pour une vue plus grande.') : T2(m.title), 'good');
     if (!S.touch) panel(`<h2>${m.icon || '🎯'} ${esc(T2(m.title))}</h2><p>${esc(T2(m.brief || m.desc))}</p><p><b>🎯 ${esc(T2((currentObjective() || {}).t || ''))}</b></p><p class="note">${L('Click in the view to take the mouse. Esc frees it. M shows the mission sheet, H the AI instructor.', 'Cliquez dans la vue pour prendre la souris. Échap la libère. M affiche la fiche mission, H l’instructeur IA.')}</p><div class="row"><button type="button" class="go" data-close>▶ ${L('Start', 'Commencer')}</button></div>`);
   }
@@ -960,11 +991,11 @@ ${m.sheet ? m.sheet(A) : ''}
   function look(dx, dy) {
     if (S.capture && S.capture.move) { S.capture.move(A, dx, dy); return; }
     if (S.examine) { S.exRot[0] += dy * 0.01; S.exRot[1] += dx * 0.01; return; }
-    S.yaw -= dx * 0.0024; S.pitch = clamp(S.pitch - dy * 0.0024, -1.45, 1.45);
+    const k = 0.0024 * (S.optSens || 1); S.yaw -= dx * k; S.pitch = clamp(S.pitch - dy * k * (S.optInvert ? -1 : 1), -1.45, 1.45);
   }
   function bindTouch() {
     const t = S.ui.body.querySelector('.cyfps-touch'); t.hidden = false; S.ui.body.classList.add('cyfps-touch-on');
-    t.innerHTML = `<div class="cyfps-joy"><i></i></div><div class="cyfps-tb"><button type="button" data-t="E">E</button><button type="button" class="use" data-t="USE">${L('USE', 'UTIL.')}</button><button type="button" data-t="ALT">${L('L-use', 'G-util.')}</button><button type="button" data-t="G">G</button><button type="button" data-t="R">📝</button><button type="button" data-t="H">🤖</button><button type="button" data-t="X">⇄</button><button type="button" data-t="F">🔍</button><button type="button" data-t="M">☰</button></div>`;
+    t.innerHTML = `<div class="cyfps-joy"><i></i></div><div class="cyfps-tb"><button type="button" data-t="E"><span>E</span></button><button type="button" class="use" data-t="USE"><span>${L('USE', 'UTIL.')}</span></button><button type="button" data-t="ALT"><span>${L('Left hand', 'Main G.')}</span></button><button type="button" data-t="G"><span>${L('Put down', 'Poser')}</span></button><button type="button" data-t="R" aria-label="${L('Record a finding', 'Enregistrer un constat')}">${ic('note', 20)}</button><button type="button" data-t="H" aria-label="${L('AI help', 'Aide IA')}">${ic('ai', 20)}</button><button type="button" data-t="X" aria-label="${L('Swap hands', 'Changer de main')}"><span>⇄</span></button><button type="button" data-t="F" aria-label="${L('Examine', 'Examiner')}"><span>${L('Look at', 'Examiner')}</span></button><button type="button" data-t="M" aria-label="${L('Mission sheet', 'Fiche mission')}">${ic('menu', 20)}</button></div>`;
     const joy = t.querySelector('.cyfps-joy'), knob = joy.querySelector('i'); let jid = null, c0 = null;
     joy.addEventListener('pointerdown', (e) => { jid = e.pointerId; joy.setPointerCapture(jid); const r = joy.getBoundingClientRect(); c0 = [r.left + r.width / 2, r.top + r.height / 2]; });
     joy.addEventListener('pointermove', (e) => { if (e.pointerId !== jid) return; let dx = (e.clientX - c0[0]) / 50, dy = (e.clientY - c0[1]) / 50; const n = Math.hypot(dx, dy); if (n > 1) { dx /= n; dy /= n; } S.joy = [dx, -dy]; knob.style.transform = `translate(${dx * 35}px,${dy * 35}px)`; });
@@ -1045,6 +1076,12 @@ ${m.sheet ? m.sheet(A) : ''}
     S.mapT += dt; if (S.mapT > 0.15) { S.mapT = 0; drawMap(); if (S.aiMsg && performance.now() > S.aiMsg.until) { S.aiMsg = null; aiCard(); } }
     updateFocus(); prompt();
     S.patchT = (S.patchT || 0) + dt; if (GFX && S.patchT > 1) { S.patchT = 0; GFX.patchTree(S.scene); GFX.patchTree(S.hscene); }
+    for (const fn of S.wframes) fn(A, dt, now);
+    if (S.mission) { S.pathT += dt; if (S.pathT > 0.5) { S.pathT = 0; S.path.push([Math.round(S.p.x * 10) / 10, Math.round(S.p.z * 10) / 10]); if (S.path.length > 4000) S.path.shift(); } }
+    renderNow(dt);
+  }
+  function renderNow(dt) {
+    const cam = S.camera;
     if (GFX && GFX.G.q.post) { if (!POST) POST = GFX.createPost(THREE, renderer); POST.render(S.scene, S.hscene, cam, GFX.G.q, dt); }
     else { renderer.setRenderTarget(null); renderer.clear(); renderer.render(S.scene, cam); renderer.clearDepth(); renderer.render(S.hscene, cam); }
   }
@@ -1111,7 +1148,7 @@ ${m.sheet ? m.sheet(A) : ''}
       for (let i = 0; i < 40; i++) { const x = (i * 97) % w, y = h * (0.12 + ((i * 37) % 30) / 100), r = 18 + (i * 13) % 40; const cg = g.createRadialGradient(x, y, 1, x, y, r); cg.addColorStop(0, 'rgba(255,255,255,.55)'); cg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = cg; g.beginPath(); g.ellipse(x, y, r * 2.2, r * 0.6, 0, 0, Math.PI * 2); g.fill(); }
     }, 1024, 512);
     sky.mapping = THREE.EquirectangularReflectionMapping; S.scene.background = sky;
-    try { const pm = new THREE.PMREMGenerator(renderer); S.env = pm.fromEquirectangular(sky).texture; pm.dispose(); S.scene.environment = S.env; S.scene.environmentIntensity = 0.55; } catch (e) { /* no reflections */ }
+    try { const pm = new THREE.PMREMGenerator(renderer); S.envRT = pm.fromEquirectangular(sky); S.env = S.envRT.texture; pm.dispose(); S.scene.environment = S.env; S.scene.environmentIntensity = 0.55; } catch (e) { /* no reflections */ }
     S.scene.fog = new THREE.Fog(0xcfdbe6, 70, 300);
     S.camera = new THREE.PerspectiveCamera(68, 1, 0.05, 160);
     S.hscene = new THREE.Scene(); S.rig = new THREE.Group(); S.hscene.add(S.rig); if (S.env) { S.hscene.environment = S.env; S.hscene.environmentIntensity = 0.6; }
@@ -1122,13 +1159,13 @@ ${m.sheet ? m.sheet(A) : ''}
     S.scene.add(S.camera);
     try { WORLDS.forEach((w) => w(A)); } catch (e) { console.error('CYCLOPS FPS world', e); }
     S.ro = new ResizeObserver(fit); S.ro.observe(v); fit();
-    bind();
+    bind(); hook('onOpen');
     cancelAnimationFrame(S.raf); S.raf = requestAnimationFrame(frame);
     fetch('/api/me').then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) S.user = j.name || j.user || ''; }).catch(() => {});
     if (missionId && MISSIONS.some((m) => m.id === missionId)) brief(missionId); else menu();
   }
   function close() {
-    endMission();
+    hook('onClose'); endMission();
     cancelAnimationFrame(S.raf); if (S.ro) S.ro.disconnect(); if (S.unbind) S.unbind();
     if (document.pointerLockElement) document.exitPointerLock();
     if (renderer && renderer.domElement.parentNode) renderer.domElement.remove();
@@ -1136,7 +1173,7 @@ ${m.sheet ? m.sheet(A) : ''}
     try {
       if (S.scene) disposeObj(S.scene); if (S.hscene) disposeObj(S.hscene);
       if (S.scene && S.scene.background && S.scene.background.dispose) S.scene.background.dispose();
-      if (S.env) S.env.dispose(); if (S.iconRT) S.iconRT.dispose(); S.iconRT = null; if (POST) POST.dispose();
+      if (S.envRT) S.envRT.dispose(); else if (S.env) S.env.dispose(); S.envRT = null; if (S.iconRT) S.iconRT.dispose(); S.iconRT = null; if (POST) POST.dispose();
       if (S.listener) { try { S.listener.context.close(); } catch (e) { /* closed */ } }
       if (renderer) { renderer.renderLists.dispose(); renderer.info.reset(); }
     } catch (e) { console.warn('CYCLOPS FPS cleanup', e); }
@@ -1203,8 +1240,14 @@ ${m.sheet ? m.sheet(A) : ''}
         const fn = f && f.ref && f.ref.measure && f.ref.measure[def.kind];
         if (!fn || f.dist > 2.2) { toast(L('No reading here: aim at the right place, closer.', 'Pas de mesure ici : visez le bon endroit, plus près.')); return; }
         const r = fn(A2, f); if (!r) return;
-        sound('beep'); S.lastReading = { value: r.v, unit: r.unit };
-        showReading(`${r.v} ${r.unit}`, r.text || '', T2(def.name)); it.screenDraw(`${r.v} ${r.unit}`, r.text || '');
+        S.lastReading = { value: r.v, unit: r.unit };
+        // like a real digital instrument: the value settles for ~0.5 s (last digits flicker), then locks with a beep and HOLD
+        const fin = () => { sound('beep'); showReading(`${r.v} ${r.unit}`, (r.text || '') + ' · HOLD', T2(def.name)); it.screenDraw(`${r.v} ${r.unit}`, (r.text || '') + ' · HOLD'); };
+        const num = parseFloat(String(r.v).replace(',', '.')); clearInterval(it.settleT);
+        if (Number.isFinite(num) && S.ui) {
+          const dec = (String(r.v).split('.')[1] || '').length; let k = 0; sound('click');
+          it.settleT = setInterval(() => { k++; if (!S.ui) { clearInterval(it.settleT); return; } const sp = (1 - k / 8) * Math.max(Math.abs(num) * 0.03, Math.pow(10, -dec) * 5); it.screenDraw(`${(num + sp * (Math.random() * 2 - 1)).toFixed(dec)} ${r.unit}`, L('measuring…', 'mesure…')); if (k >= 8) { clearInterval(it.settleT); fin(); } }, 65);
+        } else fin();
         if (S.mission && S.mission.onMeasure) S.mission.onMeasure(A2, def.kind, f.ref, r, f);
       }
     }));
@@ -1233,6 +1276,7 @@ ${m.sheet ? m.sheet(A) : ''}
     objective: () => currentObjective(), t0: () => S.t0,
     flashlight: (def) => lampItem(Object.assign({ id: 'flash' }, def), 'flash'), uvLamp: (def) => lampItem(Object.assign({ id: 'uvlamp' }, def), 'uv'),
     flashOn: () => !!S.flashOn, uvOn: () => !!S.uvOn, meter, showReading,
+    worldFrame: (fn) => S.wframes.push(fn), snap, logEv, level: () => (S.opts && S.opts.level) || 'guided', player3: () => S.p, mapCanvas: () => S.ui && S.ui.body.querySelector('.cyfps-mapw canvas'), setQuality: (v) => setQuality(v), qualityLevel: () => (GFX ? GFX.G.level : 'low'),
     quality: () => (GFX ? GFX.G.q : { shadow: S.touch ? 1024 : 2048, post: false }), gfx: GFX,
     exposure: (v) => { if (renderer) renderer.toneMappingExposure = v; }, fov: (v) => { S.camera.fov = v; S.camera.updateProjectionMatrix(); }
   };
@@ -1240,7 +1284,7 @@ ${m.sheet ? m.sheet(A) : ''}
   window.CYFPS = {
     open, mission: (def) => { MISSIONS.push(def); }, world: (fn) => { WORLDS.push(fn); }, list: () => MISSIONS.map((m) => ({ id: m.id, group: m.group, dept: m.dept })),
     // test hooks (used by the automated browser checks)
-    _: { S, A, startMission, info: () => renderer && { mem: { ...renderer.info.memory }, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, prog: renderer.info.programs ? renderer.info.programs.length : 0 }, tick: (n = 1, dt = 33) => { for (let i = 0; i < n; i++) { S.tickT = (S.tickT || performance.now()) + dt; step(Math.max(S.tickT, (S.last || 0) + dt)); } }, finishMission, interact, use, altUse, pickUp, putDown, onKey, look, results, assess, menu, get THREE() { return THREE; } }
+    _: { S, A, snap, logEv, renderNow: (dt) => renderNow(dt), get renderer() { return renderer; }, startMission, info: () => renderer && { mem: { ...renderer.info.memory }, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, prog: renderer.info.programs ? renderer.info.programs.length : 0 }, tick: (n = 1, dt = 33) => { for (let i = 0; i < n; i++) { S.tickT = (S.tickT || performance.now()) + dt; step(Math.max(S.tickT, (S.last || 0) + dt)); } }, finishMission, interact, use, altUse, pickUp, putDown, onKey, look, results, assess, menu, get THREE() { return THREE; } }
   };
   if (window.CYLAB) window.CYLAB.register({ icon: '🎮', available: () => true, open: () => open(), title: () => L('First-person inspector simulator', 'Simulateur d’inspecteur à la première personne'), desc: () => L('Walk into a 3D facility and inspect with your hands: UT, PT, MT, VT, RT, pressure equipment, lifting equipment and electrical missions, with report and score.', 'Entrez dans une installation 3D et inspectez avec vos mains : missions UT, PT, MT, VT, RT, équipements sous pression, levage et électricité, avec rapport et score.') });
 }());

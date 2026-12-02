@@ -624,7 +624,7 @@ test('first-person simulator: UT echo model and file registration', async () => 
   assert.ok(c > 3 * g);
   assert.equal(M.scenario('none').length, 0);
   // every simulator file is served, cached offline and syntax-checked
-  const files = ['cyclops-fps-gfx.js', 'cyclops-fps.js', 'cyclops-fps-world.js', 'cyclops-fps-ut.js', 'cyclops-fps-surface.js', 'cyclops-fps-rt.js', 'cyclops-fps-plant.js'];
+  const files = ['cyclops-fps-gfx.js', 'cyclops-fps.js', 'cyclops-fps-world.js', 'cyclops-fps-pro.js', 'cyclops-fps-ut.js', 'cyclops-fps-surface.js', 'cyclops-fps-rt.js', 'cyclops-fps-plant.js'];
   const [html, sw, server, pkg] = await Promise.all(['../index.html', '../sw.js', '../server.mjs', '../package.json'].map((f) => readFile(new URL(f, import.meta.url), 'utf8')));
   for (const f of files) { assert.ok(html.includes(`src="./${f}"`), f); assert.ok(sw.includes(`'/${f}'`), f); assert.ok(server.includes(`['/${f}', '${f}']`), f); assert.ok(pkg.includes(`node --check ${f}`), f); }
 });
@@ -693,4 +693,24 @@ test('first-person simulator graphics layer: quality presets, rounded boxes and 
   const sh = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
   G.setLevel('high'); kinds[0].onBeforeCompile(sh);
   assert.match(sh.vertexShader, /vCyP = position/); assert.match(sh.fragmentShader, /roughnessFactor = clamp/); assert.match(sh.fragmentShader, /normal = normalize\(abs\(cyDet\)/);
+});
+
+test('simulator results reach the training records: "sim" events per department, best score in the summary', async () => {
+  const { cleanEvent, memoryStore } = await import('../training-store.mjs');
+  assert.deepEqual(cleanEvent({ kind: 'sim', course: 'apvg', score: 87.4 }), { kind: 'sim', course: 'APVG', seen: null, total: null, score: 87 });
+  assert.equal(cleanEvent({ kind: 'sim', course: 'UT' }), null);
+  assert.equal(cleanEvent({ kind: 'sim', course: 'START', score: 50 }), null);
+  const s = memoryStore(); await s.record('ana', cleanEvent({ kind: 'sim', course: 'UT', score: 62 })); await s.record('ana', cleanEvent({ kind: 'sim', course: 'UT', score: 91 })); await s.record('ana', cleanEvent({ kind: 'exam', course: 'UT', score: 70 }));
+  const [row] = await s.summary();
+  assert.equal(row.sims, 2); assert.equal(row.simBest, 91); assert.equal(row.attempts, 1); assert.equal(row.best, 70);
+});
+
+test('simulator professional layer: AQCS report document carries the training disclaimer and every section', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const src = await readFile(new URL('../cyclops-fps-pro.js', import.meta.url), 'utf8');
+  for (const s of ['General information', 'Equipment used', 'Safety and conditions', 'Findings', 'Location sketch', 'Observations and conclusion', 'Training assessment', 'Signatures']) assert.ok(src.includes(s), s);
+  assert.match(src, /not an inspection certificate, a qualification or a certification/);
+  assert.match(src, /id: 'tutorial', group: 'START'/);
+  const core = await readFile(new URL('../cyclops-fps.js', import.meta.url), 'utf8');
+  assert.match(core, /hook\('onResults', card, S\.lastResult\)/); assert.match(core, /dept: m\.dept, mission: m\.id/);
 });

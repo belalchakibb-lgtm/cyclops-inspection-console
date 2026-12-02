@@ -1,6 +1,6 @@
 /* CYCLOPS first-person simulator: graphics quality layer (loaded before cyclops-fps.js).
    - Quality presets Low / Medium / High (saved on the device), with an automatic step down when frames are slow.
-   - Post-processing: HDR render target with MSAA, bloom on bright and fluorescent surfaces, filmic tone mapping,
+   - Post-processing: HDR render target with MSAA, ambient occlusion (High: contact shadows in corners and under objects), bloom on bright and fluorescent surfaces, filmic tone mapping,
      colour grading, vignette and light film grain. Low = direct rendering as before.
    - Surface detail: every standard material gets procedural micro-relief, colour variation, roughness breakup
      and grime near the floor (object-space noise, so it never slides on held tools).
@@ -11,8 +11,8 @@
   'use strict';
   const PRESETS = {
     low: { pr: 1, post: false, samples: 0, bloom: 0, detail: false, shadow: 1024, soft: false },
-    medium: { pr: 1, post: true, samples: 2, bloom: 0.55, detail: true, shadow: 1024, soft: true },
-    high: { pr: 1.25, post: true, samples: 4, bloom: 0.7, detail: true, shadow: 2048, soft: true }
+    medium: { pr: 1, post: true, samples: 2, bloom: 0.55, detail: true, shadow: 1024, soft: true, ao: 0 },
+    high: { pr: 1.25, post: true, samples: 4, bloom: 0.7, detail: true, shadow: 2048, soft: true, ao: 0.85 }
   };
   const KEY = 'cyfps-quality';
   const G = { level: 'high', q: PRESETS.high, detail: true };
@@ -172,7 +172,7 @@ roughnessFactor = clamp(roughnessFactor + (cyU - 0.5) * ${RV} + cyG * 0.15, 0.04
   /* ---------------- post-processing ---------------- */
   const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
   function createPost(T, renderer) {
-    const P = { rt: null, a: null, b: null, c: null, d: null, w: 0, h: 0, samples: -1, t: 0 };
+    const P = { rt: null, rt2: null, ao: null, ao2: null, a: null, b: null, c: null, d: null, w: 0, h: 0, samples: -1, aoOn: false, t: 0 };
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); geo.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
     const quad = new T.Mesh(geo); quad.frustumCulled = false; const qs = new T.Scene(); qs.add(quad); const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const sm = (frag, uniforms, tone) => new T.ShaderMaterial({ uniforms, vertexShader: VS, fragmentShader: frag, depthTest: false, depthWrite: false, toneMapped: !!tone });
@@ -197,29 +197,60 @@ roughnessFactor = clamp(roughnessFactor + (cyU - 0.5) * ${RV} + cyG * 0.15, 0.04
         g += (hsh(vUv * 913.0 + uTime) - 0.5) * 0.014;            // film grain (hides banding)
         gl_FragColor = vec4(clamp(g, 0.0, 1.0), 1.0);
       }`, { tS: { value: null }, tB1: { value: null }, tB2: { value: null }, uBloom: { value: 0.6 }, uTime: { value: 0 } }, true);
+    // SSAO from the scene depth: hemisphere samples on a spiral, falloff with distance, depth-aware blur
+    const aoM = sm(`uniform sampler2D tDepth; uniform mat4 uPI; uniform mat4 uP; uniform vec2 uTexel; uniform float uR; varying vec2 vUv;
+      vec3 vp(vec2 uv){ float d = textureLod(tDepth, uv, 0.0).x; vec4 v = uPI * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0); return v.xyz / v.w; }
+      float hsh(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main(){
+        float d = texture2D(tDepth, vUv).x; if (d >= 0.99995) { gl_FragColor = vec4(1.0); return; }
+        vec3 P = vp(vUv); vec3 N = normalize(cross(vp(vUv + vec2(uTexel.x, 0.0)) - P, vp(vUv + vec2(0.0, uTexel.y)) - P)); if (dot(N, P) > 0.0) N = -N;
+        float rad = min(uR * uP[1][1] / max(0.05, -P.z) * 0.5, 0.06); float a0 = hsh(vUv * 731.0) * 6.2831; float ao = 0.0;
+        vec2 asp = vec2(uP[0][0] / uP[1][1], 1.0);
+        for (int i = 0; i < 12; i++) { float fi = float(i); float r = rad * (fi + 1.0) / 12.0; float a = a0 + fi * 2.39996;
+          vec3 S = vp(vUv + vec2(cos(a), sin(a)) * r * asp); vec3 v = S - P; float dd = dot(v, v);
+          ao += max(0.0, dot(v, N) * inversesqrt(dd + 1e-6) - 0.12) * (1.0 - smoothstep(0.0, 1.0, dd / (uR * uR))); }
+        gl_FragColor = vec4(vec3(clamp(1.0 - ao / 12.0 * 2.1, 0.0, 1.0)), 1.0); }`, { tDepth: { value: null }, uPI: { value: new T.Matrix4() }, uP: { value: new T.Matrix4() }, uTexel: { value: new T.Vector2() }, uR: { value: 0.55 } });
+    const aoBlur = sm(`uniform sampler2D tD; uniform sampler2D tDepth; uniform vec2 uDir; uniform float uN; uniform float uF; varying vec2 vUv;
+      float ld(float d){ return (2.0 * uN * uF) / (uF + uN - (2.0 * d - 1.0) * (uF - uN)); }
+      void main(){ float z0 = ld(texture2D(tDepth, vUv).x); float s = 0.0, w = 0.0;
+        for (int i = -3; i <= 3; i++) { vec2 uv = vUv + uDir * float(i); float z = ld(textureLod(tDepth, uv, 0.0).x); float k = exp(-abs(z - z0) * 6.0 / max(z0, 0.3)) * (1.0 - abs(float(i)) / 4.0); s += textureLod(tD, uv, 0.0).r * k; w += k; }
+        gl_FragColor = vec4(vec3(s / max(w, 1e-4)), 1.0); }`, { tD: { value: null }, tDepth: { value: null }, uDir: { value: new T.Vector2() }, uN: { value: 0.05 }, uF: { value: 160 } });
+    const aoApply = sm('uniform sampler2D tS; uniform sampler2D tAO; uniform float uK; varying vec2 vUv; void main(){ float a = texture2D(tAO, vUv).r; gl_FragColor = vec4(texture2D(tS, vUv).rgb * mix(1.0, a, uK), 1.0); }', { tS: { value: null }, tAO: { value: null }, uK: { value: 0.85 } });
     const pass = (m, target) => { quad.material = m; renderer.setRenderTarget(target); renderer.render(qs, cam); };
     const mkRT = (w, h, samples) => new T.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), { type: T.HalfFloatType, samples: samples || 0, depthBuffer: samples !== undefined });
-    function free() { ['rt', 'a', 'b', 'c', 'd'].forEach((k) => { if (P[k]) { P[k].dispose(); P[k] = null; } }); P.w = P.h = 0; }
-    function ensure(w, h, samples) {
-      if (P.rt && P.w === w && P.h === h && P.samples === samples) return;
-      free(); P.w = w; P.h = h; P.samples = samples;
+    function free() { ['rt', 'rt2', 'ao', 'ao2', 'a', 'b', 'c', 'd'].forEach((k) => { if (P[k]) { P[k].dispose(); P[k] = null; } }); P.w = P.h = 0; }
+    function ensure(w, h, samples, ao) {
+      if (P.rt && P.w === w && P.h === h && P.samples === samples && P.aoOn === !!ao) return;
+      free(); P.w = w; P.h = h; P.samples = samples; P.aoOn = !!ao;
       P.rt = mkRT(w, h, samples); P.rt.depthBuffer = true;
+      if (ao) { P.rt.depthTexture = new T.DepthTexture(w, h); P.rt2 = mkRT(w, h, samples); P.rt2.depthBuffer = true; P.ao = mkRT(Math.max(1, w >> 1), Math.max(1, h >> 1)); P.ao2 = mkRT(Math.max(1, w >> 1), Math.max(1, h >> 1)); P.ao.depthBuffer = P.ao2.depthBuffer = false; }
       const hw = Math.max(1, w >> 1), hh = Math.max(1, h >> 1), qw = Math.max(1, w >> 2), qh = Math.max(1, h >> 2);
       P.a = mkRT(hw, hh); P.b = mkRT(hw, hh); P.c = mkRT(qw, qh); P.d = mkRT(qw, qh);
       [P.a, P.b, P.c, P.d].forEach((r) => { r.depthBuffer = false; });
     }
     P.render = (scene, hscene, camera, q, dt) => {
-      const size = renderer.getDrawingBufferSize(new T.Vector2()); ensure(size.x, size.y, q.samples);
-      renderer.setRenderTarget(P.rt); renderer.clear(); renderer.render(scene, camera); renderer.clearDepth(); if (hscene) renderer.render(hscene, camera);
+      const size = renderer.getDrawingBufferSize(new T.Vector2()); ensure(size.x, size.y, q.samples, q.ao > 0);
+      let src = P.rt;
+      if (P.aoOn) {
+        // world first (its depth feeds the occlusion), then occlusion, then the hands on top so they are never darkened
+        renderer.setRenderTarget(P.rt); renderer.clear(); renderer.render(scene, camera);
+        aoM.uniforms.tDepth.value = P.rt.depthTexture; aoM.uniforms.uPI.value.copy(camera.projectionMatrixInverse); aoM.uniforms.uP.value.copy(camera.projectionMatrix); aoM.uniforms.uTexel.value.set(1 / P.ao.width, 1 / P.ao.height); pass(aoM, P.ao);
+        aoBlur.uniforms.tDepth.value = P.rt.depthTexture; aoBlur.uniforms.uN.value = camera.near; aoBlur.uniforms.uF.value = camera.far;
+        aoBlur.uniforms.tD.value = P.ao.texture; aoBlur.uniforms.uDir.value.set(1 / P.ao.width, 0); pass(aoBlur, P.ao2);
+        aoBlur.uniforms.tD.value = P.ao2.texture; aoBlur.uniforms.uDir.value.set(0, 1 / P.ao.height); pass(aoBlur, P.ao);
+        aoApply.uniforms.tS.value = P.rt.texture; aoApply.uniforms.tAO.value = P.ao.texture; aoApply.uniforms.uK.value = q.ao;
+        quad.material = aoApply; renderer.setRenderTarget(P.rt2); renderer.clear(); renderer.render(qs, cam); renderer.clearDepth(); if (hscene) renderer.render(hscene, camera);
+        src = P.rt2;
+      } else { renderer.setRenderTarget(P.rt); renderer.clear(); renderer.render(scene, camera); renderer.clearDepth(); if (hscene) renderer.render(hscene, camera); }
       if (q.bloom > 0) {
-        bright.uniforms.tD.value = P.rt.texture; pass(bright, P.a);
+        bright.uniforms.tD.value = src.texture; pass(bright, P.a);
         blur.uniforms.tD.value = P.a.texture; blur.uniforms.uDir.value.set(1 / P.a.width, 0); pass(blur, P.b);
         blur.uniforms.tD.value = P.b.texture; blur.uniforms.uDir.value.set(0, 1 / P.a.height); pass(blur, P.a);
         blur.uniforms.tD.value = P.a.texture; blur.uniforms.uDir.value.set(1 / P.c.width, 0); pass(blur, P.c);
         blur.uniforms.tD.value = P.c.texture; blur.uniforms.uDir.value.set(0, 1 / P.c.height); pass(blur, P.d);
       }
       P.t = (P.t + (dt || 0.016)) % 100;
-      comp.uniforms.tS.value = P.rt.texture; comp.uniforms.tB1.value = P.a.texture; comp.uniforms.tB2.value = P.d.texture; comp.uniforms.uBloom.value = q.bloom; comp.uniforms.uTime.value = P.t;
+      comp.uniforms.tS.value = src.texture; comp.uniforms.tB1.value = P.a.texture; comp.uniforms.tB2.value = P.d.texture; comp.uniforms.uBloom.value = q.bloom; comp.uniforms.uTime.value = P.t;
       pass(comp, null);
     };
     P.dispose = free;

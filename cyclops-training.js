@@ -33,6 +33,7 @@
 
   window.addEventListener('cy-learn', (e) => {
     const d = e.detail || {}, id = String(d.id || ''), m = id.split(':')[1];
+    if (id.startsWith('fps:') && ORDER.includes(d.dept) && Number.isFinite(Number(d.score))) { send({ kind: 'sim', course: d.dept, score: Math.round(Number(d.score)) }); return; }
     if (!ORDER.includes(m)) return;
     if (id.startsWith('pro-exam:') && Number.isFinite(Number(d.score))) send({ kind: 'exam', course: m, score: Math.round(Number(d.score)) }).then(syncProgress);
     else if (id.startsWith('pro-video:')) send({ kind: 'video', course: m }).then(syncProgress);
@@ -57,12 +58,12 @@
     const pct = r.total ? Math.round((r.seen || 0) / r.total * 100) : 0;
     const exam = r.best == null ? `<small class="cytr-none">${L('no exam', 'pas d’examen')}</small>`
       : `<small class="${r.best >= PASS ? 'cytr-pass' : 'cytr-fail'}">${r.best >= PASS ? '✓' : '✗'} ${L('best', 'meilleur')} ${r.best} % · ${r.attempts}×${r.last != null && r.last !== r.best ? ` · ${L('last', 'dernier')} ${r.last} %` : ''}</small>`;
-    return `<td class="cytr-cell"><div class="cytr-bar"><i style="width:${pct}%"></i></div><small>${r.total ? `${r.seen}/${r.total} ${L('slides', 'diapos')}` : L('not started', 'non commencé')}${r.video ? ' · 🎬' : ''}</small>${exam}</td>`;
+    return `<td class="cytr-cell"><div class="cytr-bar"><i style="width:${pct}%"></i></div><small>${r.total ? `${r.seen}/${r.total} ${L('slides', 'diapos')}` : L('not started', 'non commencé')}${r.video ? ' · 🎬' : ''}</small>${exam}${r.sims ? `<small>🎮 ${L('simulator', 'simulateur')} ${r.sims}× · ${L('best', 'meilleur')} ${r.simBest} %</small>` : ''}</td>`;
   }
   function csv(rows) {
-    const head = ['user', 'course', 'slides_seen', 'slides_total', 'exam_attempts', 'exam_best_pct', 'exam_last_pct', 'passed', 'video_finished', 'last_activity'];
+    const head = ['user', 'course', 'slides_seen', 'slides_total', 'exam_attempts', 'exam_best_pct', 'exam_last_pct', 'passed', 'video_finished', 'simulator_missions', 'simulator_best_pct', 'last_activity'];
     const q = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
-    return [head.join(','), ...rows.map((r) => [r.user, r.course, r.seen, r.total, r.attempts, r.best, r.last, r.best != null && r.best >= PASS ? 'yes' : 'no', r.video ? 'yes' : 'no', r.lastAt].map(q).join(','))].join('\n');
+    return [head.join(','), ...rows.map((r) => [r.user, r.course, r.seen, r.total, r.attempts, r.best, r.last, r.best != null && r.best >= PASS ? 'yes' : 'no', r.video ? 'yes' : 'no', r.sims || 0, r.simBest, r.lastAt].map(q).join(','))].join('\n');
   }
   async function open() {
     if (!window.CYLAB) return;

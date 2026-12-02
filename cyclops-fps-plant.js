@@ -43,9 +43,17 @@
   // Thickness measurement locations (TML): gel then UT thickness gauge.
   function tml(A, st, n, p, nrm, value) {
     const lb = A.label(String(n), 0.07, 0.07, { size: 300, bg: '#ffffff', fg: '#c00' }); lb.position.copy(p).addScaledVector(nrm, 0.004); lb.lookAt(lb.position.clone().add(nrm)); A.add(lb);
-    st.tml.set(n, { value, measured: false, wet: false, pos: p.clone() });
+    st.tml.set(n, { value, measured: false, wet: false, pos: p.clone(), reads: [] });
     A.target({ id: 'tml' + n, name: [`Thickness point TML ${n}`, `Point de mesure TML ${n}`], obj: lb, useOn: (A2, it, f, phase) => { if (phase !== 'down' || it.id !== 'gel') return false; st.tml.get(n).wet = true; A2.sound('spray'); A2.toast(A2.L(`Couplant on TML ${n}.`, `Couplant sur TML ${n}.`)); return true; }, prompt: (A2, it) => (it.id === 'gel' ? A2.L('put couplant', 'mettre du couplant') : null),
-      measure: { thk: (A2) => { const t = st.tml.get(n); if (!t.wet) { A2.toast(A2.L('No reading: put couplant on the point first.', 'Pas de mesure : mettez d’abord du couplant sur le point.'), 'bad'); return null; } t.measured = true; if ([...st.tml.values()].every((x) => x.measured)) A2.done('thk'); return { v: (t.value + rnd(-0.05, 0.05)).toFixed(2), unit: 'mm', text: A2.L(`TML ${n} — compare with t-min in the dossier`, `TML ${n} — comparer au t-min du dossier`) }; } } });
+      measure: { thk: (A2) => {
+        const t = st.tml.get(n); if (!t.wet) { A2.toast(A2.L('No reading: put couplant on the point first.', 'Pas de mesure : mettez d’abord du couplant sur le point.'), 'bad'); return null; }
+        if (!st.cal) A2.mistake('operation', A2.L('Thickness gauge used before checking it on the step block', 'Mesureur utilisé avant vérification sur la cale à gradins'), A2.L('Check the gauge on a reference thickness close to the expected wall (step block) before measuring, and record it.', 'Vérifiez le mesureur sur une épaisseur de référence proche de la paroi attendue (cale à gradins) avant de mesurer, et notez-le.'), 'tmlcal');
+        // dual-element probe: second reading with the probe turned 90°, the lower value is reported
+        const v = +(t.value + rnd(-0.05, 0.05) + (t.reads.length ? rnd(-0.12, 0.04) : 0)).toFixed(2); t.reads.push(v); t.measured = t.reads.length >= 2;
+        if ([...st.tml.values()].every((x) => x.measured)) A2.done('thk');
+        const min = Math.min(...t.reads).toFixed(2);
+        return { v: v.toFixed(2), unit: 'mm', text: t.reads.length === 1 ? A2.L(`TML ${n} — reading 1/2 (probe 0°): turn the probe 90° and measure again`, `TML ${n} — mesure 1/2 (sonde 0°) : tournez la sonde de 90° et mesurez à nouveau`) : A2.L(`TML ${n} — reading ${t.reads.length} (probe 90°) · report the minimum ${min} mm`, `TML ${n} — mesure ${t.reads.length} (sonde 90°) · noter le minimum ${min} mm`) };
+      } } });
   }
   function gel(A, at) { const g = A.group(); A.cyl(0.03, 0.03, 0.13, A.mat('gel', { color: 0x4aa3df }), 0, 0.065, 0, g); A.cyl(0.008, 0.015, 0.03, A.mat('white'), 0, 0.145, 0, g); return A.item({ id: 'gel', name: ['Couplant gel', 'Gel couplant'], obj: g, at, grip: { p: [0, -0.06, -0.02], r: [0.2, 0, 0] } }); }
   function box3(A, col, w = 0.08, h = 0.05, d = 0.14) { const g = A.group(); A.box(w, h, d, A.mat('inst' + col, { color: col, roughness: 0.5 }), 0, h / 2, 0, g); A.box(w * 0.7, 0.002, d * 0.35, A.mat('screen'), 0, h + 0.001, -d * 0.2, g); return g; }
@@ -73,6 +81,14 @@
 
   /* ================= APVG ================= */
   const PVTYPES = [['thin', ['Wall thinning below t-min', 'Amincissement sous t-min']], ['corr', ['External corrosion / coating breakdown', 'Corrosion externe / revêtement dégradé']], ['leak', ['Leak (flange, valve, gland)', 'Fuite (bride, vanne, presse-étoupe)']], ['psv', ['Safety valve not compliant', 'Soupape non conforme']], ['gauge', ['Pressure gauge not compliant', 'Manomètre non conforme']], ['earth', ['Earthing / bonding missing', 'Mise à la terre / liaison absente']], ['doc', ['Documentation / periodic inspection problem', 'Problème de documentation / d’inspection périodique']], ['level', ['Water level device problem', 'Problème d’indicateur de niveau']], ['bolt', ['Missing or loose bolt', 'Boulon manquant ou desserré']], ['cui', ['Corrosion under insulation (damaged cladding)', 'Corrosion sous calorifuge (bardage abîmé)']], ['other', ['Other', 'Autre']]];
+  // Reference step block (5 / 10 / 15 / 20 mm): measure the step closest to the expected wall to verify the gauge.
+  function stepBlock(A, st, at) {
+    const g = A.group(); const sm = A.mat('stepblk', { color: 0xb8bec6, metalness: 0.8, roughness: 0.32 });
+    [5, 10, 15, 20].forEach((h, i) => A.box(0.03, h / 1000, 0.05, sm, -0.045 + i * 0.03, h / 2000, 0, g));
+    const lb = A.label('5  10  15  20', 0.12, 0.018, { size: 40, bg: '#d8dde2' }); lb.position.set(0, 0.0105, 0.026); g.add(lb);
+    g.position.set(at[0], at[1], at[2]); A.add(g); A.surface(g); st.cal = false;
+    A.target({ id: 'stepblk', name: ['Reference step block 5–20 mm', 'Cale à gradins de référence 5–20 mm'], obj: g, measure: { thk: (A2, f) => { const lx = g.worldToLocal(f.point.clone()).x; const i = Math.max(0, Math.min(3, Math.round((lx + 0.045) / 0.03))); const ref = [5, 10, 15, 20][i]; st.cal = true; A2.toast(A2.L(`Gauge verified on the ${ref}.0 mm step ✓`, `Mesureur vérifié sur le gradin de ${ref},0 mm ✓`), 'good'); return { v: (ref + rnd(-0.02, 0.02)).toFixed(2), unit: 'mm', text: A2.L(`Reference ${ref}.00 mm — gauge OK`, `Référence ${ref},00 mm — mesureur OK`) }; } } });
+  }
   const thkGauge = (A, at) => A.meter({ id: 'utg', kind: 'thk', name: ['UT thickness gauge', 'Mesureur d’épaisseur UT'], at, obj: box3(A, 0xf2b705), info: ['Digital thickness gauge with a dual-element probe: couplant first, then left click on the point.', 'Mesureur numérique avec traducteur double : couplant d’abord, puis clic gauche sur le point.'] });
 
   walk({
@@ -82,7 +98,7 @@
     brief: ['Periodic external inspection of a pressure vessel (training). Read the nameplate and the dossier, identify the components, check the safety accessories, measure the wall thickness and record every non-conformity.', 'Inspection périodique externe d’un appareil à pression (formation). Lisez la plaque et le dossier, identifiez les composants, vérifiez les accessoires de sécurité, mesurez l’épaisseur et enregistrez chaque non-conformité.'],
     procedure: ['CYCLOPS exercise APVG-EX-01 (training summary; the real requirements come from the Algerian regulation on pressure equipment — e.g. executive decree 90-245 — and the applicable code, to verify)', 'Exercice CYCLOPS APVG-EX-01 (résumé de formation ; les exigences réelles viennent de la réglementation algérienne des équipements sous pression — ex. décret exécutif 90-245 — et du code applicable, à vérifier)'],
     safety: [{ id: 'ppe', t: ['Wear PPE', 'Porter les EPI'] }, { id: 'rail', t: ['Use the stairs and handrail to reach the top (no climbing on the vessel)', 'Utiliser l’escalier et la rampe pour accéder au dessus (pas d’escalade sur l’appareil)'] }],
-    objectives: [{ id: 'psvc', t: ['Check the safety valve tag against the nameplate', 'Comparer la plaque de la soupape à la plaque de l’appareil'], hint: ['From the platform, E on the red safety valve.', 'Depuis la plateforme, E sur la soupape rouge.'] }, { id: 'gc', t: ['Check the pressure gauge', 'Vérifier le manomètre'], hint: ['E on the gauge: scale, red mark, calibration sticker.', 'E sur le manomètre : échelle, trait rouge, étiquette d’étalonnage.'] }, { id: 'thk', t: ['Measure all thickness points (TML 1–5)', 'Mesurer tous les points d’épaisseur (TML 1–5)'], hint: ['Couplant on the point, then the gauge.', 'Couplant sur le point, puis le mesureur.'] }],
+    objectives: [{ id: 'psvc', t: ['Check the safety valve tag against the nameplate', 'Comparer la plaque de la soupape à la plaque de l’appareil'], hint: ['From the platform, E on the red safety valve.', 'Depuis la plateforme, E sur la soupape rouge.'] }, { id: 'gc', t: ['Check the pressure gauge', 'Vérifier le manomètre'], hint: ['E on the gauge: scale, red mark, calibration sticker.', 'E sur le manomètre : échelle, trait rouge, étiquette d’étalonnage.'] }, { id: 'thk', t: ['Measure all thickness points (TML 1–5)', 'Mesurer tous les points d’épaisseur (TML 1–5)'], hint: ['First verify the gauge on the step block. Then couplant on each point and two readings (turn the probe 90° between them); report the minimum.', 'Vérifiez d’abord le mesureur sur la cale à gradins. Puis couplant sur chaque point et deux mesures (tournez la sonde de 90° entre les deux) ; notez le minimum.'] }],
     findingTypes: PVTYPES,
     build(A, st) {
       const W = A.W.pv, TH = A.THREE, L = A.L; const V = (x, y, z) => new TH.Vector3(x, y, z);
@@ -104,7 +120,7 @@
       const pts = [[-24.6, 75], [-23.1, 60], [-21.5, 80], [-20.0, 115], [-18.9, 70]];
       const thin = defs.includes('thin') ? 2 + Math.floor(Math.random() * 3) : 0;
       pts.forEach(([x, a], i) => { const r = a * Math.PI / 180; const n = V(0, Math.cos(r), Math.sin(r)); const p = V(x, 1.75 + 1.1 * Math.cos(r), 9 + 1.1 * Math.sin(r)); tml(A, st, i + 1, p, n, thin === i + 1 ? rnd(6.9, 7.3) : rnd(9.4, 9.9)); });
-      gel(A, [-22.5, 0, 12.6]); thkGauge(A, [-22.0, 0, 12.6]); A.flashlight({ at: [-21.5, 0, 12.6] });
+      gel(A, [-22.5, 0, 12.6]); thkGauge(A, [-22.0, 0, 12.6]); stepBlock(A, st, [-21.0, 0, 12.6]); A.flashlight({ at: [-21.5, 0, 12.6] });
       if (thin) st.truth.push(T(['Wall thinning at TML ' + thin + ' (below t-min 7.6 mm)', 'Amincissement au TML ' + thin + ' (sous t-min 7,6 mm)'], 'thin', st.tml.get(thin).pos, ['repair', 'stop'], { why: ['Thickness below the design minimum: the vessel cannot stay in service at PS without an engineering assessment.', 'Épaisseur sous le minimum de calcul : l’appareil ne peut rester en service à PS sans évaluation d’ingénierie.'] }));
       if (defs.includes('corr')) { const p = V(-19.9, 1.75 + 1.1 * Math.cos(2.2), 9 + 1.1 * Math.sin(2.2)); decalAt(A, st, 'rust', p, V(0, Math.cos(2.2), Math.sin(2.2)), 0.5, 0.35); st.truth.push(T(['Coating breakdown and external corrosion near the saddle', 'Revêtement dégradé et corrosion externe près de la selle'], 'corr', p, ['monitor', 'repair'], { why: ['Water collects at saddles: measure the remaining wall there.', 'L’eau stagne aux selles : mesurez l’épaisseur restante à cet endroit.'] })); }
       if (defs.includes('psv')) st.truth.push(T(['Safety valve set at 11.5 bar, above PS 10 bar', 'Soupape tarée à 11,5 bar, au-dessus de PS 10 bar'], 'psv', wp(A, W.psv), 'stop', { r: 0.5, why: ['The valve must open at or below PS: here the vessel is not protected.', 'La soupape doit s’ouvrir à PS ou en dessous : ici l’appareil n’est pas protégé.'] }));
@@ -141,7 +157,7 @@
       A.target({ id: 'gauge', name: ['Pressure gauge', 'Manomètre'], obj: W.gauge, act: { label: () => L('Check the pressure gauge', 'Vérifier le manomètre'), fn: (A2) => { A2.doc(['Pressure gauge', 'Manomètre'], [[L('Reading', 'Lecture'), '9.4 bar'], [L('Red mark at PS', 'Trait rouge à PS'), '12 bar'], [L('Calibration', 'Étalonnage'), defs.includes('gauge') ? L('expired 2022', 'expiré 2022') : L('valid', 'valide')]]); A2.done('gc'); } } });
       const thin = defs.includes('thin') ? 1 + Math.floor(Math.random() * 4) : 0;
       [-11.6, -10.6, -9.6, -8.6].forEach((x, i) => { const a = 1.2; const n = V(0, Math.cos(a), Math.sin(a)); tml(A, st, i + 1, V(x, 1.45 + 1.05 * Math.cos(a), 15 + 1.05 * Math.sin(a)), n, thin === i + 1 ? rnd(9.0, 9.5) : rnd(11.5, 11.9)); });
-      gel(A, [-12.8, 0.85, 17.6]); thkGauge(A, [-13.4, 0.85, 17.6]); A.flashlight({ at: [-13.6, 0.85, 17.7] });
+      gel(A, [-12.8, 0.85, 17.6]); thkGauge(A, [-13.4, 0.85, 17.6]); stepBlock(A, st, [-12.3, 0.85, 17.6]); A.flashlight({ at: [-13.6, 0.85, 17.7] });
       if (lvlBad) st.truth.push(T(['Water level not visible (dirty glass)', 'Niveau d’eau invisible (glace sale)'], 'level', wp(A, W.glass), 'stop', { r: 0.5, why: ['Low water is the main cause of boiler damage: the level must always be visible.', 'Le manque d’eau est la première cause d’avarie : le niveau doit toujours être visible.'] }));
       if (defs.includes('sv')) st.truth.push(T(['Safety valve lever seized, lift test not recorded', 'Levier de soupape grippé, essai de levée non enregistré'], 'psv', wp(A, W.sv[0]), 'stop', { r: 0.5 }));
       if (defs.includes('gauge')) st.truth.push(T(['Pressure gauge calibration expired', 'Étalonnage du manomètre expiré'], 'gauge', wp(A, W.gauge), 'repair', { r: 0.4 }));
@@ -158,7 +174,7 @@
     brief: ['External inspection of a process line (training). Use the line list for the limits, look at every flange, valve and support, and measure the thickness points.', 'Inspection externe d’une ligne de procédé (formation). Utilisez la liste des lignes pour les limites, examinez chaque bride, vanne et support, et mesurez les points d’épaisseur.'],
     procedure: ['CYCLOPS exercise APVG-EX-03 (training; real requirements: regulation, piping code and the owner’s inspection plan, e.g. API 570 — to verify)', 'Exercice CYCLOPS APVG-EX-03 (formation ; exigences réelles : réglementation, code de tuyauterie et plan d’inspection, ex. API 570 — à vérifier)'],
     safety: [{ id: 'ppe', t: ['Wear PPE', 'Porter les EPI'] }],
-    objectives: [{ id: 'thk', t: ['Measure the thickness points TML 1–5', 'Mesurer les points TML 1–5'], hint: ['Couplant then gauge.', 'Couplant puis mesureur.'] }],
+    objectives: [{ id: 'thk', t: ['Measure the thickness points TML 1–5', 'Mesurer les points TML 1–5'], hint: ['Verify the gauge on the step block, then couplant and two readings per point (probe turned 90°).', 'Vérifiez le mesureur sur la cale à gradins, puis couplant et deux mesures par point (sonde tournée de 90°).'] }],
     findingTypes: PVTYPES,
     build(A, st) {
       const W = A.W.pipe, TH = A.THREE, L = A.L; const V = (x, y, z) => new TH.Vector3(x, y, z);
@@ -172,7 +188,7 @@
       ident(A, st, 'clad', W.clad, ['Insulation with metal cladding', 'Calorifuge avec bardage métallique'], [['Heat tracing', 'Traçage'], ['Paint coating', 'Revêtement peinture']]);
       const thin = defs.includes('thin') ? 1 + Math.floor(Math.random() * 5) : 0;
       [-28, -22, -18, -14, -12.5].forEach((x, i) => { const a = 1.0; tml(A, st, i + 1, V(x, 0.95 + 0.111 * Math.cos(a), 3.6 + 0.111 * Math.sin(a)), V(0, Math.cos(a), Math.sin(a)), thin === i + 1 ? rnd(4.2, 4.6) : rnd(6.7, 7.0)); });
-      gel(A, [-27.5, 0.85, 16.7]); thkGauge(A, [-28.4, 0.85, 16.7]); A.flashlight({ at: [-27.8, 0.85, 17.3] });
+      gel(A, [-27.5, 0.85, 16.7]); thkGauge(A, [-28.4, 0.85, 16.7]); stepBlock(A, st, [-27.0, 0.85, 16.7]); A.flashlight({ at: [-27.8, 0.85, 17.3] });
       if (thin) st.truth.push(T([`Wall thinning at TML ${thin} (below t-min 4.8 mm)`, `Amincissement au TML ${thin} (sous t-min 4,8 mm)`], 'thin', st.tml.get(thin).pos, ['repair', 'stop']));
       if (defs.includes('bolt')) { const f = W.flanges[1]; const b = f.userData.bolts[2]; b.visible = false; A.restore(() => { b.visible = true; }); st.truth.push(T(['Missing bolt on the flange at x −16', 'Boulon manquant sur la bride à x −16'], 'bolt', wp(A, f), 'repair', { r: 0.4 })); }
       if (defs.includes('leak')) { const v = W.valves[1]; const p = wp(A, v); decalAt(A, st, 'stain', V(p.x, p.y - 0.05, p.z + 0.21), V(0, 0, 1), 0.2, 0.35); st.truth.push(T(['Gland leak on the globe valve', 'Fuite au presse-étoupe du robinet à soupape'], 'leak', p, 'repair', { r: 0.45 })); }
