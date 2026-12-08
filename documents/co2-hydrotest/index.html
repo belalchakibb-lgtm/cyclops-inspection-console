@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CO₂ Cylinder Hydrostatic Test</title>
+<meta name="claude:search" content="A technical file for the hydrostatic pressure test of high-pressure CO2 fire-suppression cylinders. It shows a P&amp;ID-style schematic of a corrected test rig with tagged valves, relief, vent and gauges, a water-jacket expansion rig, the step-by-step procedure with hold points, acceptance criteria and a record sheet that computes permanent expansion. Looks like an engineering drawing sheet with a title block.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap">
+<style>
+/* VOICE work: a controlled engineering document, calm and exact
+   IDEA an engineering drawing sheet with a title block, as issued by a test station
+   PICTURE the P&ID of the corrected test rig, every item tagged, cylinders in fire red, water lines in blue
+   COLOUR white paper, black ink, fire-protection red for cylinders and rejects, water blue for process lines
+   TYPE IBM Plex Sans for text, IBM Plex Sans Condensed for drawing labels and tags
+   LAYOUT title and title block across the top, the schematic full width beneath, then sections in one width system */
+:root{color-scheme:light dark;--paper:light-dark(#ffffff,#111315);--ink:light-dark(#15181c,#e6e8eb);--mute:light-dark(#59616b,#9ba4ae);--rule:light-dark(#d4d8dd,#2d3339);--red:light-dark(#c8102e,#e23a55);--water:light-dark(#1b6db5,#5eaaea);--wf:light-dark(#e2effa,#132536);--hold:light-dark(#fff1bf,#3a3112);--panel:light-dark(#f5f6f7,#181b1e)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 'IBM Plex Sans',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.2vw,46px);line-height:1.06;letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+h2{font-size:26px;line-height:1.15;letter-spacing:-.01em;margin:0 0 12px;text-wrap:balance}
+h3{font-size:17px;margin:22px 0 6px}
+p{margin:0 0 12px;max-width:70ch}
+.lede{font-size:18px;max-width:62ch}
+.mute{color:var(--mute)}
+.top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px;align-items:end;border-bottom:2px solid var(--ink);padding-bottom:22px}
+.tb{border:1.5px solid var(--ink);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));font-size:13px}
+.tb div{padding:6px 8px;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.tb div:nth-child(4n){border-right:0}
+.tb b{display:block;font:600 13px 'IBM Plex Sans Condensed',sans-serif;color:var(--mute)}
+.tb .w2{grid-column:span 2}.tb .w4{grid-column:span 4;border-right:0}
+.tb .sig{min-height:44px}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--rule);background:var(--paper)}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 12px;border:1px solid var(--rule);border-radius:4px}
+nav a:hover,nav a:focus-visible{border-color:var(--ink);outline:none}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+figure{margin:0}
+.sheet{border:1.5px solid var(--ink);padding:10px 10px 0;background:var(--paper)}
+.scroll,pre{overflow-x:auto}
+.pid{display:block;width:100%;min-width:880px;height:auto}
+.pid text{font:500 15px 'IBM Plex Sans Condensed',sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--paper);stroke-width:4px;stroke-linejoin:round}
+.pid .t{font-weight:600}
+.pid .s{font-size:13px;fill:var(--mute)}
+.pid .c{text-anchor:middle}
+.pid .e{text-anchor:end}
+.pid .cyt{fill:#fff;stroke:none;font-weight:600}
+.ln{fill:none;stroke:var(--water);stroke-width:3}
+.hs{fill:none;stroke:var(--ink);stroke-width:10;opacity:.16}
+.eq{fill:var(--paper);stroke:var(--ink);stroke-width:1.6}
+.wf{fill:var(--wf)}
+.cy{fill:var(--red);stroke:var(--ink);stroke-width:1.4}
+.zone{fill:none;stroke:var(--mute);stroke-width:1.4;stroke-dasharray:9 6}
+.ar{fill:var(--water)}
+.ink{fill:var(--ink)}
+.sp{fill:none;stroke:var(--ink);stroke-width:1.4}
+figcaption{font-size:14px;color:var(--mute);padding:10px 2px 12px;border-top:1px solid var(--rule);margin-top:8px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th{text-align:left;font:600 13.5px 'IBM Plex Sans Condensed',sans-serif;color:var(--mute);border-bottom:1.5px solid var(--ink);padding:7px 8px;vertical-align:bottom}
+td{border-bottom:1px solid var(--rule);padding:8px;vertical-align:top}
+td.tag,.tagc{font:600 14px 'IBM Plex Sans Condensed',sans-serif;white-space:nowrap}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+ol.steps{margin:0;padding:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:2.4em minmax(0,1fr);gap:4px;padding:10px 0;border-bottom:1px solid var(--rule)}
+ol.steps li::before{content:counter(s);font:600 17px 'IBM Plex Sans Condensed',sans-serif}
+ol.steps li.hp{background:var(--hold);padding-inline:8px;margin-inline:-8px}
+.hpk{font:600 13px 'IBM Plex Sans Condensed',sans-serif;border:1px solid var(--ink);border-radius:3px;padding:0 5px;margin-right:6px;white-space:nowrap}
+.calc{background:var(--panel);border:1px solid var(--rule);padding:18px}
+label{font-weight:600;font-size:14px;display:block;margin-bottom:6px}
+input,select{font:16px 'IBM Plex Sans',sans-serif;color:var(--ink);background:var(--paper);border:1px solid var(--mute);border-radius:4px;padding:8px 10px;min-height:44px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--water);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row input{width:9em}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:14px;margin-top:16px}
+.out div{border-top:2px solid var(--ink);padding-top:6px}
+.out b{display:block;font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.out span{font-size:13.5px;color:var(--mute)}
+.rec input,.rec select{width:100%;min-width:5.5em;padding:6px 8px}
+.rec td{padding:6px 5px;vertical-align:middle}
+.pass{font-weight:600}
+.rej{font-weight:600;color:var(--red)}
+button{font:600 15px 'IBM Plex Sans',sans-serif;min-height:44px;padding:8px 16px;border-radius:4px;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer}
+button:hover{background:var(--panel)}
+.crit{border-left:4px solid var(--red);padding:4px 0 4px 14px;margin:14px 0}
+.crit b{font-size:20px}
+ul{padding-left:1.2em;margin:0 0 12px}
+li{margin-bottom:6px}
+.foot{font-size:13.5px;color:var(--mute);border-top:2px solid var(--ink)}
+@media(max-width:900px){.top,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);font-weight:600;color:var(--mute);text-align:left;flex:none;max-width:45%}.stack td.tag{white-space:normal}}
+@media print{nav.scroll,button,.calc .row{display:none}.band{padding:14px 0}.pid{min-width:0}section{break-inside:avoid-page}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band">
+ <div class="wrap top">
+  <div>
+   <h1>Hydrostatic test of CO₂ cylinders: test rig and procedure</h1>
+   <p class="lede">The rig in the reference photo pressurises five cylinders on one line with no relief valve, vent, bleed or way to isolate a cylinder. This file gives the corrected rig, the method, the acceptance criteria and the record sheet.</p>
+  </div>
+  <div class="tb" aria-label="Title block">
+   <div class="w2"><b>Document no.</b>HT-CO2-001</div><div><b>Revision</b>A</div><div><b>Date</b>2026-12-08</div>
+   <div class="w2"><b>Equipment</b>High-pressure CO₂ cylinders, fixed fire-suppression bank</div><div class="w2"><b>Method</b>Hydraulic proof test / volumetric expansion</div>
+   <div class="sig"><b>Prepared</b></div><div class="sig"><b>Checked</b></div><div class="sig"><b>Approved</b></div><div class="sig"><b>Status</b>Draft</div>
+  </div>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+ <a href="#rig">Test rig</a><a href="#changes">Corrections</a><a href="#params">Test parameters</a><a href="#procedure">Procedure</a><a href="#jacket">Water jacket</a><a href="#safety">Safety</a><a href="#record">Record sheet</a><a href="#refs">References</a>
+</nav>
+
+<section class="band" id="rig">
+ <div class="wrap">
+  <figure class="sheet">
+   <div class="scroll">
+   <svg class="pid" viewBox="0 0 1200 580" role="img" aria-label="Figure 1: corrected hydrostatic test rig. Water flows from tank T-01 through filter F-01 to pump P-01, check valve CV-01, isolation valve V-01 and a restrained hose into a header. The header feeds five CO2 cylinders through individual isolation valves V-11 to V-15 behind a barrier, and carries relief valve PSV-01, master gauge PI-01, bleed valve V-02 and high-point vent VV-01.">
+    <defs>
+     <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="ar" d="M0,0L10,5L0,10z"/></marker>
+     <g id="vv"><path class="eq" d="M-9,-11H9L0,0Z M-9,11H9L0,0Z"/></g>
+    </defs>
+    <!-- tank, filter, pump -->
+    <rect class="eq" x="40" y="360" width="100" height="140"/>
+    <rect class="wf" x="42" y="400" width="96" height="98"/>
+    <text class="t c" x="90" y="388">T-01</text>
+    <text class="s c" x="90" y="524">clean water</text>
+    <path class="ln" d="M140,470H178 M212,470H224"/>
+    <path class="eq" d="M195,453L212,470L195,487L178,470Z"/><path class="sp" d="M195,457V483" stroke-dasharray="3 3"/>
+    <text class="t c" x="195" y="510">F-01</text>
+    <circle class="eq" cx="250" cy="470" r="26"/><path class="sp" d="M234,486L250,446L266,486Z"/>
+    <text class="t c" x="250" y="516">P-01</text>
+    <text class="s c" x="250" y="533">test pump</text>
+    <!-- discharge and header -->
+    <path class="hs" d="M250,268V176"/>
+    <path class="ln" d="M250,444V150H1150"/>
+    <path class="ln" d="M250,440V428" marker-end="url(#ar)"/>
+    <path class="ln" d="M282,150H300" marker-end="url(#ar)"/>
+    <path class="ln" d="M640,150H658" marker-end="url(#ar)"/>
+    <g transform="translate(250,400)"><path class="eq" d="M-9,-11H9L0,0Z"/><path class="ink" d="M-9,11H9L0,0Z"/><path class="sp" d="M-11,-12H11"/></g>
+    <text class="t" x="268" y="400">CV-01</text><text class="s" x="268" y="416">check valve</text>
+    <path class="ln" d="M250,345H207"/><circle class="eq" cx="189" cy="345" r="18"/><text class="c" x="189" y="350" style="font-size:12px">PI</text>
+    <text class="t c" x="189" y="318">PI-02</text>
+    <use href="#vv" x="250" y="300"/>
+    <text class="t" x="268" y="300">V-01</text><text class="s" x="268" y="316">isolation</text>
+    <text class="t" x="268" y="208">H-01</text><text class="s" x="268" y="224">rated hose,</text><text class="s" x="268" y="240">whip-restrained</text>
+    <!-- relief -->
+    <path class="ln" d="M350,150V115"/>
+    <path class="eq" d="M340,115H360L350,95Z"/><path class="eq" d="M370,85V105L350,95Z"/>
+    <path class="sp" d="M350,95l-7,-5l14,-6l-14,-6l14,-6l-7,-4"/>
+    <path class="ln" d="M370,95H415V122" marker-end="url(#ar)"/>
+    <text class="t" x="430" y="92">PSV-01</text><text class="s" x="430" y="108">relief to drain</text>
+    <!-- barrier -->
+    <rect class="zone" x="415" y="170" width="595" height="350" rx="6"/>
+    <text class="s" x="415" y="546">Exclusion zone: barrier or blast screen, no one inside while pressurised</text>
+    <g id="cyls"></g>
+    <!-- master gauge, bleed, vent -->
+    <path class="ln" d="M1000,150V112"/><circle class="eq" cx="1000" cy="92" r="20"/><text class="c" x="1000" y="97" style="font-size:12px">PI</text>
+    <text class="t" x="1028" y="84">PI-01</text><text class="s" x="1028" y="100">master gauge</text>
+    <path class="ln" d="M1080,150V292" marker-end="url(#ar)"/>
+    <use href="#vv" x="1080" y="230"/>
+    <text class="t" x="1098" y="230">V-02</text><text class="s" x="1098" y="246">bleed</text>
+    <text class="s c" x="1080" y="318">to drain</text>
+    <path class="ln" d="M1150,150V88" marker-end="url(#ar)"/>
+    <use href="#vv" x="1150" y="122"/>
+    <text class="t c" x="1150" y="62">VV-01</text><text class="s e" x="1136" y="128">air vent</text>
+   </svg>
+   </div>
+   <figcaption>Figure 1. Corrected test rig, schematic. Each cylinder can be isolated (V-11 to V-15), so a leak or a failure is traced to one cylinder. Relief, a check valve, a high-point vent and a bleed valve make filling, pressurising and depressurising controlled. For the proof-pressure method; for volumetric expansion use Figure 2.</figcaption>
+  </figure>
+
+  <h3>Equipment list</h3>
+  <div class="scroll">
+  <table class="stack">
+   <thead><tr><th>Tag</th><th>Item</th><th>Requirement</th></tr></thead>
+   <tbody id="eqlist"></tbody>
+  </table>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="changes" style="background:var(--panel)">
+ <div class="wrap">
+  <h2>What changes from the photographed rig</h2>
+  <p>The photo is a useful starting point, but eight details would fail a review by a test station or an inspector.</p>
+  <div class="scroll">
+  <table class="stack">
+   <thead><tr><th>In the photo</th><th>Why it matters</th><th>Correction</th><th>Tag</th></tr></thead>
+   <tbody id="chg"></tbody>
+  </table>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="params">
+ <div class="wrap two">
+  <div>
+   <h2>Test pressure comes from the cylinder stamp</h2>
+   <p>Never take test pressure from the system drawing or the fill pressure. Read the test pressure stamped on the cylinder shoulder: <b>PH</b> on ISO and EN cylinders, or 5/3 of the service pressure on DOT 3AA cylinders. Typical values:</p>
+   <table>
+    <thead><tr><th>Cylinder marking</th><th class="num">Service</th><th class="num">Test pressure</th></tr></thead>
+    <tbody>
+     <tr><td>ISO 9809 / EN, CO₂ (typical)</td><td class="num">–</td><td class="num">PH 250 bar</td></tr>
+     <tr><td>DOT 3AA-2015</td><td class="num">2,015 psi</td><td class="num">3,360 psi (232 bar)</td></tr>
+     <tr><td>DOT 3AA-2265</td><td class="num">2,265 psi</td><td class="num">3,775 psi (260 bar)</td></tr>
+    </tbody>
+   </table>
+   <p class="mute" style="margin-top:10px">Always use the value stamped on the cylinder you are testing.</p>
+  </div>
+  <div class="calc">
+   <label for="ph">Test pressure stamped on the cylinder</label>
+   <div class="row"><input id="ph" type="number" inputmode="decimal" value="250" min="1" step="any" aria-label="Test pressure"><select id="unit" aria-label="Unit"><option value="bar">bar</option><option value="psi">psi</option></select></div>
+   <div class="out" id="out"></div>
+   <p class="mute" style="margin:14px 0 0;font-size:13.5px">Gauge rule: full scale 1.5 to 4 × test pressure, about 2 × preferred, so the reading sits mid-dial. Relief set just above test pressure and below the rating of every component.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="procedure" style="background:var(--panel)">
+ <div class="wrap">
+  <h2>Procedure: six stages, four hold points</h2>
+  <p>A shaded step is a hold point: stop and do not continue until it is met and signed.</p>
+  <div class="two">
+   <div><h3>A. Take the cylinder out of service</h3><ol class="steps" id="pA"></ol>
+        <h3>B. Inspect before testing</h3><ol class="steps" id="pB" style="counter-reset:s 4"></ol>
+        <h3>C. Rig up</h3><ol class="steps" id="pC" style="counter-reset:s 7"></ol></div>
+   <div><h3>D. Fill and vent</h3><ol class="steps" id="pD" style="counter-reset:s 10"></ol>
+        <h3>E. Pressurise, hold, release</h3><ol class="steps" id="pE" style="counter-reset:s 12"></ol>
+        <h3>F. Return to service</h3><ol class="steps" id="pF" style="counter-reset:s 17"></ol></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="jacket">
+ <div class="wrap">
+  <h2>Water-jacket method measures how much the steel stretched</h2>
+  <figure class="sheet">
+   <div class="scroll">
+   <svg class="pid" viewBox="0 0 900 420" style="min-width:680px" role="img" aria-label="Figure 2: water-jacket volumetric expansion rig. The test pump feeds the cylinder through the jacket head; the cylinder sits in a sealed water-filled jacket, and the water it displaces as it expands rises in a graduated burette.">
+    <defs><g id="vv2"><path class="eq" d="M-9,-11H9L0,0Z M-9,11H9L0,0Z"/></g></defs>
+    <circle class="eq" cx="90" cy="330" r="24"/><path class="sp" d="M75,345L90,308L105,345Z"/>
+    <text class="t c" x="90" y="378">P-01</text><text class="s c" x="90" y="395">test pump</text>
+    <path class="ln" d="M90,306V90H450V128"/>
+    <use href="#vv2" x="90" y="220"/><text class="t" x="108" y="224">V-01</text>
+    <path class="ln" d="M260,90V64"/><circle class="eq" cx="260" cy="46" r="18"/><text class="c" x="260" y="51" style="font-size:12px">PI</text>
+    <text class="t" x="286" y="42">PI-01</text><text class="s" x="286" y="58">test pressure</text>
+    <rect class="eq" x="350" y="120" width="200" height="250"/>
+    <rect class="wf" x="352" y="136" width="196" height="232"/>
+    <rect class="ink" x="340" y="112" width="220" height="16"/>
+    <rect class="eq" x="441" y="128" width="18" height="24"/>
+    <rect class="cy" x="410" y="150" width="80" height="200" rx="34"/>
+    <text class="cyt c" x="450" y="252" style="font-size:13px">test</text><text class="cyt c" x="450" y="268" style="font-size:13px">cylinder</text>
+    <text class="t e" x="334" y="236">Water jacket</text><text class="s e" x="334" y="252">sealed, full of water</text>
+    <path class="ln" d="M550,345H703V324" marker-end="url(#ar2)"/>
+    <defs><marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="ar" d="M0,0L10,5L0,10z"/></marker></defs>
+    <rect class="eq" x="690" y="40" width="26" height="280"/>
+    <rect class="wf" x="692" y="190" width="22" height="128"/>
+    <path class="sp" id="grad" d=""/>
+    <text class="t" x="740" y="110">Burette</text><text class="s" x="740" y="128">reads displaced water:</text><text class="s" x="740" y="146">total and permanent</text><text class="s" x="740" y="164">expansion, cm³</text>
+   </svg>
+   </div>
+   <figcaption>Figure 2. Volumetric expansion test. At test pressure the cylinder swells and pushes water up the burette (total expansion, E). After release, the water that does not come back is the permanent expansion (Ep). One cylinder at a time; the rig is checked each day with a calibrated cylinder.</figcaption>
+  </figure>
+  <div class="two" style="margin-top:22px">
+   <div>
+    <h3>Acceptance criteria</h3>
+    <div class="crit"><b>Ep / E ≤ 10 %</b><br>Permanent expansion must not exceed 10 % of total expansion (steel cylinders).</div>
+    <ul>
+     <li>No leak, no pressure drop and no visible deformation during the hold.</li>
+     <li>DOT cylinders: total expansion must not exceed the rejection elastic expansion (REE) where it is marked.</li>
+     <li>The cylinder must also have passed the visual inspection in stage B. A cylinder that passes the pressure test but failed the visual inspection is rejected.</li>
+    </ul>
+   </div>
+   <div>
+    <h3>Proof test or expansion test?</h3>
+    <p><b>Proof-pressure test</b> (Figure 1): pressure is held and watched for leaks, drop or deformation. ISO 18119 allows it as an alternative for many cylinder types. The manifold in Figure 1 may test several cylinders together only because each one can be isolated and judged on its own.</p>
+    <p><b>Volumetric expansion test</b> (Figure 2): required for DOT requalification and preferred whenever the cylinder's behaviour must be measured. It cannot be done on a manifold.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="safety" style="background:var(--panel)">
+ <div class="wrap two">
+  <div>
+   <h2>Safety: the danger is stored energy and CO₂ gas</h2>
+   <ul>
+    <li>Test with water only. Never test a cylinder with air or gas; a pneumatic failure releases far more energy.</li>
+    <li>Purge all air before pressurising (step 12). Trapped air turns a small leak into a violent release.</li>
+    <li>Keep everyone outside the barrier during pressurisation and hold. Never stand at the end of a hose or in line with a cylinder neck.</li>
+    <li>Never tighten, loosen or hammer a fitting while the system is under pressure. Depressurise to zero first.</li>
+    <li>Wear a face shield, safety glasses, gloves and safety boots.</li>
+   </ul>
+  </div>
+  <div>
+   <h3 style="margin-top:0">CO₂ handling</h3>
+   <ul>
+    <li>CO₂ is an asphyxiant, heavier than air, and collects in pits, basements and low rooms. Vent outdoors or into recovery, with a CO₂ monitor in the work area.</li>
+    <li>Vent slowly: fast venting forms dry ice that can block the valve and leave pressure in a cylinder that looks empty.</li>
+    <li>Lock out the release system before any cylinder is disconnected, and fit the anti-recoil or protection cap to every valve before it leaves the manifold.</li>
+    <li>In most countries only an approved test station may requalify and stamp cylinders. Check that yours is approved for the standard on the cylinder.</li>
+   </ul>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="record">
+ <div class="wrap">
+  <h2>Record sheet</h2>
+  <p>Enter the burette readings; the sheet works out Ep / E and the result. The first three rows hold sample figures to show how it works: clear them before use.</p>
+  <div class="scroll">
+  <table class="rec stack">
+   <thead><tr><th>Tag</th><th>Serial no.</th><th>Test pressure, bar</th><th>Last test</th><th>Visual</th><th>Total E, cm³</th><th>Permanent Ep, cm³</th><th class="num">Ep / E</th><th>Result</th></tr></thead>
+   <tbody id="rows"></tbody>
+  </table>
+  </div>
+  <div class="row" style="margin-top:14px"><button id="copy" type="button">Copy as text</button><button id="clear" type="button">Clear all</button><span id="msg" class="mute" style="align-self:center" aria-live="polite"></span></div>
+  <div class="tb" style="margin-top:22px;grid-template-columns:repeat(4,minmax(0,1fr))">
+   <div class="sig"><b>Test station / approval no.</b></div><div class="sig"><b>Gauge PI-01 serial, cal. due</b></div><div class="sig"><b>Tested by, date</b></div><div class="sig"><b>Witnessed by, date</b></div>
+  </div>
+ </div>
+</section>
+
+<footer class="band foot" id="refs">
+ <div class="wrap">
+  <h3 style="color:var(--ink);margin-top:0">References</h3>
+  <ul>
+   <li>ISO 18119, Gas cylinders: seamless steel and aluminium-alloy gas cylinders and tubes, periodic inspection and testing.</li>
+   <li>ISO 9809-1, Gas cylinders: design, construction and testing of refillable seamless steel gas cylinders.</li>
+   <li>49 CFR 180.205 and 180.209 (US DOT), requalification of cylinders; CGA C-1 (pressure testing methods) and CGA C-6 (visual inspection of steel cylinders).</li>
+   <li>NFPA 12, Carbon dioxide extinguishing systems, for service intervals of fire-suppression cylinders.</li>
+   <li>ADR / RID packing instruction P200, periodic test interval for CO₂ cylinders in transport (normally 10 years).</li>
+  </ul>
+  <p>Retest intervals and acceptance limits depend on the code that applies to the cylinder and the country of use. This document is a template: check every value against the current edition of that code before it is approved.</p>
+ </div>
+</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NS='http://www.w3.org/2000/svg';
+
+/* cylinders in figure 1 */
+const cx=[470,590,710,830,950];
+$('cyls').innerHTML=cx.map((x,i)=>`<path class="ln" d="M${x},150V250"/><use href="#vv" x="${x}" y="200"/><text x="${x+15}" y="205" style="font-size:13px" class="t">V-1${i+1}</text><rect class="eq" x="${x-9}" y="248" width="18" height="14"/><rect class="cy" x="${x-34}" y="260" width="68" height="238" rx="30"/><text class="cyt c" x="${x}" y="372" style="font-size:14px">CO₂</text><text class="cyt c" x="${x}" y="396">C-0${i+1}</text>`).join('');
+
+/* burette graduations */
+let g='';for(let y=60;y<=300;y+=10)g+=`M716,${y}h${y%50===10?10:5}`;$('grad').setAttribute('d',g);
+
+/* equipment list */
+const EQ=[
+['T-01','Water tank','Clean water at room temperature; no oil, no antifreeze.'],
+['F-01','Filter','Keeps debris out of the pump and check valve.'],
+['P-01','Test pump','Hand or air-driven, rated above test pressure, able to raise pressure slowly and steadily.'],
+['CV-01','Check valve','Stops backflow into the pump; rated at or above test pressure.'],
+['PI-02','Pump gauge','Indication at the pump only; not used for acceptance.'],
+['V-01','Isolation valve','High-pressure needle or ball valve; isolates the pump during the hold.'],
+['H-01','High-pressure hose','Working pressure at or above test pressure, in date, with whip restraints at both ends.'],
+['PSV-01','Relief valve','Set at about 1.05–1.10 × test pressure and below the rating of every component; discharges to drain.'],
+['V-11…V-15','Cylinder isolation valves','One per cylinder, so each cylinder can be isolated and judged on its own.'],
+['C-01…C-05','Cylinders under test','Emptied, valves removed, inspected inside and out (stage B).'],
+['PI-01','Master gauge','Calibrated, certificate in date, accuracy within 1 % of test pressure; range 1.5–4 × test pressure. Acceptance is read here.'],
+['V-02','Bleed valve','Slow-opening needle valve to drain for controlled depressurisation.'],
+['VV-01','Air vent','At the highest point of the rig, for purging air before pressurising.']];
+$('eqlist').innerHTML=EQ.map(r=>`<tr><td class="tag">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+
+/* corrections */
+const CH=[
+['Five cylinders on one common line','A leak cannot be traced to one cylinder; no cylinder\'s expansion can be measured.','Isolation valve on each cylinder; use the water jacket, one cylinder at a time, for requalification.','V-11…V-15'],
+['No relief valve','One pump stroke too many can push the bank above test pressure.','Relief valve set just above test pressure, below every component rating.','PSV-01'],
+['No vent and no bleed valve','Air stays trapped and stores energy; there is no controlled way to release pressure.','Vent at the high point, bleed valve to drain.','VV-01, V-02'],
+['No check valve after the pump','Water flows back through the pump and pressure is lost between strokes.','Check valve at the pump outlet.','CV-01'],
+['One gauge, scale not credible (2000 printed twice, uneven spacing)','The acceptance reading cannot be trusted.','Calibrated master gauge at the far end, second gauge at the pump.','PI-01, PI-02'],
+['Loose hose, no barrier','Hose whip and fragments if anything fails.','Rated hose with whip restraints; barrier and exclusion zone.','H-01'],
+['Cylinders tested in their clamps on the rack','Clamps hide the shell; cylinders cannot be inspected inside; a rack is not a test station.','Remove, empty, take off the valve and inspect each cylinder before testing.','Stage A–B'],
+['Pump drawn with a hand lever and a motor housing','The equipment is not defined.','Specify a hand pump or an air-driven pump with controlled rate of rise.','P-01']];
+$('chg').innerHTML=CH.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="tag">${r[3]}</td></tr>`).join('');
+
+/* procedure */
+const HP='<span class="hpk">Hold point</span>';
+const P={
+pA:[[0,'Lock out the CO₂ release system (manual and automatic actuators). Fit the protection or anti-recoil cap to each cylinder valve, then disconnect it from the manifold and take it off the rack.'],
+    [0,'Weigh the cylinder and compare with the stamped tare and charge weight.'],
+    [1,'Empty the cylinder slowly outdoors or into recovery, with a CO₂ monitor in the area. Confirm it is empty: weight equals tare and no pressure at the valve.'],
+    [0,'Remove the valve with the proper tool. Never remove a valve from a cylinder that may still hold pressure.']],
+pB:[[0,'Read the stamping: serial number, maker, specification (ISO 9809, DOT 3AA…), test pressure, tare and last test date. Reject a cylinder with illegible or missing marks.'],
+    [0,'External inspection: dents, cuts, gouges, pitting, bulges, fire damage, arc or torch burns, neck cracks. Compare against the rejection limits of ISO 18119 or CGA C-6.'],
+    [1,'Internal inspection with a lamp: corrosion, scale, moisture, residue. Clean if needed and inspect the neck thread with a thread gauge.']],
+pC:[[0,'Check the master gauge calibration certificate, the relief valve setting, and the hose rating and date. For the water jacket, verify the rig with a calibrated cylinder at the start of each day.'],
+    [0,'Fit the test adapter to each cylinder neck and connect to the rig as in Figure 1 or Figure 2. Restrain the hoses.'],
+    [0,'Put up the barrier and mark the exclusion zone. Brief everyone involved.']],
+pD:[[0,'Fill each cylinder completely with clean water at room temperature through the pump line, with VV-01 open.'],
+    [1,'Keep VV-01 open until only air-free water comes out, then close it. Close V-02.']],
+pE:[[0,'Open V-11…V-15 and V-01. Raise pressure slowly and steadily to the stamped test pressure, reading PI-01. Do not exceed it.'],
+    [1,'Close V-01 and hold test pressure for at least 30 s and until readings are steady. Watch for leaks, pressure drop and deformation from outside the barrier. Water jacket: record total expansion E.'],
+    [0,'If pressure drops on the manifold rig, close the cylinder valves one at a time to find the cylinder that is losing pressure.'],
+    [0,'Open V-02 slowly and bring pressure to zero. Water jacket: let the burette settle and record permanent expansion Ep.'],
+    [0,'Work out Ep / E and judge each cylinder against the acceptance criteria. Record the result.']],
+pF:[[0,'Drain each cylinder and dry the inside completely with warm, dry air. Water left with CO₂ forms carbonic acid and corrodes the cylinder.'],
+    [0,'Fit the valve with a new seal, tightened to the valve maker\'s torque. Stamp or ring the test date and the test station mark.'],
+    [0,'Refill by weight to the nameplate charge, check-weigh and leak-test, reinstall in the rack, reconnect, and remove the lockout.'],
+    [0,'Rejected cylinders: tell the owner, then make them unusable as ISO 18119 requires so they cannot be refilled.']]};
+for(const k in P)$(k).innerHTML=P[k].map(([h,t])=>`<li class="${h?'hp':''}"><span>${h?HP:''}${t}</span></li>`).join('');
+
+/* test parameters */
+const PSI=14.5038,RANGES=[100,160,250,400,600,700,1000,1600];
+const f=(n,d=0)=>n.toLocaleString('en-US',{maximumFractionDigits:d});
+function calc(){
+ const v=parseFloat($('ph').value),u=$('unit').value;
+ if(!(v>0)){$('out').innerHTML='<div><span>Enter the stamped test pressure.</span></div>';return}
+ const bar=u==='psi'?v/PSI:v;
+ const ok=RANGES.filter(r=>r>=1.5*bar&&r<=4*bar);
+ const best=ok.length?ok.reduce((a,b)=>Math.abs(b-2*bar)<Math.abs(a-2*bar)?b:a):null;
+ const cells=[
+  [`${f(bar)} bar`,`${f(bar*PSI)} psi test pressure`],
+  [best?`0–${best} bar`:'no standard range',best?`gauge full scale (any of ${ok.join(', ')} bar)`:`needs 1.5–4 × = ${f(1.5*bar)}–${f(4*bar)} bar`],
+  [`${f(bar*1.05)}–${f(bar*1.1)} bar`,'relief valve set pressure'],
+  ['≥ 30 s','hold at test pressure, until steady']];
+ $('out').innerHTML=cells.map(c=>`<div><b>${c[0]}</b><span>${c[1]}</span></div>`).join('');
+}
+$('ph').addEventListener('input',calc);$('unit').addEventListener('change',calc);calc();
+
+/* record sheet */
+const KEY='ht-co2-001-record';
+const SAMPLE=[['A1234-01','250','2016-05','OK','92.4','2.1'],['A1234-02','250','2016-05','OK','95.0','11.8'],['A1234-03','250','2016-05','OK','90.6','3.0'],['','','','','',''],['','','','','','']];
+let data;try{data=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!Array.isArray(data)||data.length!==5)data=SAMPLE.map(r=>r.slice());
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
+function verdict(r){
+ const E=parseFloat(r[4]),Ep=parseFloat(r[5]);
+ if(r[3]==='Reject')return['—','Reject (visual)','rej'];
+ if(!(E>0)||isNaN(Ep))return['','',''];
+ const p=Ep/E*100,pass=p<=10;
+ return[`${p.toFixed(1)} %`,pass?(r[3]==='OK'?'Pass':'Pass (pending visual)'):'Reject','pass rej'.split(' ')[pass?0:1]];
+}
+const FIELDS=[['text','sn'],['number','ph'],['month','lt'],['select','vi'],['number','e'],['number','ep']];
+function render(){
+ $('rows').innerHTML=data.map((r,i)=>{
+  const v=verdict(r);
+  return `<tr><td class="tag">C-0${i+1}</td>`+FIELDS.map(([t,n],j)=>t==='select'
+   ?`<td><select id="r${i}${n}" data-i="${i}" data-j="${j}" aria-label="C-0${i+1} visual"><option value="">–</option><option${r[j]==='OK'?' selected':''}>OK</option><option${r[j]==='Reject'?' selected':''}>Reject</option></select></td>`
+   :`<td><input id="r${i}${n}" type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''} data-i="${i}" data-j="${j}" value="${esc(r[j])}" aria-label="C-0${i+1} ${n}"></td>`).join('')
+   +`<td class="num" id="p${i}">${v[0]}</td><td id="v${i}" class="${v[2]}">${v[1]}</td></tr>`;
+ }).join('');
+}
+$('rows').addEventListener('input',e=>{
+ const t=e.target,i=+t.dataset.i,j=+t.dataset.j;if(isNaN(i))return;
+ data[i][j]=t.value;save();const v=verdict(data[i]);
+ $('p'+i).textContent=v[0];const c=$('v'+i);c.textContent=v[1];c.className=v[2];
+});
+$('clear').addEventListener('click',()=>{data=Array.from({length:5},()=>['','','','','','']);save();render();$('msg').textContent='Sheet cleared.'});
+$('copy').addEventListener('click',async()=>{
+ const head='Tag\tSerial\tTest P (bar)\tLast test\tVisual\tE (cm3)\tEp (cm3)\tEp/E\tResult';
+ const txt=[head,...data.map((r,i)=>{const v=verdict(r);return[`C-0${i+1}`,...r,v[0],v[1]].join('\t')})].join('\n');
+ try{await navigator.clipboard.writeText(txt);$('msg').textContent='Copied: paste into a spreadsheet.'}catch(e){$('msg').textContent='Copy was blocked by the browser.'}
+});
+render();
+}
+</script>
+</body>
+</html>
