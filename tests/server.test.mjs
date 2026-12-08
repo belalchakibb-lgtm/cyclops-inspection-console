@@ -665,3 +665,32 @@ test('engineering workspace: every calculator runs with its defaults and key res
   assert.equal(val('gen-dew', 'Dew point'), '19.1 °C');
   assert.equal(val('apl-cog', 'Load at point 1', { a: 2, b: 2 }), '5.00 t');
 });
+
+test('hydrostatic testing: HT course is complete and bilingual, calculators and physics match hand calculations', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const vm = await import('node:vm');
+  const { cleanEvent } = await import('../training-store.mjs');
+  const window = {}; const ctx = vm.createContext({ window, console, CustomEvent: class {}, lang: 'en' });
+  for (const f of ['cyclops-procourse.js', 'cyclops-hydro-course.js', 'cyclops-hydro.js']) vm.runInContext(await readFile(new URL(`../${f}`, import.meta.url), 'utf8'), ctx, { filename: f });
+  const C = window.CYPRO.COURSES.HT; assert.ok(C && C.slides.length >= 17, 'HT course');
+  const pair = (x) => Array.isArray(x) && x.length === 2 && x.every((s) => typeof s === 'string' && s.length > 0);
+  for (const s of C.slides) {
+    assert.ok(pair(s.t), 'title ' + s.t); s.b.forEach((b) => assert.ok(pair(b), s.t[0]));
+    if (s.table) { assert.ok(s.table.src && ['verify', 'checked'].includes(s.table.st), s.t[0]); s.table.rows.forEach((r) => assert.equal(r.length, s.table.head.length, s.t[0])); }
+    if (s.q) { assert.ok(pair(s.q.q) && s.q.o.every(pair) && s.q.a >= 0 && s.q.a < s.q.o.length && pair(s.q.why), s.t[0]); }
+    if (s.tool) assert.ok(window.CYPRO.TOOLS[s.tool], s.tool);
+  }
+  const exam = C.slides.find((s) => s.exam); assert.equal(exam.exam.length, 12);
+  exam.exam.forEach((q) => assert.ok(pair(q.q) && q.o.every(pair) && q.a < q.o.length && pair(q.why), q.q[0]));
+  const run = (k, over = {}) => { const t = window.CYPRO.TOOLS[k], v = {}; t.f.forEach(([n, , d]) => { v[n] = d; }); return t.run(Object.assign(v, over)); };
+  for (const k of ['htGauge', 'htExp', 'htCodes', 'htElev', 'htTemp']) assert.ok(!/NaN|undefined|Infinity/.test(run(k)), k);
+  assert.match(run('htExp'), /2\.3 % → ACCEPT/);
+  assert.match(run('htExp', { e: 95, ep: 11.8 }), /12\.4 % → REJECT/);
+  assert.match(run('htGauge', { tp: 15 }), /choose 0–25 bar/);
+  assert.match(run('htCodes', { p: 20, r: 1 }), /B31\.3: 30\.0 bar/);
+  assert.match(run('htElev'), /= 93\.4 bar .* 250 MPa \(70 % SMYS\) low/);
+  const P = window.CYHYDRO_PHYS; assert.ok(Math.abs(P.dPdT(508, 9.5, 207e-6) * 10 - 2.64) < 0.01, 'ΔP per °C');
+  assert.match(run('htTemp'), /About 2\.64 bar per °C → 1\.32 bar/);
+  assert.ok(window.CYHYDRO && typeof window.CYHYDRO.open === 'function');
+  assert.ok(cleanEvent({ kind: 'sim', course: 'HT', score: 85 }) && cleanEvent({ kind: 'exam', course: 'ht', score: 90 }).course === 'HT');
+});

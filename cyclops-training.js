@@ -7,7 +7,7 @@
   'use strict';
   const L = (en, fr) => (typeof lang !== 'undefined' && lang === 'fr') ? fr : en;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const ORDER = ['UT', 'RT', 'MT', 'PT', 'VT', 'APVG', 'APL', 'APE'];
+  const ORDER = ['UT', 'RT', 'MT', 'PT', 'VT', 'APVG', 'APL', 'APE', 'HT'];
   const PASS = 80;
   const SENT = 'cyclops-training-sent-v1';
   let me = null;
@@ -33,7 +33,7 @@
 
   window.addEventListener('cy-learn', (e) => {
     const d = e.detail || {}, id = String(d.id || ''), m = id.split(':')[1];
-    if (id.startsWith('fps:') && ORDER.includes(d.dept) && Number.isFinite(Number(d.score))) { send({ kind: 'sim', course: d.dept, score: Math.round(Number(d.score)) }); return; }
+    if ((id.startsWith('fps:') || id.startsWith('sim:')) && ORDER.includes(d.dept) && Number.isFinite(Number(d.score))) { send({ kind: 'sim', course: d.dept, score: Math.round(Number(d.score)) }); return; }
     if (!ORDER.includes(m)) return;
     if (id.startsWith('pro-exam:') && Number.isFinite(Number(d.score))) send({ kind: 'exam', course: m, score: Math.round(Number(d.score)) }).then(syncProgress);
     else if (id.startsWith('pro-video:')) send({ kind: 'video', course: m }).then(syncProgress);

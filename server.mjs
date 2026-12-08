@@ -55,20 +55,22 @@ const sessionLifetimeSeconds = 12 * 60 * 60;
 const PUBLIC_FILES = new Map([
   ['/', 'index.html'], ['/index.html', 'index.html'], ['/login', 'login.html'], ['/login.html', 'login.html'],
   ['/cyclops-procs.js', 'cyclops-procs.js'], ['/cyclops-courses.js', 'cyclops-courses.js'], ['/cyclops3D.js', 'cyclops3D.js'],
-  ['/cyclops-quiz.js', 'cyclops-quiz.js'], ['/cyclops-tools.js', 'cyclops-tools.js'], ['/cyclops-field.css', 'cyclops-field.css'],
+  ['/cyclops-quiz.js', 'cyclops-quiz.js'], ['/cyclops-tools.js', 'cyclops-tools.js'], ['/cyclops-hydro-course.js', 'cyclops-hydro-course.js'], ['/cyclops-hydro.js', 'cyclops-hydro.js'], ['/cyclops-field.css', 'cyclops-field.css'],
   ['/cyclops-utsim.js', 'cyclops-utsim.js'], ['/cyclops-rtsim.js', 'cyclops-rtsim.js'],
   ['/cyclops-gl.js', 'cyclops-gl.js'], ['/cyclops-study.js', 'cyclops-study.js'], ['/cyclops-academy.js', 'cyclops-academy.js'], ['/cyclops-ndt-academy.js', 'cyclops-ndt-academy.js'], ['/cyclops-ndt-l2.js', 'cyclops-ndt-l2.js'], ['/cyclops-ndt-l2b.js', 'cyclops-ndt-l2b.js'], ['/cyclops-surfsim.js', 'cyclops-surfsim.js'], ['/cyclops-challenges.js', 'cyclops-challenges.js'], ['/cyclops-scenarios.js', 'cyclops-scenarios.js'], ['/cyclops-insight.js', 'cyclops-insight.js'], ['/cyclops-lab.js', 'cyclops-lab.js'], ['/cyclops-workspace.js', 'cyclops-workspace.js'], ['/cyclops-workspace-plus.js', 'cyclops-workspace-plus.js'], ['/cyclops-twin.js', 'cyclops-twin.js'], ['/cyclops-defects3d.js', 'cyclops-defects3d.js'], ['/cyclops-home.js', 'cyclops-home.js'], ['/cyclops-guide.js', 'cyclops-guide.js'], ['/cyclops-procourse.js', 'cyclops-procourse.js'], ['/cyclops-procourse-utrt.js', 'cyclops-procourse-utrt.js'], ['/cyclops-procourse-equip.js', 'cyclops-procourse-equip.js'], ['/cyclops-procourse-surf.js', 'cyclops-procourse-surf.js'], ['/cyclops-voice.js', 'cyclops-voice.js'], ['/cyclops-film.js', 'cyclops-film.js'], ['/cyclops-film-scenes.js', 'cyclops-film-scenes.js'], ['/cyclops-training.js', 'cyclops-training.js'], ['/cyclops-dm-data.js', 'cyclops-dm-data.js'], ['/cyclops-dm-data2.js', 'cyclops-dm-data2.js'], ['/cyclops-dmlab.js', 'cyclops-dmlab.js'], ['/cyclops-search.js', 'cyclops-search.js'], ['/cyclops-eye.js', 'cyclops-eye.js'], ['/cyclops-live.js', 'cyclops-live.js'], ['/cyclops-copilot.js', 'cyclops-copilot.js'], ['/cyclops-accounts.js', 'cyclops-accounts.js'], ['/cyclops-plant.js', 'cyclops-plant.js'], ['/cyclops-inspect.js', 'cyclops-inspect.js'], ['/guide/manifest.json', 'guide/manifest.json'],['/vendor/three.module.min.js', 'vendor/three.module.min.js'], 
   ['/manifest.webmanifest', 'manifest.webmanifest'], ['/sw.js', 'sw.js'],
   ['/icons/icon-192.png', 'icons/icon-192.png'], ['/icons/icon-512.png', 'icons/icon-512.png'], ['/icons/icon.svg', 'icons/icon.svg'],
   ['/download', 'download.html'], ['/download.html', 'download.html'], ['/icons/download-qr.svg', 'icons/download-qr.svg'],
-  ['/signup', 'signup.html'], ['/signup.html', 'signup.html']
+  ['/signup', 'signup.html'], ['/signup.html', 'signup.html'],
+  ['/documents/co2-hydrotest/', 'documents/co2-hydrotest/index.html'], ['/documents/co2-hydrotest/index.html', 'documents/co2-hydrotest/index.html'],
+  ['/documents/co2-hydrotest/HT-CO2-001_CO2-cylinder-hydrostatic-test.pdf', 'documents/co2-hydrotest/HT-CO2-001_CO2-cylinder-hydrostatic-test.pdf']
 ]);
 const NO_AUTH_FILES = new Set(['login.html', 'signup.html', 'download.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon.svg', 'icons/download-qr.svg']);
 // Short public link to the newest Android app (built by GitHub Actions under the same name each time).
 const APK_URL = 'https://github.com/belalchakibb-lgtm/cyclops-inspection-console/releases/download/apk-latest/CYCLOPS-AQCS.apk';
 const mimeTypes = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json; charset=utf-8'
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.pdf': 'application/pdf', '.webmanifest': 'application/manifest+json; charset=utf-8'
 };
 const securityHeaders = {
   'X-Content-Type-Options': 'nosniff',

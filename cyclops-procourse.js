@@ -88,7 +88,7 @@
         q: { q: ['A 30 mA RCD trips in 340 ms at 30 mA. Result?', 'Un DDR 30 mA déclenche en 340 ms à 30 mA. Résultat ?'], o: [['Fail: above 300 ms', 'Non conforme : au-delà de 300 ms'], ['Pass: below 400 ms', 'Conforme : sous 400 ms'], ['Pass: the T button works', 'Conforme : le bouton T fonctionne']], a: 0, why: ['A general-type RCD must trip within 300 ms at its rated residual current.', 'Un DDR de type général doit déclencher en 300 ms à son courant assigné.'] } }
     ] }
   };
-  const ORDER = ['UT', 'RT', 'MT', 'PT', 'VT', 'APVG', 'APL', 'APE'];
+  const ORDER = ['UT', 'RT', 'MT', 'PT', 'VT', 'APVG', 'APL', 'APE', 'HT'];
 
   /* ---------- tools inside slides ---------- */
   function blockFor(t) {
@@ -157,7 +157,7 @@
   function pick() {
     stop(); st.m = null; const d = done();
     ui.body.innerHTML = `<p>${L('Narrated presentations for working inspectors. Each table shows its source and a badge:', 'Présentations commentées pour inspecteurs en activité. Chaque tableau indique sa source et un badge :')} <span class="cypc-st checked">${L('cross-checked', 'recoupé')}</span>${L('with public sources,', 'avec des sources publiques,')} <span class="cypc-st verify">${L('verify', 'à vérifier')}</span>${L('from training knowledge. None replaces the code text.', 'issu de connaissances de formation. Rien ne remplace le texte du code.')}</p>
-<div class="cypc-pick">${ORDER.map((m) => { const c = COURSES[m], n = c.slides.length, s = Math.min(d[m] || 0, n); return `<div class="cypc-card"><button type="button" data-pc="${m}" class="${s >= n ? 'done' : ''}"><b>${c.icon} ${esc(T2(c.name))}</b><small>${esc(c.codes)}</small><small>${n} ${L('slides', 'diapositives')} · ${s}/${n} ${L('seen', 'vues')}</small></button>${window.CYFILM ? `<button type="button" class="cypc-film" data-pc-film-m="${m}">🎬 ${L('Watch the 3D video', 'Voir la vidéo 3D')}</button>` : ''}</div>`; }).join('')}</div>
+<div class="cypc-pick">${ORDER.filter((m) => COURSES[m]).map((m) => { const c = COURSES[m], n = c.slides.length, s = Math.min(d[m] || 0, n); return `<div class="cypc-card"><button type="button" data-pc="${m}" class="${s >= n ? 'done' : ''}"><b>${c.icon} ${esc(T2(c.name))}</b><small>${esc(c.codes)}</small><small>${n} ${L('slides', 'diapositives')} · ${s}/${n} ${L('seen', 'vues')}</small></button>${window.CYFILM ? `<button type="button" class="cypc-film" data-pc-film-m="${m}">🎬 ${L('Watch the 3D video', 'Voir la vidéo 3D')}</button>` : ''}</div>`; }).join('')}</div>
 <p class="cylab-note">${L('Training content, not a certification. The code edition in force, the contract, the approved procedure and the qualified inspector decide. National regulation can be stricter. Add your AQCS procedures and licensed codes to the documents folder so the AI assistant can cite them.', 'Contenu de formation, pas une certification. L’édition du code en vigueur, le contrat, la procédure approuvée et l’inspecteur qualifié décident. La réglementation nationale peut être plus stricte. Ajoutez vos procédures AQCS et codes sous licence dans le dossier documents pour que l’assistant IA puisse les citer.')}</p>`;
   }
   function start(m, slide) { st.m = m; st.i = Math.max(0, Math.min(COURSES[m].slides.length - 1, Number(slide) || 0)); st.playing = false; draw(); window.CY_LESSON = L('Professional course: ', 'Cours professionnel : ') + T2(COURSES[m].name); window.dispatchEvent(new CustomEvent('cy-learn', { detail: { id: 'pro:' + m } })); }

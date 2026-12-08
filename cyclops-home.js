@@ -50,6 +50,7 @@
     plant: () => { closeMenu(); if (window.CYPLANT) window.CYPLANT.open(); },
     live: () => { closeMenu(); if (window.CYLIVE) window.CYLIVE.open(); },
     copilot: () => { closeMenu(); if (window.CYCOPILOT) window.CYCOPILOT.open(); },
+    hydro: () => { closeMenu(); if (window.CYHYDRO) window.CYHYDRO.open('cyl'); },
     ut: () => procedures('UT', '.cyut'), rt: () => procedures('RT', '.cyrt'), mt: () => procedures('MT', '.cymt'), pt: () => procedures('PT', '.cypt'),
     home: () => { closeMenu(); show(); }
   };
@@ -69,6 +70,7 @@
       ['rt', '🎞', ['RT film interpretation', 'Interprétation de film RT'], ['Step by step and film atlas', 'Pas à pas et atlas de films']],
       ['mt', '🧲', ['MT simulator', 'Simulateur MT'], ['Move the yoke, find the cracks', 'Déplacez le yoke, trouvez les fissures']],
       ['pt', '🧪', ['PT simulator', 'Simulateur PT'], ['Every step of penetrant testing', 'Chaque étape du ressuage']],
+      ['hydro', '💧', ['Hydrostatic test simulator', 'Simulateur d’épreuve hydrostatique'], ['Cylinders and pipelines: fill, vent, pressurise, hold, judge', 'Bouteilles et canalisations : remplir, purger, monter, maintenir, juger']],
       ['chal', '⚡', ['Challenges', 'Défis'], ['Daily challenge and adaptive practice', 'Défi du jour et entraînement adaptatif']],
       ['scen', '🎲', ['Scenarios & missions', 'Scénarios et missions'], ['Complete jobs, adaptive random missions', 'Travaux complets, missions aléatoires adaptatives']],
       ['coach', '🧠', ['My coach', 'Mon coach'], ['Your weak points and mistake analysis', 'Vos points faibles et l’analyse de vos erreurs']]] },

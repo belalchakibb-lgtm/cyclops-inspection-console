@@ -3,7 +3,7 @@
 // Works with any function shaped like pg's query(text, params) -> { rows } (a pg Pool, or PGlite in tests),
 // or with the in-memory store when no database is configured. Training records, never a certification.
 
-export const COURSES = ['UT', 'RT', 'MT', 'PT', 'VT', 'APVG', 'APL', 'APE'];
+export const COURSES = ['UT', 'RT', 'MT', 'PT', 'VT', 'APVG', 'APL', 'APE', 'HT'];
 const KINDS = new Set(['progress', 'exam', 'video', 'sim']);
 
 // Checks and normalises one event sent by the app. Returns null when it is not valid.
