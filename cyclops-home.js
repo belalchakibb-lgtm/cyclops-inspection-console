@@ -44,6 +44,7 @@
     photo: () => { closeMenu(); if (window.CY3) { window.CY3.open(); setTimeout(() => { const i = document.getElementById('cyai-image-input'); if (i) i.click(); }, 150); } },
     labhub: () => { closeMenu(); if (window.CYLAB) window.CYLAB.open(); },
     work: () => { closeMenu(); if (window.CYWORK) window.CYWORK.open('ut-path'); },
+    hydro: () => { closeMenu(); if (window.CYHYDRO) window.CYHYDRO.open('learn'); },
     twin: () => { closeMenu(); if (window.CYTWIN) window.CYTWIN.open('APVG'); },
     defects: () => { closeMenu(); if (window.CYDEF) window.CYDEF.open('crack'); },
     eye: () => { closeMenu(); if (window.CYEYE) window.CYEYE.open(); },
@@ -53,6 +54,7 @@
     ut: () => procedures('UT', '.cyut'), rt: () => procedures('RT', '.cyrt'), mt: () => procedures('MT', '.cymt'), pt: () => procedures('PT', '.cypt'),
     home: () => { closeMenu(); show(); }
   };
+  const NCALC = (window.CYWORK && window.CYWORK.CALCS && window.CYWORK.CALCS.length) || 48;
   const METHODS = [['PT', ['Penetrant', 'Ressuage']], ['MT', ['Magnetic particles', 'Magnétoscopie']], ['UT', ['Ultrasound', 'Ultrasons']], ['RT', ['Radiography', 'Radiographie']], ['VT', ['Visual', 'Visuel']], ['APVG', ['Pressure equipment', 'Appareils à pression']], ['APL', ['Lifting equipment', 'Levage']], ['APE', ['Electrical', 'Électrique']], ['OTH', ['Other / general', 'Autres / général']]];
   const MENU = [
     { t: ['Learn', 'Apprendre'], items: [
@@ -73,8 +75,9 @@
       ['scen', '🎲', ['Scenarios & missions', 'Scénarios et missions'], ['Complete jobs, adaptive random missions', 'Travaux complets, missions aléatoires adaptatives']],
       ['coach', '🧠', ['My coach', 'Mon coach'], ['Your weak points and mistake analysis', 'Vos points faibles et l’analyse de vos erreurs']]] },
     { t: ['Training lab', 'Laboratoire'], items: [
+      ['hydro', '💧', ['Hydrostatic testing', 'Épreuve hydraulique'], ['Course, full test simulator, calculators, test record, quiz', 'Cours, simulateur d’épreuve complet, calculateurs, procès-verbal, quiz']],
       ['plant', '🏭', ['3D virtual plant: missions', 'Unité virtuelle 3D : missions'], ['Walk a 3D unit, find hidden defects, choose the NDT', 'Parcourez une unité 3D, trouvez les défauts cachés, choisissez le CND']],
-      ['work', '🧮', ['Engineering workspace', 'Atelier de calcul'], ['11 calculators with formulas and units', '11 calculateurs avec formules et unités']],
+      ['work', '🧮', ['Engineering workspace', 'Atelier de calcul'], [NCALC + ' calculators: UT, RT, MT, PT, welding, pressure, lifting, electrical', NCALC + ' calculateurs : UT, RT, MT, PT, soudage, pression, levage, électricité']],
       ['twin', '🏭', ['Digital twins', 'Jumeaux numériques'], ['Vessel, crane, electrical board: hands-on inspections', 'Réservoir, pont roulant, armoire : inspections pratiques']],
       ['defects', '🔬', ['3D defect lab', 'Labo 3D des défauts'], ['Rotate, cut and compare weld defects', 'Tourner, couper et comparer les défauts']],
       ['lab3d', '🧊', ['3D equipment lab', 'Labo 3D des équipements'], ['Every inspection tool in 3D', 'Chaque outil d’inspection en 3D']]] },

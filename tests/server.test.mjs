@@ -665,3 +665,28 @@ test('engineering workspace: every calculator runs with its defaults and key res
   assert.equal(val('gen-dew', 'Dew point'), '19.1 °C');
   assert.equal(val('apl-cog', 'Load at point 1', { a: 2, b: 2 }), '5.00 t');
 });
+
+test('hydrostatic testing: calculators match hand calculations and a perfect simulated test scores 100 %', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const vm = await import('node:vm');
+  const window = {}; const ctx = vm.createContext({ window, console, CustomEvent: class {}, lang: 'en', document: { getElementById: () => null } });
+  for (const f of ['cyclops-workspace.js', 'cyclops-workspace-plus.js', 'cyclops-hydro.js']) vm.runInContext(await readFile(new URL(`../${f}`, import.meta.url), 'utf8'), ctx, { filename: f });
+  const C = window.CYWORK.CALCS;
+  const run = (id) => { const c = C.find((x) => x.id === id); const v = {}; c.inputs.forEach((i) => { v[i.k] = i.o ? i.v : Number(i.v); }); return c.run(v).steps; };
+  const val = (id, lab) => run(id).find((s) => s[0].includes(lab))[3];
+  for (const id of ['hydro-water', 'hydro-temp', 'hydro-energy']) assert.ok(!/NaN|undefined|Infinity/.test(run(id).map((s) => s.join(' ')).join(' ')), id);
+  assert.equal(val('hydro-water', 'Total water'), '4.976 m³ = 4976 L');
+  assert.equal(val('hydro-water', 'Total on the supports'), '7.48 t (73.3 kN)');
+  assert.equal(val('hydro-temp', 'Pressure change per °C'), '1.83 bar/°C');
+  assert.equal(val('hydro-energy', 'Water'), '0.77 kJ');
+  assert.equal(val('hydro-energy', 'Air (isentropic'), '3.04 MJ');
+  assert.equal(window.CYHYDRO.QUIZ.length, 12);
+  const H = window.CYHYDRO;
+  for (const fault of ['none', 'weld', 'valve', 'temp']) {
+    const s = H._new();
+    Object.assign(s, { fault, faultAt: fault === 'weld' ? 'ls' : fault === 'valve' ? 'dv' : null, tpIn: String(s.tp), prep: { gauge: s.goodGauge, sv: 'remove', rv: 'ok', zone: 'yes', sup: 'yes', paint: 'bare', temp: s.cold ? 'warm' : 'go' }, air: 0, airAtHold: 0, stages: [s.tp / 2], isolated: true, examP: Math.round(s.tp / 1.2 * 10) / 10, seen: { ls: 1, cs1: 1, cs2: 1, n1: 1, n2: 1, mw: 1, fl: 1, dv: 1 }, decision: { none: 'accept', weld: 'reject', valve: 'setup', temp: 'temp' }[fault] });
+    assert.equal(H._score().pct, 100, fault);
+    s.decision = 'accept'; if (fault !== 'none') assert.ok(H._score().pct < 100, fault + ' wrong decision');
+  }
+  const s = H._new(); assert.ok(s.goodGauge >= 1.5 * s.tp && s.goodGauge <= 4 * s.tp, 'offered good gauge within UG-102 range');
+});

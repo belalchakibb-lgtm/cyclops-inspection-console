@@ -3,6 +3,7 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { appendFile, mkdir, readFile, stat } from 'node:fs/promises';
 import { extname, join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import { buildKnowledgeBase, detectMethod, METHODS, publicSource, retrieve } from './kb.mjs';
@@ -57,7 +58,7 @@ const PUBLIC_FILES = new Map([
   ['/cyclops-procs.js', 'cyclops-procs.js'], ['/cyclops-courses.js', 'cyclops-courses.js'], ['/cyclops3D.js', 'cyclops3D.js'],
   ['/cyclops-quiz.js', 'cyclops-quiz.js'], ['/cyclops-tools.js', 'cyclops-tools.js'], ['/cyclops-field.css', 'cyclops-field.css'],
   ['/cyclops-utsim.js', 'cyclops-utsim.js'], ['/cyclops-rtsim.js', 'cyclops-rtsim.js'],
-  ['/cyclops-gl.js', 'cyclops-gl.js'], ['/cyclops-study.js', 'cyclops-study.js'], ['/cyclops-academy.js', 'cyclops-academy.js'], ['/cyclops-ndt-academy.js', 'cyclops-ndt-academy.js'], ['/cyclops-ndt-l2.js', 'cyclops-ndt-l2.js'], ['/cyclops-ndt-l2b.js', 'cyclops-ndt-l2b.js'], ['/cyclops-surfsim.js', 'cyclops-surfsim.js'], ['/cyclops-challenges.js', 'cyclops-challenges.js'], ['/cyclops-scenarios.js', 'cyclops-scenarios.js'], ['/cyclops-insight.js', 'cyclops-insight.js'], ['/cyclops-lab.js', 'cyclops-lab.js'], ['/cyclops-workspace.js', 'cyclops-workspace.js'], ['/cyclops-workspace-plus.js', 'cyclops-workspace-plus.js'], ['/cyclops-twin.js', 'cyclops-twin.js'], ['/cyclops-defects3d.js', 'cyclops-defects3d.js'], ['/cyclops-home.js', 'cyclops-home.js'], ['/cyclops-guide.js', 'cyclops-guide.js'], ['/cyclops-procourse.js', 'cyclops-procourse.js'], ['/cyclops-procourse-utrt.js', 'cyclops-procourse-utrt.js'], ['/cyclops-procourse-equip.js', 'cyclops-procourse-equip.js'], ['/cyclops-procourse-surf.js', 'cyclops-procourse-surf.js'], ['/cyclops-voice.js', 'cyclops-voice.js'], ['/cyclops-film.js', 'cyclops-film.js'], ['/cyclops-film-scenes.js', 'cyclops-film-scenes.js'], ['/cyclops-training.js', 'cyclops-training.js'], ['/cyclops-dm-data.js', 'cyclops-dm-data.js'], ['/cyclops-dm-data2.js', 'cyclops-dm-data2.js'], ['/cyclops-dmlab.js', 'cyclops-dmlab.js'], ['/cyclops-search.js', 'cyclops-search.js'], ['/cyclops-eye.js', 'cyclops-eye.js'], ['/cyclops-live.js', 'cyclops-live.js'], ['/cyclops-copilot.js', 'cyclops-copilot.js'], ['/cyclops-accounts.js', 'cyclops-accounts.js'], ['/cyclops-plant.js', 'cyclops-plant.js'], ['/cyclops-inspect.js', 'cyclops-inspect.js'], ['/guide/manifest.json', 'guide/manifest.json'],['/vendor/three.module.min.js', 'vendor/three.module.min.js'], 
+  ['/cyclops-gl.js', 'cyclops-gl.js'], ['/cyclops-study.js', 'cyclops-study.js'], ['/cyclops-academy.js', 'cyclops-academy.js'], ['/cyclops-ndt-academy.js', 'cyclops-ndt-academy.js'], ['/cyclops-ndt-l2.js', 'cyclops-ndt-l2.js'], ['/cyclops-ndt-l2b.js', 'cyclops-ndt-l2b.js'], ['/cyclops-surfsim.js', 'cyclops-surfsim.js'], ['/cyclops-challenges.js', 'cyclops-challenges.js'], ['/cyclops-scenarios.js', 'cyclops-scenarios.js'], ['/cyclops-insight.js', 'cyclops-insight.js'], ['/cyclops-lab.js', 'cyclops-lab.js'], ['/cyclops-workspace.js', 'cyclops-workspace.js'], ['/cyclops-workspace-plus.js', 'cyclops-workspace-plus.js'], ['/cyclops-hydro.js', 'cyclops-hydro.js'], ['/cyclops-twin.js', 'cyclops-twin.js'], ['/cyclops-defects3d.js', 'cyclops-defects3d.js'], ['/cyclops-home.js', 'cyclops-home.js'], ['/cyclops-guide.js', 'cyclops-guide.js'], ['/cyclops-procourse.js', 'cyclops-procourse.js'], ['/cyclops-procourse-utrt.js', 'cyclops-procourse-utrt.js'], ['/cyclops-procourse-equip.js', 'cyclops-procourse-equip.js'], ['/cyclops-procourse-surf.js', 'cyclops-procourse-surf.js'], ['/cyclops-voice.js', 'cyclops-voice.js'], ['/cyclops-film.js', 'cyclops-film.js'], ['/cyclops-film-scenes.js', 'cyclops-film-scenes.js'], ['/cyclops-training.js', 'cyclops-training.js'], ['/cyclops-dm-data.js', 'cyclops-dm-data.js'], ['/cyclops-dm-data2.js', 'cyclops-dm-data2.js'], ['/cyclops-dmlab.js', 'cyclops-dmlab.js'], ['/cyclops-search.js', 'cyclops-search.js'], ['/cyclops-eye.js', 'cyclops-eye.js'], ['/cyclops-live.js', 'cyclops-live.js'], ['/cyclops-copilot.js', 'cyclops-copilot.js'], ['/cyclops-accounts.js', 'cyclops-accounts.js'], ['/cyclops-plant.js', 'cyclops-plant.js'], ['/cyclops-inspect.js', 'cyclops-inspect.js'], ['/guide/manifest.json', 'guide/manifest.json'],['/vendor/three.module.min.js', 'vendor/three.module.min.js'], 
   ['/manifest.webmanifest', 'manifest.webmanifest'], ['/sw.js', 'sw.js'],
   ['/icons/icon-192.png', 'icons/icon-192.png'], ['/icons/icon-512.png', 'icons/icon-512.png'], ['/icons/icon.svg', 'icons/icon.svg'],
   ['/download', 'download.html'], ['/download.html', 'download.html'], ['/icons/download-qr.svg', 'icons/download-qr.svg'],
@@ -719,13 +720,28 @@ async function checkAi() {
   return aiCheck.pending;
 }
 
+const gzipCache = new Map();
 async function serveFile(request, response, file) {
   try {
     const path = join(root, file);
     const info = await stat(path);
     if (!info.isFile()) return json(response, 404, { error: 'Not found.' });
-    const headers = { 'Content-Type': mimeTypes[extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache', ...securityHeaders };
+    const type = mimeTypes[extname(file).toLowerCase()] || 'application/octet-stream';
+    const etag = '"' + info.size.toString(36) + '-' + Math.floor(info.mtimeMs).toString(36) + '"';
+    const headers = { 'Content-Type': type, 'Cache-Control': 'no-cache', ETag: etag, Vary: 'Accept-Encoding', ...securityHeaders };
     if (file === 'sw.js') headers['Service-Worker-Allowed'] = '/';
+    // unchanged since the browser's copy: answer 304 with no body
+    if (request.headers['if-none-match'] === etag) { response.writeHead(304, headers); return response.end(); }
+    // text files are sent gzip-compressed (about 4x smaller); the compressed copy is kept until the file changes
+    const gzip = /^(text\/|application\/(json|manifest))|svg/.test(type) && /\bgzip\b/.test(String(request.headers['accept-encoding'] || ''));
+    if (gzip) {
+      let hit = gzipCache.get(path);
+      if (!hit || hit.etag !== etag) { hit = { etag, body: gzipSync(await readFile(path), { level: 6 }) }; gzipCache.set(path, hit); }
+      headers['Content-Encoding'] = 'gzip';
+      headers['Content-Length'] = hit.body.length;
+      response.writeHead(200, headers);
+      return response.end(request.method === 'HEAD' ? undefined : hit.body);
+    }
     response.writeHead(200, headers);
     if (request.method === 'HEAD') return response.end();
     response.end(await readFile(path));
