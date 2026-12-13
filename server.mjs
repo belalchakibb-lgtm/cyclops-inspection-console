@@ -58,7 +58,7 @@ const PUBLIC_FILES = new Map([
   ['/cyclops-procs.js', 'cyclops-procs.js'], ['/cyclops-courses.js', 'cyclops-courses.js'], ['/cyclops3D.js', 'cyclops3D.js'],
   ['/cyclops-quiz.js', 'cyclops-quiz.js'], ['/cyclops-tools.js', 'cyclops-tools.js'], ['/cyclops-field.css', 'cyclops-field.css'],
   ['/cyclops-utsim.js', 'cyclops-utsim.js'], ['/cyclops-rtsim.js', 'cyclops-rtsim.js'],
-  ['/cyclops-gl.js', 'cyclops-gl.js'], ['/cyclops-study.js', 'cyclops-study.js'], ['/cyclops-academy.js', 'cyclops-academy.js'], ['/cyclops-ndt-academy.js', 'cyclops-ndt-academy.js'], ['/cyclops-ndt-l2.js', 'cyclops-ndt-l2.js'], ['/cyclops-ndt-l2b.js', 'cyclops-ndt-l2b.js'], ['/cyclops-surfsim.js', 'cyclops-surfsim.js'], ['/cyclops-challenges.js', 'cyclops-challenges.js'], ['/cyclops-scenarios.js', 'cyclops-scenarios.js'], ['/cyclops-insight.js', 'cyclops-insight.js'], ['/cyclops-lab.js', 'cyclops-lab.js'], ['/cyclops-workspace.js', 'cyclops-workspace.js'], ['/cyclops-workspace-plus.js', 'cyclops-workspace-plus.js'], ['/cyclops-hydro.js', 'cyclops-hydro.js'], ['/cyclops-twin.js', 'cyclops-twin.js'], ['/cyclops-defects3d.js', 'cyclops-defects3d.js'], ['/cyclops-home.js', 'cyclops-home.js'], ['/cyclops-guide.js', 'cyclops-guide.js'], ['/cyclops-procourse.js', 'cyclops-procourse.js'], ['/cyclops-procourse-utrt.js', 'cyclops-procourse-utrt.js'], ['/cyclops-procourse-equip.js', 'cyclops-procourse-equip.js'], ['/cyclops-procourse-surf.js', 'cyclops-procourse-surf.js'], ['/cyclops-voice.js', 'cyclops-voice.js'], ['/cyclops-film.js', 'cyclops-film.js'], ['/cyclops-film-scenes.js', 'cyclops-film-scenes.js'], ['/cyclops-training.js', 'cyclops-training.js'], ['/cyclops-dm-data.js', 'cyclops-dm-data.js'], ['/cyclops-dm-data2.js', 'cyclops-dm-data2.js'], ['/cyclops-dmlab.js', 'cyclops-dmlab.js'], ['/cyclops-search.js', 'cyclops-search.js'], ['/cyclops-eye.js', 'cyclops-eye.js'], ['/cyclops-live.js', 'cyclops-live.js'], ['/cyclops-copilot.js', 'cyclops-copilot.js'], ['/cyclops-accounts.js', 'cyclops-accounts.js'], ['/cyclops-plant.js', 'cyclops-plant.js'], ['/cyclops-inspect.js', 'cyclops-inspect.js'], ['/guide/manifest.json', 'guide/manifest.json'],['/vendor/three.module.min.js', 'vendor/three.module.min.js'], 
+  ['/cyclops-gl.js', 'cyclops-gl.js'], ['/cyclops-study.js', 'cyclops-study.js'], ['/cyclops-academy.js', 'cyclops-academy.js'], ['/cyclops-ndt-academy.js', 'cyclops-ndt-academy.js'], ['/cyclops-ndt-l2.js', 'cyclops-ndt-l2.js'], ['/cyclops-ndt-l2b.js', 'cyclops-ndt-l2b.js'], ['/cyclops-surfsim.js', 'cyclops-surfsim.js'], ['/cyclops-challenges.js', 'cyclops-challenges.js'], ['/cyclops-scenarios.js', 'cyclops-scenarios.js'], ['/cyclops-insight.js', 'cyclops-insight.js'], ['/cyclops-lab.js', 'cyclops-lab.js'], ['/cyclops-workspace.js', 'cyclops-workspace.js'], ['/cyclops-workspace-plus.js', 'cyclops-workspace-plus.js'], ['/cyclops-exams.js', 'cyclops-exams.js'], ['/cyclops-registers.js', 'cyclops-registers.js'], ['/cyclops-hydro.js', 'cyclops-hydro.js'], ['/cyclops-twin.js', 'cyclops-twin.js'], ['/cyclops-defects3d.js', 'cyclops-defects3d.js'], ['/cyclops-home.js', 'cyclops-home.js'], ['/cyclops-guide.js', 'cyclops-guide.js'], ['/cyclops-procourse.js', 'cyclops-procourse.js'], ['/cyclops-procourse-utrt.js', 'cyclops-procourse-utrt.js'], ['/cyclops-procourse-equip.js', 'cyclops-procourse-equip.js'], ['/cyclops-procourse-surf.js', 'cyclops-procourse-surf.js'], ['/cyclops-voice.js', 'cyclops-voice.js'], ['/cyclops-film.js', 'cyclops-film.js'], ['/cyclops-film-scenes.js', 'cyclops-film-scenes.js'], ['/cyclops-training.js', 'cyclops-training.js'], ['/cyclops-dm-data.js', 'cyclops-dm-data.js'], ['/cyclops-dm-data2.js', 'cyclops-dm-data2.js'], ['/cyclops-dmlab.js', 'cyclops-dmlab.js'], ['/cyclops-search.js', 'cyclops-search.js'], ['/cyclops-eye.js', 'cyclops-eye.js'], ['/cyclops-live.js', 'cyclops-live.js'], ['/cyclops-copilot.js', 'cyclops-copilot.js'], ['/cyclops-accounts.js', 'cyclops-accounts.js'], ['/cyclops-plant.js', 'cyclops-plant.js'], ['/cyclops-inspect.js', 'cyclops-inspect.js'], ['/guide/manifest.json', 'guide/manifest.json'],['/vendor/three.module.min.js', 'vendor/three.module.min.js'], 
   ['/manifest.webmanifest', 'manifest.webmanifest'], ['/sw.js', 'sw.js'],
   ['/icons/icon-192.png', 'icons/icon-192.png'], ['/icons/icon-512.png', 'icons/icon-512.png'], ['/icons/icon.svg', 'icons/icon.svg'],
   ['/download', 'download.html'], ['/download.html', 'download.html'], ['/icons/download-qr.svg', 'icons/download-qr.svg'],
@@ -309,7 +309,7 @@ export function parseDiagnosis(raw) {
   return out.subject || out.candidates.length || out.observations.length ? out : null;
 }
 
-export function buildSystemPrompt({ lang, method, sources, image = false, teacher = false, tutorLevel = 0, coachLevel = 0, learner = null, eye = false, voice = false }) {
+export function buildSystemPrompt({ lang, method, sources, image = false, teacher = false, tutorLevel = 0, coachLevel = 0, learner = null, eye = false, voice = false, oral = 0 }) {
   const fr = lang === 'fr';
   const sourceBlock = sources.length
     ? sources.map((s) => `[${s.tag}] (${s.typeLabel}; ${s.method}; ${s.source}; ${s.section}; ${s.revision})\n${s.fullText}`).join('\n\n')
@@ -389,6 +389,12 @@ export function buildSystemPrompt({ lang, method, sources, image = false, teache
       '- Say the direct answer first. Name the source in words instead of tags, for example "according to the CYCLOPS UT course, to verify in the code" or "general knowledge".',
       '- Write units and symbols as they are spoken (millimetres, degrees, percent). If something must be checked in the code or the approved procedure, say so in one short sentence.',
       '- If the question is unclear, ask one short clarifying question instead of guessing.'
+    ].join('\n') : '',
+    oral ? [
+      `ORAL EXAMINER MODE (CYCLOPS training, not a certification exam): you play the examiner of a practice oral exam on ${method || 'inspection'} at about Level ${oral} (ISO 9712 / SNT-TC-1A style levels).`,
+      '- When the message starts with "ASK:", reply with ONE open question only (no answer, no hints, no numbering), the kind an examiner asks a candidate: principles, equipment, calibration, technique choice, indications and their causes, procedure steps, safety, or a short calculation with numbers. Do not repeat a topic listed after "AVOID:". Keep it under 40 words.',
+      '- When the message starts with "GRADE:", it contains the question and the candidate\'s answer. Reply with ONLY one JSON object, no markdown: {"score": 0-10 integer, "good": ["what was correct"], "missing": ["what was wrong or missing"], "model": "a short model answer in 2-4 sentences", "tip": "one tip to remember"}. Grade on technical correctness and completeness for that level; an empty or off-topic answer scores 0. Write every text value in the reply language.',
+      '- Base model answers on the passages when they cover the topic and on well-established general knowledge otherwise. Never invent clause numbers, code values or acceptance criteria: when a value depends on the code edition or the procedure, say so in the model answer.'
     ].join('\n') : '',
     image ? `CYCLOPS EQUIPMENT CATALOGUE (for comparing equipment photos):\n${kb.equipmentCatalog}` : '',
     `KNOWLEDGE BASE PASSAGES (version ${kb.version}):\n${sourceBlock}`
@@ -623,6 +629,7 @@ async function answer(request, response, session) {
   const learner = learnerContext(input);
   const eye = input.mode === 'eye';
   const voice = input.mode === 'voice';
+  const oral = input.mode === 'oral' ? Math.min(3, Math.max(1, Math.round(Number(input.level) || 2))) : 0;
   if (eye && !input.image) return json(response, 400, { error: 'Add a photo for the AI eye.' });
 
   const passages = retrieve(kb, question, teacher ? { method: null, lang, limit: 6, prefer: 'STUDY' } : { method, lang, limit: 6 });
@@ -634,7 +641,7 @@ async function answer(request, response, session) {
   let image;
   try { image = imageBlock(input.image); } catch (error) { return json(response, error.status || 400, { error: error.message }); }
 
-  const system = buildSystemPrompt({ lang, method, sources, image: Boolean(image), teacher, tutorLevel: coach ? 0 : tutorLevel, coachLevel: coach ? tutorLevel : 0, learner, eye, voice });
+  const system = buildSystemPrompt({ lang, method, sources, image: Boolean(image), teacher, tutorLevel: coach ? 0 : tutorLevel, coachLevel: coach ? tutorLevel : 0, learner, eye, voice, oral });
   const history = Array.isArray(input.history) ? input.history.slice(-8).flatMap((item) => {
     if (!item || !['user', 'assistant'].includes(item.role) || typeof item.content !== 'string') return [];
     return [{ role: item.role, content: item.content.slice(0, 4_000) }];
@@ -646,7 +653,7 @@ async function answer(request, response, session) {
     const status = result.timedOut ? 504 : 502;
     return json(response, status, { error: result.timedOut ? 'The AI took too long to answer. Try again.' : `The AI is temporarily unavailable (${result.reason}). Offline answers are shown meanwhile.`, sources: publicSources });
   }
-  audit({ event: 'ask', user: session.user, mode: eye ? 'eye' : voice ? 'voice' : undefined, method, lang, question: question.slice(0, 500), image: Boolean(image), sources: passages.map((p) => `${p.type}:${p.source}`), kbVersion: kb.version, model: result.model, answerChars: result.text.length });
+  audit({ event: 'ask', user: session.user, mode: eye ? 'eye' : voice ? 'voice' : oral ? 'oral' : undefined, method, lang, question: question.slice(0, 500), image: Boolean(image), sources: passages.map((p) => `${p.type}:${p.source}`), kbVersion: kb.version, model: result.model, answerChars: result.text.length });
   const diagnosis = eye ? parseDiagnosis(result.text) : undefined;
   return json(response, 200, { answer: result.text, diagnosis, model: result.model, provider: result.label, sources: publicSources, kbVersion: kb.version, truncated: result.truncated });
 }

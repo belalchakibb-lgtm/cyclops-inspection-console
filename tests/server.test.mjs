@@ -404,6 +404,28 @@ test('AI eye: a photo goes to an image model; the diagnosis comes back cleaned, 
   assert.equal(d.extra, undefined, 'unknown fields are dropped');
 });
 
+test('oral examiner: the server adds the examiner rules and clamps the level', async () => {
+  const r = await askAs(adminCookie, { q: 'ASK: one oral exam question on UT', lang: 'en', method: 'UT', mode: 'oral', level: 9 });
+  assert.equal(r.status, 200);
+  const system = lastAiBody.messages[0].content;
+  assert.match(system, /ORAL EXAMINER MODE/);
+  assert.match(system, /at about Level 3/);
+  assert.doesNotMatch(system, /VOICE CO-PILOT MODE/);
+});
+
+test('static files: gzip for text, ETag and 304 when unchanged', async () => {
+  const cookie = await asInspector();
+  const r = await fetch(`${base}/cyclops-hydro.js`, { headers: { cookie, 'accept-encoding': 'gzip' } });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('content-encoding'), 'gzip');
+  assert.match(await r.text(), /window\.CYHYDRO/);
+  const etag = r.headers.get('etag'); assert.ok(etag);
+  const again = await fetch(`${base}/cyclops-hydro.js`, { headers: { cookie, 'if-none-match': etag } });
+  assert.equal(again.status, 304);
+  const img = await fetch(`${base}/icons/icon-192.png`, { headers: { 'accept-encoding': 'gzip' } });
+  assert.equal(img.headers.get('content-encoding'), null, 'images are not gzipped');
+});
+
 test('voice co-pilot: short spoken answers are asked for on the server', async () => {
   const r = await askAs(adminCookie, { q: 'Minimum dwell time for penetrant?', lang: 'en', mode: 'voice' });
   assert.equal(r.status, 200);
@@ -689,4 +711,33 @@ test('hydrostatic testing: calculators match hand calculations and a perfect sim
     s.decision = 'accept'; if (fault !== 'none') assert.ok(H._score().pct < 100, fault + ' wrong decision');
   }
   const s = H._new(); assert.ok(s.goodGauge >= 1.5 * s.tp && s.goodGauge <= 4 * s.tp, 'offered good gauge within UG-102 range');
+});
+
+test('field registers and exam centre: due dates, statuses, heat input per pass, AI oral grading parser', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const vm = await import('node:vm');
+  const store = new Map();
+  const localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+  const window = {}; const ctx = vm.createContext({ window, console, CustomEvent: class {}, lang: 'en', localStorage, document: { getElementById: () => null } });
+  for (const f of ['cyclops-registers.js', 'cyclops-exams.js']) vm.runInContext(await readFile(new URL(`../${f}`, import.meta.url), 'utf8'), ctx, { filename: f });
+  const R = window.CYREG;
+  assert.equal(R.addMonths('2026-01-10', 6), '2026-07-10');
+  assert.equal(R.addMonths('2026-08-31', 6), '2027-02-28', 'end of month clamps');
+  const cal = R.REGS.cal;
+  assert.equal(cal.status({ last: '2026-01-10', months: '6' }, '2026-12-13')[0], 'over');
+  assert.equal(cal.status({ last: '2026-06-20', months: '6' }, '2026-12-13')[0], 'soon');
+  assert.equal(cal.status({ last: '2026-12-01', months: '12' }, '2026-12-13')[0], 'ok');
+  assert.equal(cal.status({ due: '2027-01-01', svc: 'out' }, '2026-12-13')[0], 'out');
+  const qual = R.REGS.qual;
+  assert.equal(qual.status({ expiry: '2026-11-01' }, '2026-12-13')[0], 'over');
+  assert.equal(qual.status({ expiry: '2027-02-01' }, '2026-12-13')[0], 'soon');
+  assert.equal(qual.status({ expiry: '2029-05-01', vision: '2025-10-01', visionMonths: '12' }, '2026-12-13')[0], 'over', 'vision test overdue');
+  const h1 = R.heat({ i: '110', u: '23', v: '120' }, { process: 'SMAW', rule: 'iso' });
+  assert.equal(h1.q.toFixed(3), '1.012');
+  const h2 = R.heat({ i: '140', u: '24', len: '150', time: '120' }, { process: 'GTAW', rule: 'asme' });
+  assert.equal(h2.v, 75); assert.equal(h2.q.toFixed(2), '2.69');
+  const E = window.CYEXAM;
+  assert.deepEqual(JSON.parse(JSON.stringify(E.parseGrade('Here: {"score": 8.4, "good": ["a"], "missing": [], "model": "m", "tip": "t"}'))), { score: 8, good: ['a'], missing: [], model: 'm', tip: 't' });
+  assert.equal(E.parseGrade('no json here'), null);
+  assert.equal(E.parseGrade('{"score": 14}').score, 10, 'clamped to 10');
 });

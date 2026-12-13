@@ -18,6 +18,7 @@
     if (!home) return;
     MAIN.forEach((id) => { const el = document.getElementById(id); if (el) el.hidden = true; });
     home.hidden = false; window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+    const dash = home.querySelector('.cyhm-dash'); if (dash) dash.innerHTML = dashHtml(); // fresh stats and recent items
     document.body.classList.add('cy-on-home'); video.visible(true);
   }
   function leave() { if (home && !home.hidden) { home.hidden = true; document.body.classList.remove('cy-on-home'); video.visible(false); } }
@@ -45,6 +46,8 @@
     labhub: () => { closeMenu(); if (window.CYLAB) window.CYLAB.open(); },
     work: () => { closeMenu(); if (window.CYWORK) window.CYWORK.open('ut-path'); },
     hydro: () => { closeMenu(); if (window.CYHYDRO) window.CYHYDRO.open('learn'); },
+    exams: () => { closeMenu(); if (window.CYEXAM) window.CYEXAM.open('mock'); },
+    registers: () => { closeMenu(); if (window.CYREG) window.CYREG.open('cal'); },
     twin: () => { closeMenu(); if (window.CYTWIN) window.CYTWIN.open('APVG'); },
     defects: () => { closeMenu(); if (window.CYDEF) window.CYDEF.open('crack'); },
     eye: () => { closeMenu(); if (window.CYEYE) window.CYEYE.open(); },
@@ -64,6 +67,7 @@
       ['pro', '🎖', ['Professional courses', 'Cours professionnels'], ['Narrated: code requirements, blocks, acceptance criteria', 'Commentés : exigences des codes, blocs, critères d’acceptation']],
       ['teacher', '📚', ['ASME/API AI teacher', 'Formateur IA ASME/API'], ['Lessons, calculators and a final exam on the codes', 'Leçons, calculateurs et examen final sur les codes']],
       ['quiz', '❓', ['Quiz', 'Quiz'], ['Test yourself by method and level', 'Testez-vous par méthode et par niveau']],
+      ['exams', '📝', ['Exam centre', 'Centre d’examens'], ['Timed mock exams, flashcards, AI oral examiner', 'Examens blancs chronométrés, cartes mémoire, examinateur oral IA']],
       ['live', '🎮', ['Live classroom', 'Classe en direct'], ['Trainer on the projector, everyone answers on their phone', 'Formateur au projecteur, chacun répond sur son téléphone']],
       ['dict', '📖', ['Visual dictionary', 'Dictionnaire visuel'], ['Every technical word explained simply', 'Chaque mot technique expliqué simplement']]] },
     { t: ['Practise', 'S’entraîner'], items: [
@@ -83,6 +87,7 @@
       ['lab3d', '🧊', ['3D equipment lab', 'Labo 3D des équipements'], ['Every inspection tool in 3D', 'Chaque outil d’inspection en 3D']]] },
     { t: ['Field work', 'Terrain'], items: [
       ['tools', '📋', ['Field inspections', 'Inspections terrain'], ['Checklists, photos, indications, reports — works offline', 'Listes, photos, indications, rapports — hors ligne']],
+      ['registers', '🗂', ['Field registers', 'Registres terrain'], ['Calibration due dates, staff qualifications, WPS parameter check', 'Échéances d’étalonnage, qualifications du personnel, contrôle des DMOS']],
       ['ai', '🤖', ['AI assistant', 'Assistant IA'], ['Ask anything, by text or voice, with sources', 'Posez vos questions, à l’écrit ou à la voix, avec sources']],
       ['eye', '👁', ['AI eye: photo diagnosis', 'Œil IA : diagnostic photo'], ['Photo of a weld or corrosion: likely defects, how to confirm, 3D lesson', 'Photo d’une soudure ou de corrosion : défauts probables, comment confirmer, leçon 3D']],
       ['copilot', '🎙', ['Voice co-pilot', 'Copilote vocal'], ['Hands-free: ask out loud, hear the answer', 'Mains libres : demandez à voix haute, écoutez la réponse']],
@@ -101,13 +106,42 @@
 .cy-on-home #back { display: none; }
 #academy-open, #lab-open, #study-open, #tools-open, #quiz-open { display: none !important; }
 .cyhm-top { display: inline-flex; gap: 8px; }
-.cyhm-hero { margin: 4px 0 22px; }
-.cyhm-menu h2 { margin: 18px 0 8px; font-size: 1.05rem; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
-.cyhm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
-.cyhm-grid button { text-align: left; display: grid; grid-template-columns: 40px 1fr; gap: 2px 10px; align-items: center; padding: 12px; border-radius: 12px; background: linear-gradient(145deg, rgba(18, 29, 59, .94), rgba(13, 20, 47, .9)); transition: transform .15s ease, border-color .15s ease; }
-.cyhm-grid button:hover { transform: translateY(-2px); border-color: var(--blue); background: linear-gradient(145deg, rgba(28, 44, 90, .95), rgba(20, 30, 70, .9)); }
-.cyhm-grid i { font-style: normal; font-size: 1.7rem; grid-row: span 2; text-align: center; } .cyhm-grid b { color: #fff; } .cyhm-grid span { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
-.cyhm-methods { display: flex; flex-wrap: wrap; gap: 8px; } .cyhm-methods button { display: grid; text-align: left; padding: 8px 12px; border-radius: 10px; } .cyhm-methods b { color: #fff; } .cyhm-methods span { color: var(--muted); font-size: 12px; }
+.cyhm-hero { margin: 4px 0 8px; }
+/* dashboard */
+.cyhm-welcome { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 420px); gap: 14px; align-items: center; padding: 18px 20px; border-radius: 18px; border: 1px solid rgba(118, 87, 232, .45); background: linear-gradient(120deg, rgba(118, 87, 232, .28), rgba(61, 169, 255, .14) 55%, rgba(18, 29, 59, .6)); box-shadow: 0 18px 50px rgba(3, 7, 24, .35); }
+.cyhm-welcome h2 { margin: 0 0 4px; font-size: 1.45rem; color: #fff; } .cyhm-welcome p { margin: 0; color: #cfdaf8; }
+.cyhm-search { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: rgba(8, 17, 38, .75); border-color: rgba(174, 187, 227, .35); color: var(--muted); text-align: left; }
+.cyhm-search:hover { background: rgba(8, 17, 38, .95); border-color: var(--blue); color: #fff; }
+.cyhm-search kbd { font: 11px ui-monospace, Consolas, monospace; border: 1px solid var(--line); border-radius: 5px; padding: 2px 6px; color: var(--muted); white-space: nowrap; }
+.cyhm-quick { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 14px 0 10px; }
+.cyhm-quick button { position: relative; display: grid; gap: 8px; justify-items: start; padding: 14px; min-height: 96px; border-radius: 16px; border: 0; color: #fff; text-align: left; box-shadow: 0 10px 26px rgba(3, 7, 24, .35); transition: transform .15s ease, filter .15s ease; }
+.cyhm-quick button:hover { transform: translateY(-3px); filter: brightness(1.12); color: #fff; }
+.cyhm-quick i { font-style: normal; font-size: 1.6rem; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: rgba(255, 255, 255, .16); }
+.cyhm-quick b { font-size: .98rem; line-height: 1.25; }
+.cyhm-quick em { position: absolute; top: 10px; right: 10px; font-style: normal; font-weight: 800; font-size: 12px; background: #e66b78; color: #fff; border-radius: 99px; min-width: 22px; height: 22px; display: grid; place-items: center; padding: 0 6px; box-shadow: 0 0 0 3px rgba(8, 17, 38, .6); }
+.cyhm-quick .q-a { background: linear-gradient(135deg, #5b3fd6, #8b5cf6); } .cyhm-quick .q-b { background: linear-gradient(135deg, #1f6fd1, #3da9ff); } .cyhm-quick .q-c { background: linear-gradient(135deg, #12805c, #2fbf8a); }
+.cyhm-quick .q-d { background: linear-gradient(135deg, #a3631a, #e0a526); } .cyhm-quick .q-e { background: linear-gradient(135deg, #0e6f8c, #22b8d8); } .cyhm-quick .q-f { background: linear-gradient(135deg, #9b2f72, #e0559b); }
+.cyhm-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.cyhm-stats button { display: grid; grid-template-columns: 34px 1fr; gap: 0 10px; align-items: center; text-align: left; padding: 10px 12px; border-radius: 12px; background: rgba(18, 29, 59, .7); }
+.cyhm-stats button:hover { border-color: var(--blue); background: rgba(28, 44, 90, .9); color: inherit; }
+.cyhm-stats i { font-style: normal; font-size: 1.3rem; grid-row: span 3; text-align: center; } .cyhm-stats span { font-size: 12px; color: var(--muted); } .cyhm-stats b { font-size: 1.25rem; color: #fff; } .cyhm-stats small { font-size: 11.5px; color: var(--muted); }
+.cyhm-stats .warn { border-color: #e66b78; background: rgba(130, 47, 61, .3); }
+.cyhm-recent { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 6px; } .cyhm-recent > span { font-size: 12px; color: var(--muted); margin-right: 4px; } .cyhm-recent button { border-radius: 99px; padding: 5px 12px; font-size: 13px; }
+.cyhm-filter { position: sticky; top: 0; z-index: 3; display: flex; gap: 6px; overflow-x: auto; padding: 8px 6px; margin: 6px -6px 0; border-radius: 0 0 14px 14px; background: rgba(8, 17, 38, .82); backdrop-filter: blur(8px); scrollbar-width: none; }
+.cyhm-filter button { border-radius: 99px; padding: 6px 14px; white-space: nowrap; font-size: 13.5px; }
+/* menu sections */
+.cyhm-group, .cyhm-guide { margin-top: 10px; }
+.cyhm-menu h2, .cyhm-guide h2 { display: flex; align-items: center; gap: 10px; margin: 16px 0 10px; font-size: .95rem; color: #dfe7ff; letter-spacing: .08em; text-transform: uppercase; }
+.cyhm-menu h2::before, .cyhm-guide h2::before { content: ''; width: 6px; height: 20px; border-radius: 4px; background: var(--g, var(--blue)); box-shadow: 0 0 12px var(--g, var(--blue)); }
+.cyhm-menu h2 small { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 1px 8px; letter-spacing: 0; }
+.cyhm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.cyhm-grid button { text-align: left; display: grid; grid-template-columns: 46px 1fr; gap: 2px 12px; align-items: center; padding: 12px 14px; border-radius: 14px; background: linear-gradient(145deg, rgba(18, 29, 59, .94), rgba(13, 20, 47, .9)); transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+.cyhm-grid button:hover { transform: translateY(-2px); border-color: var(--g, var(--blue)); background: linear-gradient(145deg, rgba(28, 44, 90, .95), rgba(20, 30, 70, .9)); box-shadow: 0 10px 28px rgba(3, 7, 24, .45); color: inherit; }
+.cyhm-grid i { font-style: normal; font-size: 1.45rem; grid-row: span 2; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 13px; background: color-mix(in srgb, var(--g, #3da9ff) 22%, transparent); border: 1px solid color-mix(in srgb, var(--g, #3da9ff) 45%, transparent); }
+.cyhm-grid b { color: #fff; } .cyhm-grid span { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.cyhm-methods { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; } .cyhm-methods button { display: grid; text-align: left; padding: 10px 12px; border-radius: 12px; } .cyhm-methods button:hover { border-color: var(--g, var(--blue)); background: rgba(28, 44, 90, .9); color: inherit; } .cyhm-methods b { color: #fff; font-size: 1.05rem; } .cyhm-methods span { color: var(--muted); font-size: 12px; }
+@media (min-width: 900px) { main > header { position: sticky; top: 0; z-index: 5; padding: 10px 0; margin-top: -10px; background: linear-gradient(rgba(8, 17, 38, .96), rgba(8, 17, 38, .86)); backdrop-filter: blur(8px); } .cyhm-filter { top: var(--cyhm-head, 0px); } }
+html.field .cyhm-welcome { background: #fff; border-color: #333; } html.field .cyhm-welcome h2, html.field .cyhm-welcome p { color: #111; } html.field .cyhm-stats button, html.field .cyhm-search { background: #fff; color: #111; } html.field .cyhm-stats b { color: #111; } html.field .cyhm-filter { background: #fff; } html.field .cyhm-menu h2 { color: #111; }
 .cyhm-drawer { margin: 0; height: 100dvh; max-height: none; width: min(380px, 92vw); padding: 0; border: 0; border-right: 1px solid var(--line); background: var(--bg); color: var(--text); }
 .cyhm-drawer[open] { animation: cyhm-slide .22s ease-out; } @keyframes cyhm-slide { from { transform: translateX(-100%); } to { transform: none; } }
 .cyhm-drawer::backdrop { background: rgba(3, 7, 20, .6); }
@@ -118,16 +152,53 @@
 .cyhm-dbody .m { display: flex; flex-wrap: wrap; gap: 5px; } .cyhm-dbody .m button { width: auto; border-color: var(--line); padding: 5px 10px; }
 html.field .cyhm-grid button { background: #fff; } html.field .cyhm-grid b { color: #111; }
 @media (prefers-reduced-motion: reduce) { .cyhm-drawer[open] { animation: none; } .cyhm-grid button { transition: none; } }
-@media (max-width: 640px) { .cyhm-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .cyhm-grid { grid-template-columns: minmax(0, 1fr); } .cyhm-welcome { grid-template-columns: minmax(0, 1fr); padding: 14px; } .cyhm-welcome h2 { font-size: 1.2rem; } .cyhm-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cyhm-quick button { min-height: 84px; padding: 12px; } .cyhm-search kbd { display: none; } }
+@media (prefers-reduced-motion: reduce) { .cyhm-quick button { transition: none; } }
 `;
+  const GROUP_COLORS = ['#3da9ff', '#42c991', '#9d65ff', '#e0a526'];
   function menuHtml() {
-    return MENU.map((g) => `<h2>${esc(T2(g.t))}</h2><div class="cyhm-grid">${g.items.map(([k, ic, t, d]) => `<button type="button" data-hm="${k}"><i>${ic}</i><b>${esc(T2(t))}</b><span>${esc(T2(d))}</span></button>`).join('')}</div>`).join('') +
-      `<h2>${L('Procedures & 3D by department', 'Procédures et 3D par département')}</h2><div class="cyhm-methods">${METHODS.map(([m, n]) => `<button type="button" data-hm-proc="${m}"><b>${m}</b><span>${esc(T2(n))}</span></button>`).join('')}</div>`;
+    return MENU.map((g, gi) => `<section class="cyhm-group" data-hm-g="${gi}" style="--g:${GROUP_COLORS[gi % GROUP_COLORS.length]}"><h2>${esc(T2(g.t))}<small>${g.items.length}</small></h2><div class="cyhm-grid">${g.items.map(([k, ic, t, d]) => `<button type="button" data-hm="${k}"><i>${ic}</i><b>${esc(T2(t))}</b><span>${esc(T2(d))}</span></button>`).join('')}</div></section>`).join('') +
+      `<section class="cyhm-group" data-hm-g="proc" style="--g:#7aa2ff"><h2>${L('Procedures & 3D by department', 'Procédures et 3D par département')}</h2><div class="cyhm-methods">${METHODS.map(([m, n]) => `<button type="button" data-hm-proc="${m}"><b>${m}</b><span>${esc(T2(n))}</span></button>`).join('')}</div></section>`;
+  }
+  /* ---------- dashboard at the top of the home page ---------- */
+  const RECENT = 'cyclops-recent-v1';
+  const readJson = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || ''); return v == null ? d : v; } catch { return d; } };
+  function remember(k) { if (k === 'home') return; const r = readJson(RECENT, []).filter((x) => x !== k); r.unshift(k); try { localStorage.setItem(RECENT, JSON.stringify(r.slice(0, 6))); } catch { /* storage blocked */ } }
+  const item = (k) => { for (const g of MENU) { const it = g.items.find((x) => x[0] === k); if (it) return it; } return null; };
+  const QUICK = [['academy', 'a'], ['exams', 'b'], ['tools', 'c'], ['registers', 'd'], ['hydro', 'e'], ['ai', 'f']];
+  function stats() {
+    const out = [];
+    try { if (window.CYACADEMY) { const lv = window.CYACADEMY.level(), lvl = window.CYACADEMY.LEVELS[lv - 1]; out.push(['🏫', L('Academy level', 'Niveau Académie'), lv + ' / 5', lvl ? T2(lvl.t || lvl) : '', 'academy']); } } catch { /* academy not ready */ }
+    try { if (window.CYEXAM) { const s = window.CYEXAM.summary(); if (s.exams) out.push(['📝', L('Best mock exam', 'Meilleur examen blanc'), s.best + ' %', s.exams + ' ' + L('taken', 'passés'), 'exams']); if (s.known) out.push(['🃏', L('Flashcards known', 'Cartes sues'), String(s.known), '', 'exams']); } } catch { /* exam centre not ready */ }
+    try { const hb = Number(localStorage.getItem('cyclops-hydro-best-v1')); if (hb) out.push(['💧', L('Hydrotest simulator', 'Simulateur d’épreuve'), hb + ' %', L('best', 'meilleur'), 'hydro']); } catch { /* storage blocked */ }
+    try { if (window.CYREG) { const a = window.CYREG.alerts(); if (a.cal || a.qual) out.push(['⚠', L('Register alerts', 'Alertes registres'), String(a.cal + a.qual), (a.cal ? a.cal + ' ' + L('calibration(s) overdue', 'étalonnage(s) dépassé(s)') : '') + (a.cal && a.qual ? ' · ' : '') + (a.qual ? a.qual + ' ' + L('qualification(s) expired', 'qualification(s) expirée(s)') : ''), 'registers', 'warn']); } } catch { /* registers not ready */ }
+    return out;
+  }
+  function dashHtml() {
+    const h = new Date().getHours(), hello = h < 12 ? L('Good morning', 'Bonjour') : h < 18 ? L('Good afternoon', 'Bon après-midi') : L('Good evening', 'Bonsoir');
+    const recent = readJson(RECENT, []).map(item).filter(Boolean);
+    const regAlerts = (() => { try { const a = window.CYREG ? window.CYREG.alerts() : { cal: 0, qual: 0 }; return a.cal + a.qual; } catch { return 0; } })();
+    const st = stats();
+    return `<div class="cyhm-welcome"><div><h2>${hello} 👋</h2><p>${L('Inspection school and field console — what do you want to do today?', 'École d’inspection et console terrain — que voulez-vous faire aujourd’hui ?')}</p></div>
+<button type="button" class="cyhm-search" data-hm-search><span>🔍 ${L('Search everything: methods, codes, defects, calculators…', 'Tout rechercher : méthodes, codes, défauts, calculs…')}</span><kbd>Ctrl K</kbd></button></div>
+<div class="cyhm-quick">${QUICK.map(([k, c]) => { const it = item(k); if (!it) return ''; return `<button type="button" data-hm="${k}" class="q-${c}"><i>${it[1]}</i><b>${esc(T2(it[2]))}</b>${k === 'registers' && regAlerts ? `<em>${regAlerts}</em>` : ''}</button>`; }).join('')}</div>
+${st.length ? `<div class="cyhm-stats">${st.map(([ic, t, v, sub, k, cls]) => `<button type="button" data-hm="${k}" class="${cls || ''}"><i>${ic}</i><span>${esc(t)}</span><b>${esc(v)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`).join('')}</div>` : ''}
+${recent.length ? `<div class="cyhm-recent"><span>${L('Recently used', 'Utilisés récemment')}</span>${recent.map(([k, ic, t]) => `<button type="button" data-hm="${k}">${ic} ${esc(T2(t))}</button>`).join('')}</div>` : ''}`;
+  }
+  const filterHtml = () => `<div class="cyhm-filter" role="tablist" aria-label="${esc(L('Show a section', 'Afficher une rubrique'))}">${[['all', L('Everything', 'Tout')], ...MENU.map((g, i) => [String(i), T2(g.t)]), ['proc', L('Procedures', 'Procédures')], ['guide', L('Video guide', 'Guide vidéo')]].map(([k, t]) => `<button type="button" data-hm-filter="${k}" class="${filter === k ? 'on' : ''}" role="tab" aria-selected="${filter === k}">${esc(t)}</button>`).join('')}</div>`;
+  const headHeight = () => { const h = document.querySelector('main > header'); if (h) document.documentElement.style.setProperty('--cyhm-head', Math.round(h.getBoundingClientRect().height) + 'px'); };
+  let filter = 'all';
+  function applyFilter() {
+    if (!home) return;
+    home.querySelectorAll('[data-hm-g]').forEach((s) => { s.hidden = !(filter === 'all' || s.dataset.hmG === filter); });
+    const gd = home.querySelector('.cyhm-guide'); if (gd) gd.hidden = !(filter === 'all' || filter === 'guide');
+    home.querySelectorAll('[data-hm-filter]').forEach((b) => { const on = b.dataset.hmFilter === filter; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
   }
   function render() {
     if (!home) return;
-    home.innerHTML = '<div class="cyhm-hero"></div><div class="cyhm-menu">' + menuHtml() + '</div>';
+    home.innerHTML = `<div class="cyhm-dash">${dashHtml()}</div>${filterHtml()}<div class="cyhm-menu">${menuHtml()}</div><section class="cyhm-guide" style="--g:#ff7ab6"><h2>${L('The complete video guide', 'Le guide vidéo complet')}</h2><div class="cyhm-hero"></div></section>`;
     if (window.CYGUIDE) window.CYGUIDE.mount(home.querySelector('.cyhm-hero'), { action: (k) => { if (ACTIONS[k]) ACTIONS[k](); } });
+    applyFilter();
   }
   // slide-out menu
   let drawer = null;
@@ -147,9 +218,11 @@ ${MENU.map((g) => `<h3>${esc(T2(g.t))}</h3>${g.items.map(([k, ic, t]) => `<butto
 
   // menu clicks (home grid and drawer): opening anything pauses the guide
   document.addEventListener('click', (e) => {
+    const f = e.target.closest('[data-hm-filter]'); if (f) { filter = f.dataset.hmFilter; applyFilter(); return; }
+    if (e.target.closest('[data-hm-search]')) { if (window.CYSEARCH) window.CYSEARCH.open(''); return; }
     const b = e.target.closest('[data-hm],[data-hm-proc]'); if (!b) return;
     const d = b.dataset; video.pause();
-    if (d.hm && ACTIONS[d.hm]) return ACTIONS[d.hm]();
+    if (d.hm && ACTIONS[d.hm]) { remember(d.hm); return ACTIONS[d.hm](); }
     if (d.hmProc) return procedures(d.hmProc);
   });
   // any click on a method tab (from the Academy, simulators links…) leaves the home page
@@ -173,6 +246,7 @@ ${MENU.map((g) => `<h3>${esc(T2(g.t))}</h3>${g.items.map(([k, ic, t]) => `<butto
     home = document.createElement('section'); home.id = 'home-view';
     const header = document.querySelector('main > header'); header.after(home);
     headerButtons(); render(); show();
+    headHeight(); window.addEventListener('resize', headHeight); setTimeout(headHeight, 800);
   }
   window.CYHOME = { show, procedures, menu: openMenu, MENU, METHODS, go: (k) => { if (ACTIONS[k]) { video.pause(); ACTIONS[k](); } } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
