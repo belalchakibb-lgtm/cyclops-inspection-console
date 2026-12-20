@@ -62,7 +62,7 @@
 .cy-src-item[data-type="STUDY"] { border-color: #ff9f43; }
 
 /* ---------- Install / offline banner ---------- */
-.cy-net { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 50; padding: 8px 14px; border-radius: 999px; background: #a3283b; color: #fff; font-size: 13px; box-shadow: 0 6px 20px rgba(0, 0, 0, .35); }
+.cy-net { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 50; padding: 8px 14px; border-radius: 999px; background: #a3283b; color: #fff; font-size: 13px; box-shadow: 0 6px 20px rgba(0, 0, 0, .35); }
 
 /* ---------- Field mode: high contrast for sunlight, bigger touch targets ---------- */
 html.field { --bg: #f3f5f7; --panel: #ffffff; --line: #4a5565; --text: #0a0d12; --muted: #2d3440; --accent: #0b4fd6; --blue: #0b4fd6; --violet: #5a2bd1; }
@@ -81,3 +81,4 @@ html.field .ft-ai div { color: #2d3440; }
 html.field .ft-job span, html.field .mut { color: #2d3440; }
 html.field dialog { background: #fff !important; color: #0a0d12 !important; }
 html.field .lang-track { background: #dfe4ea; }
+html.field body > main > header { background: #f3f5f7; -webkit-backdrop-filter: none; backdrop-filter: none; }

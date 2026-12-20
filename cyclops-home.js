@@ -19,9 +19,9 @@
     MAIN.forEach((id) => { const el = document.getElementById(id); if (el) el.hidden = true; });
     home.hidden = false; window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
     const dash = home.querySelector('.cyhm-dash'); if (dash) dash.innerHTML = dashHtml(); // fresh stats and recent items
-    document.body.classList.add('cy-on-home'); video.visible(true);
+    document.body.classList.add('cy-on-home'); video.visible(true); drawDock();
   }
-  function leave() { if (home && !home.hidden) { home.hidden = true; document.body.classList.remove('cy-on-home'); video.visible(false); } }
+  function leave() { if (home && !home.hidden) { home.hidden = true; document.body.classList.remove('cy-on-home'); video.visible(false); drawDock(); } }
   // open the procedures page of a method (and optionally scroll to a simulator block on it)
   function procedures(method, selector, mode) {
     leave(); closeMenu();
@@ -61,6 +61,18 @@
     home: () => { closeMenu(); show(); }
   };
   const NCALC = (window.CYWORK && window.CYWORK.CALCS && window.CYWORK.CALCS.length) || 48;
+  /* Line icons drawn for CYCLOPS (24 × 24). A page without one keeps its emoji. [shape, light colour, dark colour] */
+  const V = ['#8f7bff', '#5a3df0'], B = ['#4db5ff', '#0a6df0'], G = ['#43c97c', '#0c8a4c'], O = ['#ffb73d', '#d97400'], P = ['#ff7aa8', '#d81f60'], R = ['#ff8c5c', '#dd4214'], T = ['#4ccbdc', '#08809a'];
+  const ICONS = {
+    home: ['M4 11l8-7 8 7v9h-5v-6H9v6H4z'], menu: ['M4 7h16M4 12h16M4 17h16'], search: ['M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM15.5 15.5L21 21'], play: ['M8 5l11 7-11 7z'],
+    academy: ['M2 9l10-5 10 5-10 5zM6 11.5V16c3 3 9 3 12 0v-4.5M22 9v6', ...V], shorts: ['M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 4v16M16 4v16M4 9h4M4 15h4M16 9h4M16 15h4', ...P], basics: ['M12 20v-9M12 14c0-5-3-7-8-7 0 5 3 7 8 7zM12 11c0-4 3-6 8-6 0 5-3 7-8 6', ...G], cnd: ['M12 6C9 4 6 4 3 5v13c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v13', ...B], pro: ['M18 9a6 6 0 1 1-12 0 6 6 0 0 1 12 0zM8.5 14.5L7 21l5-3 5 3-1.500-6.500', ...O], teacher: ['M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM12 16v5M8 21h8M7 8h7M7 12h10', ...T], quiz: ['M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM9.500 9.500a2.500 2.500 0 1 1 3.600 2.200c-.8.4-1.100 1-1.100 1.800M12 17v.01', ...R],
+    exams: ['M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 8h6M9 12h6M9 16h3', ...B], live: ['M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM10 7.500l5 3-5 3zM8 21h8M12 17v4', ...V], dict: ['M7 3h12v18H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM5 18.500A2 2 0 0 1 7 17h12M9.500 13l2.500-6 2.500 6M10.300 11h3.400', ...G],
+    ut: ['M2 12h4l2-6 4 13 3-10 2 3h5', ...B], rt: ['M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM10 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM14 8l2 3-1.500 2 2.500 3', ...O], mt: ['M5 4h4v8a3 3 0 0 0 6 0V4h4v8a7 7 0 0 1-14 0zM5 8h4M15 8h4', ...R], pt: ['M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11zM9 14.500a3 3 0 0 0 3 3', ...P], chal: ['M13 3L5 14h6l-1 7 8-11h-6z', ...O], scen: ['M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM8.500 8.500v.01M15.500 15.500v.01M12 12v.01', ...T], coach: ['M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM16.500 12a4.500 4.500 0 1 1-9 0 4.500 4.500 0 0 1 9 0zM12 12v.01', ...V],
+    hydro: ['M20 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0zM12 13l4-4M12 2v3M8 17h8', ...T], plant: ['M3 20V10l6 4v-4l6 4V4h5v16zM7 17v.01M11 17v.01M15 17v.01', ...G], work: ['M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 7h8M8 12v.01M12 12v.01M16 12v.01M8 16v.01M12 16v.01M16 16v.01', ...V], twin: ['M5 3h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM15 9h4a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-4', ...B], defects: ['M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0zM15 15l6 6M9.500 6l1.500 3-2 2 2 3', ...P], build: ['M4 8h4.300a2.200 2.200 0 1 1 4.400 0H17v4.300a2.200 2.200 0 1 1 0 4.400V21H4z', ...R], lab3d: ['M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 12l8-4.500M12 12v9M12 12L4 7.500', ...T],
+    tools: ['M7 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-1M9 3h6v4H9zM9 14l2 2 4-4', ...G], registers: ['M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', ...O], reader: ['M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M8 9h8M8 12h8M8 15h5', ...T], ai: ['M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-5 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 9h8M8 12h5', ...V], eye: ['M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', ...B], copilot: ['M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3', ...P], photo: ['M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM15.500 13a3.500 3.500 0 1 1-7 0 3.500 3.500 0 0 1 7 0z', ...R], progress: ['M7 4h10v6a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3.500 5M17 6h3c0 3-1 5-3.500 5M12 15v4M8 21h8', ...O]
+  };
+  const svg = (k) => (ICONS[k] ? `<svg class="cyi" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k][0]}"/></svg>` : '');
+  const tile = (k, emoji) => (ICONS[k] && ICONS[k][1] ? `<i class="cyic" style="--a:${ICONS[k][1]};--b:${ICONS[k][2]}">${svg(k)}</i>` : `<i>${emoji}</i>`);
   const METHODS = [['PT', ['Penetrant', 'Ressuage']], ['MT', ['Magnetic particles', 'Magnétoscopie']], ['UT', ['Ultrasound', 'Ultrasons']], ['RT', ['Radiography', 'Radiographie']], ['VT', ['Visual', 'Visuel']], ['APVG', ['Pressure equipment', 'Appareils à pression']], ['APL', ['Lifting equipment', 'Levage']], ['APE', ['Electrical', 'Électrique']], ['OTH', ['Other / general', 'Autres / général']]];
   const MENU = [
     { t: ['Learn', 'Apprendre'], items: [
@@ -119,14 +131,20 @@
 .cyhm-search { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; background: rgba(8, 17, 38, .75); border-color: rgba(174, 187, 227, .35); color: var(--muted); text-align: left; }
 .cyhm-search:hover { background: rgba(8, 17, 38, .95); border-color: var(--blue); color: #fff; }
 .cyhm-search kbd { font: 11px ui-monospace, Consolas, monospace; border: 1px solid var(--line); border-radius: 5px; padding: 2px 6px; color: var(--muted); white-space: nowrap; }
-.cyhm-quick { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 14px 0 10px; }
-.cyhm-quick button { position: relative; display: grid; gap: 8px; justify-items: start; padding: 14px; min-height: 96px; border-radius: 16px; border: 0; color: #fff; text-align: left; box-shadow: 0 10px 26px rgba(3, 7, 24, .35); transition: transform .15s ease, filter .15s ease; }
-.cyhm-quick button:hover { transform: translateY(-3px); filter: brightness(1.12); color: #fff; }
-.cyhm-quick i { font-style: normal; font-size: 1.6rem; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: rgba(255, 255, 255, .16); }
-.cyhm-quick b { font-size: .98rem; line-height: 1.25; }
-.cyhm-quick em { position: absolute; top: 10px; right: 10px; font-style: normal; font-weight: 800; font-size: 12px; background: #e66b78; color: #fff; border-radius: 99px; min-width: 22px; height: 22px; display: grid; place-items: center; padding: 0 6px; box-shadow: 0 0 0 3px rgba(8, 17, 38, .6); }
-.cyhm-quick .q-a { background: linear-gradient(135deg, #5b3fd6, #8b5cf6); } .cyhm-quick .q-b { background: linear-gradient(135deg, #1f6fd1, #3da9ff); } .cyhm-quick .q-c { background: linear-gradient(135deg, #12805c, #2fbf8a); }
-.cyhm-quick .q-d { background: linear-gradient(135deg, #a3631a, #e0a526); } .cyhm-quick .q-e { background: linear-gradient(135deg, #0e6f8c, #22b8d8); } .cyhm-quick .q-f { background: linear-gradient(135deg, #9b2f72, #e0559b); }
+.cyi { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.28em; flex: none; }
+#home-view .cyic { color: #fff; border: 0; background: linear-gradient(150deg, var(--a), var(--b)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 6px 14px -6px rgba(0, 0, 0, .55); } #home-view .cyic .cyi { width: 56%; height: 56%; }
+.cyhm-widgets { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 12px; margin: 12px 0; }
+.cyhm-w { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; text-align: left; padding: 16px 18px; min-height: 158px; border-radius: 18px; } .cyhm-w b { font-size: 1.4rem; line-height: 1.15; letter-spacing: -.02em; } .cyhm-w .big { font-size: 2.5rem; line-height: 1; } .cyhm-w > :last-child { margin-top: auto; }
+.cyhm-go { display: flex; align-items: center; gap: 12px; width: 100%; padding-top: 10px; } .cyhm-pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 99px; padding: 7px 15px; background: #fff; color: #1c2766; font-weight: 650; } .cyhm-bar { flex: 1; height: 7px; border-radius: 9px; background: rgba(140, 150, 200, .45); overflow: hidden; } .cyhm-bar s { display: block; height: 100%; border-radius: 9px; background: currentColor; }
+.cyhm-ring { position: relative; width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; align-self: center; font-size: 1.15rem; font-weight: 700; } .cyhm-ring::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(currentColor var(--p), rgba(140, 150, 200, .45) 0); -webkit-mask: radial-gradient(circle, transparent 57%, #000 58%); mask: radial-gradient(circle, transparent 57%, #000 58%); }
+.cyhm-quick { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin: 12px 0; padding: 14px 10px; border: 1px solid var(--line); border-radius: 18px; }
+#cy-dock { position: fixed; z-index: 6; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom)); display: flex; gap: 4px; padding: 6px; border-radius: 99px; max-width: calc(100vw - 16px); background: #fff; box-shadow: 0 0 0 2px #4a5565; } #cy-dock button { display: flex; align-items: center; gap: 7px; border-radius: 99px; padding: 9px 16px; white-space: nowrap; }
+body > main { padding-bottom: 110px !important; }
+.cyhm-quick button { position: relative; display: grid; gap: 8px; justify-items: center; align-content: start; padding: 10px 2px; min-height: 96px; border-radius: 16px; border: 0; background: transparent; color: inherit; text-align: center; transition: transform .15s ease; }
+.cyhm-quick button:hover { transform: translateY(-3px); background: rgba(140, 150, 200, .22); color: inherit; }
+.cyhm-quick i { font-style: normal; font-size: 1.9rem; width: 58px; height: 58px; display: grid; place-items: center; border-radius: 16px; }
+.cyhm-quick b { font-size: .86rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.cyhm-quick em { position: absolute; top: 4px; left: calc(50% + 16px); font-style: normal; font-weight: 800; font-size: 12px; background: #e66b78; color: #fff; border-radius: 99px; min-width: 22px; height: 22px; display: grid; place-items: center; padding: 0 6px; box-shadow: 0 0 0 3px rgba(8, 17, 38, .6); }
 .cyhm-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin-bottom: 10px; }
 .cyhm-stats button { display: grid; grid-template-columns: 34px 1fr; gap: 0 10px; align-items: center; text-align: left; padding: 10px 12px; border-radius: 12px; background: rgba(18, 29, 59, .7); }
 .cyhm-stats button:hover { border-color: var(--blue); background: rgba(28, 44, 90, .9); color: inherit; }
@@ -154,16 +172,19 @@ html.field .cyhm-welcome { background: #fff; border-color: #333; } html.field .c
 .cyhm-dhead { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; }
 .cyhm-dbody { padding: 6px 14px 24px; overflow: auto; } .cyhm-dbody h3 { margin: 14px 0 6px; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .cyhm-dbody button { display: flex; width: 100%; gap: 10px; align-items: center; text-align: left; margin: 3px 0; padding: 9px 10px; border-color: transparent; background: transparent; }
+.cyhm-dbody button .cyi { width: 20px; height: 20px; }
 .cyhm-dbody button:hover { background: rgba(61, 169, 255, .14); border-color: var(--line); color: inherit; }
 .cyhm-dbody .m { display: flex; flex-wrap: wrap; gap: 5px; } .cyhm-dbody .m button { width: auto; border-color: var(--line); padding: 5px 10px; }
+html.field .cyhm-w, html.field .cyhm-quick { background: #fff; border: 2px solid #4a5565; color: #0a0d12; } html.field .cyhm-quick button { border: 0; } html.field .cyhm-pill { background: #0b4fd6; color: #fff; } html.field #cy-dock button { border-color: transparent; }
 html.field .cyhm-grid button { background: #fff; } html.field .cyhm-grid b { color: #111; }
 @media (prefers-reduced-motion: reduce) { .cyhm-drawer[open] { animation: none; } .cyhm-grid button { transition: none; } }
-@media (max-width: 640px) { .cyhm-grid { grid-template-columns: minmax(0, 1fr); } .cyhm-welcome { grid-template-columns: minmax(0, 1fr); padding: 14px; } .cyhm-welcome h2 { font-size: 1.2rem; } .cyhm-quick { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cyhm-quick button { min-height: 84px; padding: 12px; } .cyhm-search kbd { display: none; } }
+@media (max-width: 640px) { .cyhm-grid { grid-template-columns: minmax(0, 1fr); } .cyhm-welcome { grid-template-columns: minmax(0, 1fr); padding: 14px; } .cyhm-welcome h2 { font-size: 1.2rem; } .cyhm-search kbd { display: none; } .cyhm-widgets { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cyhm-w:first-child { grid-column: 1 / -1; } .cyhm-w { min-height: 140px; padding: 14px; } #home-open { display: none; } #cy-dock { width: calc(100vw - 20px); justify-content: space-around; } #cy-dock button { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; padding: 7px 2px; border-radius: 22px; font-size: 11.5px; } #cy-dock { border-radius: 28px; } }
+@media (max-width: 860px) { .cyhm-quick { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .cyhm-quick button { transition: none; } }
 `;
   const GROUP_COLORS = ['#3da9ff', '#42c991', '#9d65ff', '#e0a526'];
   function menuHtml() {
-    return MENU.map((g, gi) => `<section class="cyhm-group" data-hm-g="${gi}" style="--g:${GROUP_COLORS[gi % GROUP_COLORS.length]}"><h2>${esc(T2(g.t))}<small>${g.items.length}</small></h2><div class="cyhm-grid">${g.items.map(([k, ic, t, d]) => `<button type="button" data-hm="${k}"><i>${ic}</i><b>${esc(T2(t))}</b><span>${esc(T2(d))}</span></button>`).join('')}</div></section>`).join('') +
+    return MENU.map((g, gi) => `<section class="cyhm-group" data-hm-g="${gi}" style="--g:${GROUP_COLORS[gi % GROUP_COLORS.length]}"><h2>${esc(T2(g.t))}<small>${g.items.length}</small></h2><div class="cyhm-grid">${g.items.map(([k, ic, t, d]) => `<button type="button" data-hm="${k}">${tile(k, ic)}<b>${esc(T2(t))}</b><span>${esc(T2(d))}</span></button>`).join('')}</div></section>`).join('') +
       `<section class="cyhm-group" data-hm-g="proc" style="--g:#7aa2ff"><h2>${L('Procedures & 3D by department', 'Procédures et 3D par département')}</h2><div class="cyhm-methods">${METHODS.map(([m, n]) => `<button type="button" data-hm-proc="${m}"><b>${m}</b><span>${esc(T2(n))}</span></button>`).join('')}</div></section>`;
   }
   /* ---------- dashboard at the top of the home page ---------- */
@@ -171,7 +192,15 @@ html.field .cyhm-grid button { background: #fff; } html.field .cyhm-grid b { col
   const readJson = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || ''); return v == null ? d : v; } catch { return d; } };
   function remember(k) { if (k === 'home') return; const r = readJson(RECENT, []).filter((x) => x !== k); r.unshift(k); try { localStorage.setItem(RECENT, JSON.stringify(r.slice(0, 6))); } catch { /* storage blocked */ } }
   const item = (k) => { for (const g of MENU) { const it = g.items.find((x) => x[0] === k); if (it) return it; } return null; };
-  const QUICK = [['academy', 'a'], ['exams', 'b'], ['tools', 'c'], ['registers', 'd'], ['hydro', 'e'], ['ai', 'f']];
+  const QUICK = ['academy', 'exams', 'tools', 'registers', 'shorts', 'build', 'reader', 'ai'];
+  // three widgets: the next one-minute lesson, the Academy level, what is overdue in the registers (real data only)
+  function widgetsHtml(alerts) {
+    const out = [];
+    try { const s = window.CYSHORTS && window.CYSHORTS.summary(); if (s) out.push(`<button type="button" class="cyhm-w" data-hm-lesson="${esc(s.next.id)}"><span>${s.seen >= s.total ? L('All lessons seen. Watch again', 'Toutes les leçons vues. Revoir') : L('One-minute lesson', 'Leçon d’une minute')}</span><b>${esc(T2(s.next.t))}</b><span class="cyhm-go"><span class="cyhm-pill">${svg('play')} ${L('Play', 'Lire')}</span><span class="cyhm-bar" role="img" aria-label="${s.seen} / ${s.total}"><s style="width:${Math.round(s.seen / s.total * 100)}%"></s></span><span>${s.seen}/${s.total}</span></span></button>`); } catch { /* lessons not ready */ }
+    try { if (window.CYACADEMY) { const lv = window.CYACADEMY.level(), x = window.CYACADEMY.LEVELS[lv - 1]; out.push(`<button type="button" class="cyhm-w" data-hm="academy"><span>${L('Academy level', 'Niveau Académie')}</span><span class="cyhm-ring" style="--p:${lv * 20}%">${lv}/5</span><span>${esc(x ? T2(x.t || x) : '')}</span></button>`); } } catch { /* academy not ready */ }
+    if (window.CYREG) out.push(`<button type="button" class="cyhm-w" data-hm="registers"><span>${L('Registers', 'Registres')}</span><b class="big">${alerts}</b><span>${alerts ? L('calibrations or certificates overdue', 'étalonnages ou certificats dépassés') : L('nothing overdue', 'rien de dépassé')}</span></button>`);
+    return out.length ? `<div class="cyhm-widgets">${out.join('')}</div>` : '';
+  }
   function stats() {
     const out = [];
     try { if (window.CYACADEMY) { const lv = window.CYACADEMY.level(), lvl = window.CYACADEMY.LEVELS[lv - 1]; out.push(['🏫', L('Academy level', 'Niveau Académie'), lv + ' / 5', lvl ? T2(lvl.t || lvl) : '', 'academy']); } } catch { /* academy not ready */ }
@@ -184,12 +213,12 @@ html.field .cyhm-grid button { background: #fff; } html.field .cyhm-grid b { col
     const h = new Date().getHours(), hello = h < 12 ? L('Good morning', 'Bonjour') : h < 18 ? L('Good afternoon', 'Bon après-midi') : L('Good evening', 'Bonsoir');
     const recent = readJson(RECENT, []).map(item).filter(Boolean);
     const regAlerts = (() => { try { const a = window.CYREG ? window.CYREG.alerts() : { cal: 0, qual: 0 }; return a.cal + a.qual; } catch { return 0; } })();
-    const st = stats();
-    return `<div class="cyhm-welcome"><div><h2>${hello} 👋</h2><p>${L('Inspection school and field console — what do you want to do today?', 'École d’inspection et console terrain — que voulez-vous faire aujourd’hui ?')}</p></div>
-<button type="button" class="cyhm-search" data-hm-search><span>🔍 ${L('Search everything: methods, codes, defects, calculators…', 'Tout rechercher : méthodes, codes, défauts, calculs…')}</span><kbd>Ctrl K</kbd></button></div>
-<div class="cyhm-quick">${QUICK.map(([k, c]) => { const it = item(k); if (!it) return ''; return `<button type="button" data-hm="${k}" class="q-${c}"><i>${it[1]}</i><b>${esc(T2(it[2]))}</b>${k === 'registers' && regAlerts ? `<em>${regAlerts}</em>` : ''}</button>`; }).join('')}</div>
+    const st = stats().filter((x) => !['academy', 'registers'].includes(x[4])); // already shown as widgets
+    return `<div class="cyhm-welcome"><div><h2>${hello}</h2><p>${L('Inspection school and field console — what do you want to do today?', 'École d’inspection et console terrain — que voulez-vous faire aujourd’hui ?')}</p></div>
+<button type="button" class="cyhm-search" data-hm-search><span>${svg('search')} ${L('Search everything: methods, codes, defects, calculators…', 'Tout rechercher : méthodes, codes, défauts, calculs…')}</span><kbd>Ctrl K</kbd></button></div>
+${widgetsHtml(regAlerts)}<div class="cyhm-quick">${QUICK.map((k) => { const it = item(k); if (!it) return ''; return `<button type="button" data-hm="${k}">${tile(k, it[1])}<b>${esc(T2(it[2]))}</b>${k === 'registers' && regAlerts ? `<em>${regAlerts}</em>` : ''}</button>`; }).join('')}</div>
 ${st.length ? `<div class="cyhm-stats">${st.map(([ic, t, v, sub, k, cls]) => `<button type="button" data-hm="${k}" class="${cls || ''}"><i>${ic}</i><span>${esc(t)}</span><b>${esc(v)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`).join('')}</div>` : ''}
-${recent.length ? `<div class="cyhm-recent"><span>${L('Recently used', 'Utilisés récemment')}</span>${recent.map(([k, ic, t]) => `<button type="button" data-hm="${k}">${ic} ${esc(T2(t))}</button>`).join('')}</div>` : ''}`;
+${recent.length ? `<div class="cyhm-recent"><span>${L('Recently used', 'Utilisés récemment')}</span>${recent.map(([k, ic, t]) => `<button type="button" data-hm="${k}">${svg(k) || ic} ${esc(T2(t))}</button>`).join('')}</div>` : ''}`;
   }
   const filterHtml = () => `<div class="cyhm-filter" role="tablist" aria-label="${esc(L('Show a section', 'Afficher une rubrique'))}">${[['all', L('Everything', 'Tout')], ...MENU.map((g, i) => [String(i), T2(g.t)]), ['proc', L('Procedures', 'Procédures')], ['guide', L('Video guide', 'Guide vidéo')]].map(([k, t]) => `<button type="button" data-hm-filter="${k}" class="${filter === k ? 'on' : ''}" role="tab" aria-selected="${filter === k}">${esc(t)}</button>`).join('')}</div>`;
   const headHeight = () => { const h = document.querySelector('main > header'); if (h) document.documentElement.style.setProperty('--cyhm-head', Math.round(h.getBoundingClientRect().height) + 'px'); };
@@ -199,6 +228,7 @@ ${recent.length ? `<div class="cyhm-recent"><span>${L('Recently used', 'Utilisé
     home.querySelectorAll('[data-hm-g]').forEach((s) => { s.hidden = !(filter === 'all' || s.dataset.hmG === filter); });
     const gd = home.querySelector('.cyhm-guide'); if (gd) gd.hidden = !(filter === 'all' || filter === 'guide');
     home.querySelectorAll('[data-hm-filter]').forEach((b) => { const on = b.dataset.hmFilter === filter; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+    drawDock();
   }
   function render() {
     if (!home) return;
@@ -212,8 +242,8 @@ ${recent.length ? `<div class="cyhm-recent"><span>${L('Recently used', 'Utilisé
     if (drawer) { drawer.close(); return; }
     drawer = document.createElement('dialog'); drawer.className = 'cyhm-drawer';
     drawer.innerHTML = `<div class="cyhm-dhead"><b>☰ ${L('Menu', 'Menu')}</b><button type="button" data-hm-close aria-label="${L('Close', 'Fermer')}">✕</button></div><div class="cyhm-dbody">
-<button type="button" data-hm="home">🏠 <span>${L('Home & presentation video', 'Accueil et vidéo de présentation')}</span></button>
-${MENU.map((g) => `<h3>${esc(T2(g.t))}</h3>${g.items.map(([k, ic, t]) => `<button type="button" data-hm="${k}">${ic} <span>${esc(T2(t))}</span></button>`).join('')}`).join('')}
+<button type="button" data-hm="home">${svg('home')} <span>${L('Home & presentation video', 'Accueil et vidéo de présentation')}</span></button>
+${MENU.map((g) => `<h3>${esc(T2(g.t))}</h3>${g.items.map(([k, ic, t]) => `<button type="button" data-hm="${k}">${svg(k) || ic} <span>${esc(T2(t))}</span></button>`).join('')}`).join('')}
 <h3>${L('Procedures & 3D', 'Procédures et 3D')}</h3><div class="m">${METHODS.map(([m]) => `<button type="button" data-hm-proc="${m}">${m}</button>`).join('')}</div></div>`;
     document.body.appendChild(drawer);
     drawer.addEventListener('click', (e) => { if (e.target === drawer || e.target.closest('[data-hm-close]')) closeMenu(); });
@@ -226,6 +256,7 @@ ${MENU.map((g) => `<h3>${esc(T2(g.t))}</h3>${g.items.map(([k, ic, t]) => `<butto
   document.addEventListener('click', (e) => {
     const f = e.target.closest('[data-hm-filter]'); if (f) { filter = f.dataset.hmFilter; applyFilter(); return; }
     if (e.target.closest('[data-hm-search]')) { if (window.CYSEARCH) window.CYSEARCH.open(''); return; }
+    const ls = e.target.closest('[data-hm-lesson]'); if (ls) { video.pause(); remember('shorts'); window.CYSHORTS.open(ls.dataset.hmLesson); return; }
     const b = e.target.closest('[data-hm],[data-hm-proc]'); if (!b) return;
     const d = b.dataset; video.pause();
     if (d.hm && ACTIONS[d.hm]) { remember(d.hm); return ACTIONS[d.hm](); }
@@ -239,21 +270,35 @@ ${MENU.map((g) => `<h3>${esc(T2(g.t))}</h3>${g.items.map(([k, ic, t]) => `<butto
     const wrap = document.createElement('span'); wrap.className = 'cyhm-top';
     wrap.innerHTML = '<button type="button" id="home-open"></button><button type="button" id="menu-open" class="cysurf-primary"></button>';
     actions.insertBefore(wrap, actions.firstChild);
-    const label = () => { const h = document.getElementById('home-open'), m = document.getElementById('menu-open'); h.textContent = '🏠 ' + L('Home', 'Accueil'); m.textContent = '☰ ' + L('Menu', 'Menu'); m.style.cssText = 'background:var(--accent);border-color:var(--accent);color:#fff'; };
+    const label = () => { const h = document.getElementById('home-open'), m = document.getElementById('menu-open'); h.innerHTML = svg('home') + ' ' + L('Home', 'Accueil'); m.innerHTML = svg('menu') + ' ' + L('Menu', 'Menu'); m.style.cssText = 'background:var(--accent);border-color:var(--accent);color:#fff'; };
     label();
     document.getElementById('home-open').addEventListener('click', () => { closeMenu(); show(); });
     document.getElementById('menu-open').addEventListener('click', openMenu);
     const sw = document.getElementById('lang');
-    if (sw) sw.addEventListener('change', () => { label(); render(); if (drawer) { closeMenu(); } });
+    if (sw) sw.addEventListener('change', () => { label(); render(); drawDock(); if (drawer) { closeMenu(); } });
+  }
+  /* ---------- dock: the five places people go most, always within thumb reach ---------- */
+  let dock = null;
+  function drawDock() {
+    if (!dock) return; const at = home && !home.hidden ? (['0', '3', '2'].includes(filter) ? filter : filter === 'all' ? 'home' : '') : '';
+    dock.setAttribute('aria-label', L('Quick navigation', 'Navigation rapide'));
+    dock.innerHTML = [['home', 'home', L('Home', 'Accueil')], ['0', 'academy', L('Learn', 'Apprendre')], ['3', 'tools', L('Field', 'Terrain')], ['2', 'lab3d', L('Lab', 'Labo')], ['ai', 'ai', L('Ask AI', 'IA')]].map(([k, ic, t]) => `<button type="button" data-dock="${k}" class="${k === at ? 'on' : ''}" ${k === at ? 'aria-current="page"' : ''}>${svg(ic)}<span>${t}</span></button>`).join('');
+  }
+  function dockGo(k) {
+    if (k === 'ai') return ACTIONS.ai();
+    filter = k === 'home' ? 'all' : k; applyFilter(); show();
+    if (k !== 'home') requestAnimationFrame(() => { const m = home.querySelector('.cyhm-filter'); window.scrollTo({ top: m.offsetTop - (matchMedia('(min-width: 900px)').matches ? parseInt(getComputedStyle(document.documentElement).getPropertyValue('--cyhm-head') || 0, 10) + 20 : 8), behavior: reduced ? 'auto' : 'smooth' }); });
   }
   function init() {
     if (!window.CYPROC) return; // the "not running" message stays visible
     if (!document.getElementById('cyhm-css')) { const s = document.createElement('style'); s.id = 'cyhm-css'; s.textContent = css; document.head.appendChild(s); }
     home = document.createElement('section'); home.id = 'home-view';
     const header = document.querySelector('main > header'); header.after(home);
+    dock = document.createElement('nav'); dock.id = 'cy-dock'; document.body.appendChild(dock);
+    dock.addEventListener('click', (e) => { const b = e.target.closest('[data-dock]'); if (b) dockGo(b.dataset.dock); });
     headerButtons(); render(); show();
     headHeight(); window.addEventListener('resize', headHeight); setTimeout(headHeight, 800);
   }
-  window.CYHOME = { show, procedures, menu: openMenu, MENU, METHODS, go: (k) => { if (ACTIONS[k]) { video.pause(); ACTIONS[k](); } } };
+  window.CYHOME = { show, procedures, menu: openMenu, MENU, METHODS, icon: svg, ICONS, go: (k) => { if (ACTIONS[k]) { video.pause(); ACTIONS[k](); } } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
 }());

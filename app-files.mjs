@@ -7,7 +7,7 @@ export function appScripts(html) {
 }
 
 // Other files the offline copy keeps (pages are cached as they are visited).
-export const OFFLINE_EXTRAS = ['vendor/three.module.min.js', 'cyclops-field.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
+export const OFFLINE_EXTRAS = ['vendor/three.module.min.js', 'cyclops-field.css', 'cyclops-glass.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 // sw.js is a template: the server fills in the version (a fingerprint of every cached file) and the file list.
 // A template without its placeholders is refused, rather than silently shipping a stale offline copy.

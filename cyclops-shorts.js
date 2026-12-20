@@ -333,5 +333,5 @@ dialog.cysh { width: 100%; height: 100dvh; max-width: none; max-height: none; ma
   }
 
   if (window.CYLAB) window.CYLAB.register({ icon: '🎬', available: () => true, open: () => open(), title: () => L('One-minute lessons', 'Leçons d’une minute'), desc: () => L('Short animated lessons to swipe through: one idea, one minute, one question. All departments.', 'Courtes leçons animées à faire défiler : une idée, une minute, une question. Tous les départements.') });
-  window.CYSHORTS = { open, LESSONS, summary: () => ({ seen: LESSONS.filter((l) => D.seen[l.id]).length, total: LESSONS.length }), _state: () => ({ cur, id: list[cur] && list[cur].id, ...st }), _show: (b) => { hush(); st.b = b; st.at = performance.now() - 1400; st.playing = false; section().querySelector('.cysh-cap p').textContent = T2(list[cur].beats[b]); } };
+  window.CYSHORTS = { open, LESSONS, summary: () => ({ seen: LESSONS.filter((l) => D.seen[l.id]).length, total: LESSONS.length, next: LESSONS.find((l) => !D.seen[l.id]) || LESSONS[0] }), _state: () => ({ cur, id: list[cur] && list[cur].id, ...st }), _show: (b) => { hush(); st.b = b; st.at = performance.now() - 1400; st.playing = false; section().querySelector('.cysh-cap p').textContent = T2(list[cur].beats[b]); } };
 }());

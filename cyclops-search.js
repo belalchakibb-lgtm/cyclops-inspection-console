@@ -127,7 +127,7 @@ dialog.cysr::backdrop { background: rgba(3, 7, 20, .55); }
   function headerButton() {
     const actions = document.querySelector('.head-actions'); if (!actions || document.getElementById('search-open')) return;
     const b = document.createElement('button'); b.type = 'button'; b.id = 'search-open';
-    const label = () => { b.textContent = '🔍 ' + L('Search', 'Rechercher'); b.title = L('Search everything (Ctrl+K)', 'Tout rechercher (Ctrl+K)'); };
+    const label = () => { b.innerHTML = (window.CYHOME && window.CYHOME.icon('search') || '🔍') + ' ' + L('Search', 'Rechercher'); b.title = L('Search everything (Ctrl+K)', 'Tout rechercher (Ctrl+K)'); };
     label(); b.addEventListener('click', () => open());
     const menu = document.getElementById('menu-open'); if (menu && menu.parentElement) menu.parentElement.after(b); else actions.insertBefore(b, actions.firstChild);
     const sw = document.getElementById('lang'); if (sw) sw.addEventListener('change', () => { label(); idx = null; }); // lab card names follow the language

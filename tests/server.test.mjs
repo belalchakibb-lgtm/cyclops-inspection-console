@@ -823,6 +823,19 @@ test('live classroom survives a server restart: scores, answers and the open que
   } finally { await db.close(); }
 });
 
+test('glass look: served before sign-in, kept offline, and never applied in Field mode', async () => {
+  const r = await fetch(`${base}/cyclops-glass.css`, { redirect: 'manual' });
+  assert.equal(r.status, 200); assert.match(r.headers.get('content-type'), /text\/css/);
+  for (const page of ['/login', '/signup', '/download']) assert.match(await (await fetch(base + page)).text(), /href="\/cyclops-glass\.css"/, page);
+  const css = (await r.text()).replace(/\/\*[\s\S]*?\*\//g, '');
+  // selectors = what stands before each "{", without the @media lines; split on commas outside brackets
+  const selectors = [...css.matchAll(/([^{}]+)\{/g)].map((m) => m[1].trim()).filter((s) => s && !s.startsWith('@')).flatMap((s) => s.split(/,(?![^(]*\))/)).map((s) => s.trim());
+  assert.ok(selectors.length > 60, 'selectors found');
+  for (const s of selectors) assert.match(s, /^(html:not\(\.field\)|:where\(html:not\(\.field\)\))/, `"${s}" would also change Field mode`);
+  const { OFFLINE_EXTRAS } = await import('../app-files.mjs');
+  assert.ok(OFFLINE_EXTRAS.includes('cyclops-glass.css'));
+});
+
 test('security headers: strict content policy on pages and files, Brotli when the browser accepts it', async () => {
   const cookie = await asInspector();
   for (const path of ['/', '/login', '/cyclops-home.js', '/api/health']) {

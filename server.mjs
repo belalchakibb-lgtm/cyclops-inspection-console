@@ -62,13 +62,13 @@ const APP_SCRIPTS = appScripts(readFileSync(join(root, 'index.html'), 'utf8'));
 const PUBLIC_FILES = new Map([
   ['/', 'index.html'], ['/index.html', 'index.html'], ['/login', 'login.html'], ['/login.html', 'login.html'],
   ...APP_SCRIPTS.map((f) => [`/${f}`, f]),
-  ['/cyclops-field.css', 'cyclops-field.css'], ['/guide/manifest.json', 'guide/manifest.json'], ['/vendor/three.module.min.js', 'vendor/three.module.min.js'],
+  ['/cyclops-field.css', 'cyclops-field.css'], ['/cyclops-glass.css', 'cyclops-glass.css'], ['/guide/manifest.json', 'guide/manifest.json'], ['/vendor/three.module.min.js', 'vendor/three.module.min.js'],
   ['/manifest.webmanifest', 'manifest.webmanifest'], ['/sw.js', 'sw.js'],
   ['/icons/icon-192.png', 'icons/icon-192.png'], ['/icons/icon-512.png', 'icons/icon-512.png'], ['/icons/icon.svg', 'icons/icon.svg'],
   ['/download', 'download.html'], ['/download.html', 'download.html'], ['/icons/download-qr.svg', 'icons/download-qr.svg'],
   ['/signup', 'signup.html'], ['/signup.html', 'signup.html']
 ]);
-const NO_AUTH_FILES = new Set(['login.html', 'signup.html', 'download.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon.svg', 'icons/download-qr.svg']);
+const NO_AUTH_FILES = new Set(['login.html', 'signup.html', 'download.html', 'cyclops-glass.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon.svg', 'icons/download-qr.svg']);
 // Short public link to the newest Android app (built by GitHub Actions under the same name each time).
 const APK_URL = 'https://github.com/belalchakibb-lgtm/cyclops-inspection-console/releases/download/apk-latest/CYCLOPS-AQCS.apk';
 const mimeTypes = {

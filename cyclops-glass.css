@@ -1,0 +1,87 @@
+/* CYCLOPS "Glass" look: frosted cards over a colourful wallpaper, used by the app and by the sign-in, sign-up and
+   download pages. Every rule is limited to html:not(.field), so Field mode (high contrast for sunlight) is untouched.
+   - Colours come from the shared tokens, so every module follows without being edited.
+   - Glass cards carry a dark tint: white text keeps a contrast of at least 4.5:1 on every colour of the wallpaper.
+   - Real blur is used only where content scrolls underneath (header, filter bar, dock), and is switched off while a
+     window is open, so it never slows down a 3D scene. */
+
+html:not(.field) {
+  --bg: #26326f; --panel: rgba(255, 255, 255, .1); --line: rgba(255, 255, 255, .22); --text: #ffffff; --muted: #d3dcfb;
+  --accent: #6446ee; --blue: #7cc6ff; --violet: #b79bff;
+  --glass: rgba(22, 27, 82, .52); --glass-2: rgba(22, 27, 82, .64); --edge: rgba(255, 255, 255, .34); --window: linear-gradient(155deg, #2a3880, #372b78 58%, #22326f);
+}
+:where(html:not(.field)) body { background: #3443a8; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI", system-ui, sans-serif; }
+html:not(.field) body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background:
+  radial-gradient(58% 70% at 8% 6%, #df7f55, transparent 72%), radial-gradient(60% 76% at 96% 4%, #2a9fdc, transparent 72%),
+  radial-gradient(62% 72% at 4% 102%, #cb3f78, transparent 72%), radial-gradient(80% 82% at 82% 106%, #1449bd, transparent 76%), #4a55c4; }
+
+/* ---------- shared controls (lowest priority: any module rule still wins) ---------- */
+:where(html:not(.field)) button { border-radius: 12px; }
+:where(html:not(.field)) select option { background: #26326f; color: #fff; }
+:where(html:not(.field)) :focus-visible { outline: 3px solid #bfe3ff; outline-offset: 2px; }
+:where(html:not(.field)) ::selection { background: #bfe3ff; color: #14204f; }
+html:not(.field) { scrollbar-color: rgba(255, 255, 255, .4) transparent; }
+
+/* ---------- page header ---------- */
+html:not(.field) body > main > header { padding: 12px 18px; margin: 0 0 14px; border-radius: 24px; align-items: center; background: var(--glass); box-shadow: inset 0 0 0 1px var(--edge), 0 14px 34px -18px rgba(8, 12, 50, .7); }
+html:not(.field) body > main > header h1 { font-size: clamp(1.5rem, 3vw, 2rem); margin: 0; }
+html:not(.field) body > main > header #subtitle { margin: 2px 0 0; font-size: 13px; }
+html:not(.field) body > main > header button { border-radius: 99px; padding: 8px 15px; }
+html:not(.field) .lang-track { background: rgba(255, 255, 255, .16); }
+@media (min-width: 900px) { html:not(.field) body > main > header { top: 10px; background: var(--glass-2); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); } }
+
+/* ---------- home page ---------- */
+html:not(.field) .cyhm-welcome, html:not(.field) .cyhm-w, html:not(.field) .cyhm-quick, html:not(.field) .cyhm-group, html:not(.field) .cyhm-guide { border: 0; border-radius: 26px; color: #fff; background: linear-gradient(150deg, rgba(44, 50, 122, .6), var(--glass)); box-shadow: inset 0 0 0 1px var(--edge), inset 0 1px 0 rgba(255, 255, 255, .38), 0 18px 40px -22px rgba(8, 12, 50, .75); }
+html:not(.field) .cyhm-w:hover { background: linear-gradient(150deg, rgba(44, 50, 122, .74), var(--glass-2)); color: #fff; }
+html:not(.field) .cyhm-welcome p { color: #eef2ff; }
+html:not(.field) .cyhm-search { border-radius: 99px; background: rgba(14, 18, 62, .46); border-color: var(--edge); color: #eef2ff; }
+html:not(.field) .cyhm-search:hover { background: rgba(14, 18, 62, .7); border-color: #fff; }
+html:not(.field) .cyhm-search kbd { color: #eef2ff; border-color: var(--edge); }
+html:not(.field) .cyhm-stats button { border-radius: 18px; border-color: var(--edge); background: var(--glass); }
+html:not(.field) .cyhm-stats button:hover { background: var(--glass-2); border-color: #fff; }
+html:not(.field) .cyhm-recent button { background: var(--glass); border-color: var(--edge); } html:not(.field) .cyhm-recent > span { color: #fff; background: var(--glass-2); border-radius: 99px; padding: 5px 12px; }
+html:not(.field) .cyhm-filter { padding: 7px; margin: 14px 0; width: fit-content; max-width: 100%; border-radius: 99px; background: var(--glass-2); box-shadow: inset 0 0 0 1px var(--edge); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); }
+html:not(.field) .cyhm-filter button { border-color: transparent; background: transparent; padding: 8px 16px; } html:not(.field) .cyhm-filter button:hover { background: rgba(255, 255, 255, .16); } html:not(.field) .cyhm-filter button.on { background: #fff; color: #1c2766; font-weight: 650; }
+html:not(.field) .cyhm-group, html:not(.field) .cyhm-guide { padding: 16px 18px 18px; margin-top: 14px; }
+html:not(.field) .cyhm-menu h2, html:not(.field) .cyhm-guide h2 { margin: 0 0 12px; font-size: 1.15rem; letter-spacing: -.01em; text-transform: none; color: #fff; }
+html:not(.field) .cyhm-menu h2::before, html:not(.field) .cyhm-guide h2::before { display: none; }
+html:not(.field) .cyhm-menu h2 small { color: #fff; border-color: var(--edge); }
+html:not(.field) .cyhm-grid button, html:not(.field) .cyhm-methods button { border-color: transparent; border-radius: 18px; background: rgba(255, 255, 255, .08); }
+html:not(.field) .cyhm-grid button:hover, html:not(.field) .cyhm-methods button:hover { background: rgba(255, 255, 255, .17); border-color: var(--edge); box-shadow: none; }
+html:not(.field) .cyhm-grid span, html:not(.field) .cyhm-methods span { color: #f0f3ff; }
+@media (min-width: 900px) { html:not(.field) .cyhm-filter { top: calc(var(--cyhm-head, 0px) + 16px); } }
+
+/* ---------- pages under the header ---------- */
+html:not(.field) #pbody, html:not(.field) #quiz-view, html:not(.field) #tools-view { border: 0; border-radius: 24px; background: rgba(26, 33, 92, .8); box-shadow: inset 0 0 0 1px var(--edge), 0 18px 40px -22px rgba(8, 12, 50, .75); }
+html:not(.field) #ptab button, html:not(.field) .search > button, html:not(.field) .search input[type="search"] { background: var(--glass-2); border-color: var(--edge); } html:not(.field) #ptab button { border-radius: 99px; } html:not(.field) #ptab button.on, html:not(.field) #ptab button:hover { background: #fff; color: #1c2766; }
+html:not(.field) .equipment-card, html:not(.field) .quiz-method, html:not(.field) .ft-ind { background: rgba(255, 255, 255, .08); border-radius: 16px; }
+html:not(.field) .photo-result { background: var(--glass-2); border-radius: 18px; }
+html:not(.field) .ft-new select, html:not(.field) .ft-page input, html:not(.field) .ft-page select, html:not(.field) .ft-page textarea { background: rgba(12, 16, 56, .55); border-radius: 12px; }
+
+/* ---------- windows: solid glass, no blur behind them ---------- */
+html:not(.field) dialog.cylab, html:not(.field) dialog.cyac, html:not(.field) dialog.cyst, html:not(.field) dialog.cycp, html:not(.field) dialog.cysr, html:not(.field) dialog.cyhm-drawer, html:not(.field) dialog#cyai { background: var(--window); border: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .26), 0 40px 90px -30px rgba(0, 0, 0, .8); }
+html:not(.field) dialog.cylab, html:not(.field) dialog.cyac, html:not(.field) dialog.cyst, html:not(.field) dialog.cycp, html:not(.field) dialog.cysr, html:not(.field) dialog#cyai { border-radius: 24px; }
+html:not(.field) dialog::backdrop { background: rgba(12, 14, 50, .62); }
+html:not(.field) .cysr-item mark { background: #ffd27a; color: #1c2766; } color: #ffe09a; border-color: #ffd27a; }
+html:not(.field) .cyhm-dhead { background: #2c3a84; }
+html:not(.field) .cyin { background: #26326f; }
+html:not(.field) .cytr-table th { background: #34438c; }
+html:not(.field):has(dialog[open]) .cyhm-filter, html:not(.field):has(dialog[open]) #cy-dock, html:not(.field):has(dialog[open]) body > main > header { -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (max-width: 640px) { html:not(.field) dialog.cylab, html:not(.field) dialog.cyac, html:not(.field) dialog.cyst, html:not(.field) dialog.cysr { border-radius: 0; } html:not(.field) body > main > header { padding: 12px 14px; } html:not(.field) body > main > header #subtitle { display: none; } html:not(.field) body > main > header h1 { margin-bottom: 8px; } html:not(.field) body > main > header button { padding: 6px 12px; font-size: 14px; } }
+
+html:not(.field) #cyai { --ac: #6446ee; }
+:where(html:not(.field)) ::placeholder { color: rgba(255, 255, 255, .74); opacity: 1; }
+
+/* ---------- dock ---------- */
+html:not(.field) #cy-dock { background: var(--glass-2); box-shadow: inset 0 0 0 1px var(--edge), 0 18px 40px -14px rgba(8, 12, 50, .8); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); }
+html:not(.field) #cy-dock button { background: transparent; border-color: transparent; color: #fff; } html:not(.field) #cy-dock button:hover { background: rgba(255, 255, 255, .18); } html:not(.field) #cy-dock button.on { background: #fff; color: #1c2766; }
+
+/* ---------- sign-in, sign-up and download pages ---------- */
+html:not(.field) .cy-door main:not(.wide), html:not(.field) .cy-door .card { border: 0; border-radius: 28px; background: linear-gradient(150deg, rgba(44, 50, 122, .62), rgba(22, 27, 82, .6)); box-shadow: inset 0 0 0 1px var(--edge), inset 0 1px 0 rgba(255, 255, 255, .38), 0 30px 70px -30px rgba(8, 12, 50, .85); }
+html:not(.field) .cy-door p, html:not(.field) .cy-door label small { color: #eef2ff; } html:not(.field) .cy-door a { color: #d5ecff; } html:not(.field) .cy-door a.dl { color: #fff; }
+html:not(.field) .cy-door input, html:not(.field) .cy-door select { background: rgba(12, 16, 56, .55); border-color: var(--edge); border-radius: 14px; }
+html:not(.field) .cy-door form > button { border-radius: 99px; } html:not(.field) .cy-door #message { color: #ffd0d4; }
+html:not(.field) .cy-door input:-webkit-autofill { -webkit-text-fill-color: #fff; box-shadow: inset 0 0 0 60px #2b3580; }
+
+/* people who ask their device for less transparency get solid cards */
+@media (prefers-reduced-transparency: reduce) { html:not(.field) { --glass: #2c397f; --glass-2: #263273; } html:not(.field) .cyhm-welcome, html:not(.field) .cyhm-w, html:not(.field) .cyhm-quick, html:not(.field) .cyhm-group, html:not(.field) .cyhm-guide { background: #2c397f; } html:not(.field) #cy-dock, html:not(.field) .cyhm-filter, html:not(.field) body > main > header { -webkit-backdrop-filter: none; backdrop-filter: none; } }

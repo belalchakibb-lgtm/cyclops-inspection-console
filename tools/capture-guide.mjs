@@ -131,6 +131,8 @@ try {
         if (!s.keep) await c.ev('g.reset()');
         await c.ev(`(async () => { ${s.run} })()`);
         await sleep(s.wait);
+        // end opening animations (windows, slide-out menu) so the highlight is measured in its final place; endless ones keep running
+        await c.ev(`document.getAnimations().forEach((a) => { const t = a.effect && a.effect.getComputedTiming(); if (t && isFinite(t.endTime)) { try { a.finish(); } catch { /* already done */ } } })`);
         const target = s.target.startsWith('[...') ? s.target : `document.querySelector(${JSON.stringify(s.target)})`;
         const rect = await c.ev(`(() => { const e = ${target}; if (!e) return null; const b = e.getBoundingClientRect(); const x = Math.max(0, b.left), y = Math.max(0, b.top), r = Math.min(innerWidth, b.right), t = Math.min(innerHeight, b.bottom); if (r - x < 4 || t - y < 4) return null; return [x / innerWidth, y / innerHeight, (r - x) / innerWidth, (t - y) / innerHeight].map((v) => +v.toFixed(4)); })()`);
         if (!rect) { console.log(`MISSING target ${lang}/${s.id}: ${s.target}`); failed++; }
