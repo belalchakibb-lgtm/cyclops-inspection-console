@@ -177,7 +177,10 @@ let savedRooms = null;
 if (!setupProblem && process.env.DATABASE_URL) {
   try {
     const { default: pg } = await import('pg');
-    const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 3, idleTimeoutMillis: 30_000, connectionTimeoutMillis: 15_000 });
+    // Both limits matter: a database that accepts the connection and then never answers would otherwise keep the
+    // server from ever starting, and Render drops a new version that is not healthy within 15 minutes.
+    const dbTimeout = Math.max(100, Number(process.env.DB_TIMEOUT_MS) || 15_000);
+    const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 3, idleTimeoutMillis: 30_000, connectionTimeoutMillis: dbTimeout, query_timeout: dbTimeout });
     pool.on('error', (error) => console.error('Database connection lost:', error.code || error.message));
     const query = (text, params) => pool.query(text, params);
     training = sqlStore(query);

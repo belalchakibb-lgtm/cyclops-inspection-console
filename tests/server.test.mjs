@@ -746,7 +746,26 @@ test('one file list: every script tag in index.html is served, kept offline by s
   assert.equal((await fetch(`${base}/tools/check.mjs`, { headers: { cookie } })).status, 404);
 });
 
-test('audit log in the database: entries are kept, readable, and removed after the retention time', async () => {
+test('a database that accepts the sign-in and then never answers does not stop the server from starting', async () => {
+  const { createServer: tcp } = await import('node:net');
+  const msg = (t, b) => { const h = Buffer.alloc(5); h.write(t); h.writeUInt32BE(b.length + 4, 1); return Buffer.concat([h, b]); };
+  const sockets = new Set(); let queries = 0;
+  const db = tcp((s) => { let signedIn = false; sockets.add(s); s.on('error', () => {}); s.on('data', () => { if (signedIn) { queries++; return; } signedIn = true; s.write(Buffer.concat([msg('R', Buffer.from([0, 0, 0, 0])), msg('Z', Buffer.from('I'))])); }); });
+  await new Promise((r) => db.listen(0, '127.0.0.1', r));
+  const port = 47413;
+  const child = spawn(process.execPath, ['server.mjs'], { cwd: root, env: { PATH: process.env.PATH, PORT: String(port), HOST: '127.0.0.1', AUDIT_LOG: 'off', DB_TIMEOUT_MS: '400', DATABASE_URL: `postgresql://u:secret-word@127.0.0.1:${db.address().port}/db?sslmode=disable`, CYCLOPS_USERS: 'boss1:a-long-test-password:admin', SESSION_SECRET: 'x'.repeat(40) } });
+  let out = ''; child.stdout.on('data', (d) => { out += d; }); child.stderr.on('data', (d) => { out += d; });
+  const exited = new Promise((r) => child.on('exit', r));
+  try {
+    for (let i = 0; !out.includes('running at'); i++) { if (i > 100) throw new Error(`not started: ${out}`); await new Promise((r) => setTimeout(r, 100)); }
+    assert.ok(queries >= 1, 'the database was really asked');
+    const h = await (await fetch(`http://127.0.0.1:${port}/api/health`)).json();
+    assert.equal(h.ok, true); assert.equal(h.training, 'unreachable'); assert.equal(h.signup, false);
+    assert.ok(!out.includes('secret-word'), 'the log never shows the connection string');
+  } finally { child.kill(); await exited; sockets.forEach((s) => s.destroy()); db.close(); }
+});
+
+test('audit log in the database:entries are kept, readable, and removed after the retention time', async () => {
   const { PGlite } = await import('@electric-sql/pglite');
   const { auditStore } = await import('../audit-store.mjs');
   const db = new PGlite();
