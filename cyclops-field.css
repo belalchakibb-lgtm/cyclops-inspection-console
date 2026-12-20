@@ -82,3 +82,75 @@ html.field .ft-job span, html.field .mut { color: #2d3440; }
 html.field dialog { background: #fff !important; color: #0a0d12 !important; }
 html.field .lang-track { background: #dfe4ea; }
 html.field body > main > header { background: #f3f5f7; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* ---------- Field mode, light version of the Glass look ----------
+   Same shapes as cyclops-glass.css (rounded cards, dock, filter bar, windows) for reading in full sun: a pale
+   wallpaper, solid white cards, dark text, dark outlines, 44 px buttons, and no transparency or blur at all. */
+html.field { --bg: #f4f6ff; --line: #55618a; --accent: #4329c9; --blue: #0b4fd6; --edge: #55618a; }
+html.field body { background: #e9edff; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "Segoe UI", system-ui, sans-serif; }
+html.field body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background:
+  radial-gradient(58% 70% at 8% 6%, #ffd3ba, transparent 72%), radial-gradient(60% 76% at 96% 4%, #b9e8ff, transparent 72%),
+  radial-gradient(62% 72% at 4% 102%, #ffcade, transparent 72%), radial-gradient(80% 82% at 82% 106%, #c4d5ff, transparent 76%), #e9edff; }
+html.field button { border-color: #55618a; } html.field button:not([class*="cysh"]) { border-radius: 14px; }
+html.field body button:hover, html.field body button.on, html.field body .ft-primary, html.field body .quiz-primary { background: #4329c9; border-color: #4329c9; color: #fff; }
+html.field ::placeholder { color: #4a5268; opacity: 1; }
+html.field :focus-visible { outline: 3px solid #0b4fd6; outline-offset: 2px; }
+
+/* header, cards, pages */
+html.field body > main > header, html.field body .cyhm-welcome, html.field body .cyhm-w, html.field body .cyhm-quick, html.field body .cyhm-group, html.field body .cyhm-guide, html.field body #pbody, html.field body #quiz-view, html.field body #tools-view { background: #fff; color: #0a0d12; border: 2px solid #55618a; border-radius: 24px; box-shadow: 0 12px 26px -18px rgba(30, 40, 90, .55); }
+html.field body > main > header { padding: 10px 16px; margin: 0 0 14px; align-items: center; } html.field body > main > header h1 { font-size: clamp(1.5rem, 3vw, 2rem); margin: 0; } html.field body > main > header #subtitle { margin: 2px 0 0; font-size: 13px; color: #2d3440; }
+html.field body > main > header button { border-radius: 99px; padding: 8px 15px; } html.field .lang-switch { color: #2d3440; }
+html.field #menu-open { color: #fff !important; }
+html.field body .cyhm-welcome h2, html.field body .cyhm-welcome p, html.field body .cyhm-w b { color: #0a0d12; }
+html.field body .cyhm-w:hover { background: #e7eaff; color: #0a0d12; border-color: #4329c9; }
+html.field body .cyhm-pill { background: #4329c9; color: #fff; } html.field body .cyhm-w .cyhm-bar, html.field body .cyhm-w .cyhm-ring { color: #4329c9; }
+html.field body .cyhm-search { border: 2px solid #55618a; border-radius: 99px; background: #f4f6ff; color: #0a0d12; } html.field body .cyhm-search:hover { background: #e7eaff; color: #0a0d12; } html.field body .cyhm-search kbd { color: #2d3440; border-color: #55618a; }
+html.field body .cyhm-quick button { border-color: transparent; background: transparent; color: #0a0d12; } html.field body .cyhm-quick button:hover { background: #e7eaff; color: #0a0d12; }
+html.field body .cyhm-recent > span { color: #0a0d12; font-weight: 600; }
+html.field body .cyhm-filter { padding: 6px; margin: 14px 0; width: fit-content; max-width: 100%; border-radius: 99px; background: #fff; box-shadow: 0 0 0 2px #55618a; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.field body .cyhm-filter button { border-color: transparent; border-radius: 99px; padding: 8px 16px; }
+html.field body .cyhm-group, html.field body .cyhm-guide { padding: 16px 18px 18px; margin-top: 14px; }
+html.field body .cyhm-menu h2, html.field body .cyhm-guide h2 { margin: 0 0 12px; font-size: 1.15rem; letter-spacing: -.01em; text-transform: none; color: #0a0d12; } html.field body .cyhm-menu h2::before, html.field body .cyhm-guide h2::before { display: none; } html.field body .cyhm-menu h2 small { color: #2d3440; border-color: #55618a; }
+html.field body .cyhm-grid button, html.field body .cyhm-methods button { border: 2px solid #c3cbe6; border-radius: 18px; background: #f7f8ff; color: #0a0d12; } html.field body .cyhm-grid button:hover, html.field body .cyhm-methods button:hover { border-color: #4329c9; background: #e7eaff; color: #0a0d12; box-shadow: none; }
+html.field body .cyhm-grid b, html.field body .cyhm-methods b { color: #0a0d12; } html.field body .cyhm-grid span, html.field body .cyhm-methods span { color: #2d3440; }
+html.field body #ptab button { border-radius: 99px; }
+html.field body .equipment-card, html.field body .quiz-method, html.field body .ft-ind { border-radius: 16px; border-color: #8f9abd; }
+
+/* windows */
+html.field body dialog.cylab, html.field body dialog.cyac, html.field body dialog.cyst, html.field body dialog.cycp, html.field body dialog.cysr, html.field body dialog#cyai { border: 2px solid #55618a; border-radius: 24px; }
+html.field body dialog::backdrop { background: rgba(40, 48, 90, .5); }
+html.field .cylab-head, html.field .cyhm-dhead { background: #eef1ff; } html.field .cylab-sim { color: #6b4300; border-color: #9a6200; }
+html.field body .cyhm-dbody button { border-color: transparent; background: transparent; } html.field body .cyhm-dbody button:hover { background: #e7eaff; color: #0a0d12; } html.field body .cyhm-dbody h3 { color: #2d3440; }
+
+/* dock */
+html.field body #cy-dock { background: #fff; box-shadow: 0 0 0 2px #55618a, 0 14px 26px -12px rgba(30, 40, 90, .6); } html.field body #cy-dock button { border-color: transparent; border-radius: 99px; }
+@media (min-width: 900px) { html.field body > main > header { top: 10px; } html.field body .cyhm-filter { top: calc(var(--cyhm-head, 0px) + 16px); } }
+@media (max-width: 640px) { html.field body > main > header #subtitle { display: none; } html.field body > main > header h1 { margin-bottom: 8px; } html.field body > main > header button { padding: 6px 12px; font-size: 15px; } html.field body dialog.cylab, html.field body dialog.cyac, html.field body dialog.cyst, html.field body dialog.cysr { border-radius: 0; } html.field body #cy-dock button { border-radius: 22px; } }
+
+/* Field mode: module colours made for the dark look, given a readable equivalent on white */
+html.field body .cyin-card, html.field body .cyin-mis, html.field body .cyws-step, html.field body .cypc-slide { background: #f7f8ff; border-color: #8f9abd; }
+html.field body .cyac-stats b { color: #0a0d12; }
+html.field body .cydm-info h3, html.field body .cyws-step code { color: #0b4fd6; }
+html.field body .cyws-step .res, html.field body .cyrg-st.ok, html.field body .quiz-feedback.is-correct { color: #0d6b41; }
+html.field body .cyhy-src, html.field body .cyrg-st.soon, html.field body .cyeye-lvl.medium { color: #6b4300; }
+html.field body .cyrg-st.over, html.field body .cyrg-danger, html.field body .cyeye-err, html.field body .cyeye-lvl.high, html.field body .cyeye-safety h3, html.field body .quiz-error, html.field body .quiz-feedback.is-incorrect { color: #a3152b; }
+html.field body .cypc-st.verify { background: #ffe9bd; color: #5a3a00; }
+html.field body .cypc-film, html.field body .cydf button[style*="gradient"] { background: #4329c9 !important; color: #fff !important; }
+html.field body .cysr-item mark { background: #ffd27a; color: #0a0d12; }
+/* the video guide player keeps its dark screen: light text inside it */
+html.field body .cygd-toc, html.field body .cygd-sub, html.field body .cygd-poster { --text: #fff; --muted: #d3dcfb; --blue: #9ed0ff; } html.field body .cygd-poster h2 { color: #fff; }
+/* selected or pointed-at buttons are purple: the small text inside them turns white as well */
+html.field body dialog:not(.cyhm-drawer) button:is(.on, :hover) :is(span, small, b):not([class*="cyrg-st"]) { color: #fff; }
+
+/* Field mode: states (right, wrong, warning) and windows made for the dark look */
+html.field body .cyac-obj .ok, html.field body .cyac2-msg.ok, html.field body .cyac2-pill.active, html.field body .cyex-result.ok b, html.field body .cyex-hist .ok, html.field body .cyex-grade b.ok, html.field body .cyhy-steps li.done, html.field body .cyhy-temp small, html.field body .cyhy-score.ok, html.field body .cyin-ok, html.field body .cylv-feedback.ok, html.field body .cynd-out, html.field body .cynd-cout, html.field body .cypl-rep .hit, html.field body .cypc-tool span, html.field body .cydr-tag.high, html.field body .cyrt-steps li.done, html.field body .cysurf-ok, html.field body .cysc-step .cysurf-ok, html.field body .cyst-nav small, html.field body .cyst-out, html.field body .cytr-pass, html.field body .cyut-steps li.done, html.field body .cyut-msg.ok { color: #0d6b41; }
+html.field body .cyac2-pill.pending, html.field body .cych-stars, html.field body .cycp-note, html.field body .cyex-warn, html.field body .cyex-grade b.mid, html.field body .cyhy-warn, html.field body .cyin-sheet b, html.field body .cyin-mid, html.field body .cysurf-warn, html.field body .cyut-msg.err, html.field body .cy3voice-status { color: #6b4300; }
+html.field body .cyac2-msg.err, html.field body .cyac2-pill.blocked, html.field body .cyex-clock.low, html.field body .cyex-result.ko b, html.field body .cyex-review li.ko b, html.field body .cyex-hist .ko, html.field body .cyex-grade b.ko, html.field body .cyhy-score.ko, html.field body .cyin-ko, html.field body .cylv-feedback.ko, html.field body .cylv-err, html.field body .cypl-rep .miss, html.field body .cysurf-ko, html.field body .cytr-fail { color: #a3152b; }
+html.field body .cyex-clock:not(.low), html.field body .cyex-oralq span, html.field body .cyhy-meter { color: #0b4fd6; }
+html.field body .cypc-st.checked, html.field body .cytw-ok { background: #d9f3e6; color: #0d6b41; } html.field body .cytw-warn { background: #ffe9bd; color: #5a3a00; } html.field body .cytw-bad { background: #fbe1e4; color: #a3152b; }
+html.field body .cytw-panel { background: #f7f8ff; border-color: #8f9abd; }
+html.field body .cypc-slide li { color: #2d3440; } html.field body .cypc-slide li.seen { color: #0a0d12; }
+html.field body .cy-equipment-head span, html.field body .cy-equipment-info p, html.field body #cyai .cyattach { color: #2d3440; } html.field body .cy-equipment-head strong, html.field body .cy-equipment-info h3 { color: #0a0d12; } html.field body #cyai .cy-status { color: #eef3ff; }
+html.field body .cygd-big { background: #4329c9 !important; border-color: #4329c9; color: #fff !important; }
+/* films, one-minute lessons and the 3D course keep their dark screen: their pictures are drawn for it */
+html.field body dialog.cyfilm, html.field body dialog.cysh { background: #060b18 !important; color: #e8f0ff !important; } html.field body dialog.cy-course-dialog { background: #0d1728 !important; color: #edf2ff !important; }
