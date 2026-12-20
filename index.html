@@ -319,7 +319,28 @@
       window.addEventListener('online', networkBanner);
       window.addEventListener('offline', networkBanner);
       networkBanner();
-      if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('/sw.js').catch(() => {});
+      // Updates: the device opens with its saved copy (fast, works offline) while a new version downloads. As soon as that
+      // is ready the page reloads by itself, but only when nothing can be lost: home page showing, no window open, nobody
+      // typing. Otherwise a button offers the update. The style is inline because the saved style sheet may be the old one.
+      if ('serviceWorker' in navigator && window.isSecureContext) {
+        const worker = navigator.serviceWorker, hadCopy = Boolean(worker.controller), MARK = 'cyclops-updated-at';
+        const calm = () => document.body.classList.contains('cy-on-home') && !document.querySelector('dialog[open]') && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '') && !(window.speechSynthesis && window.speechSynthesis.speaking);
+        const justDone = () => { try { return Date.now() - Number(sessionStorage.getItem(MARK)) < 60000; } catch (e) { return false; } };
+        const update = () => { try { sessionStorage.setItem(MARK, String(Date.now())); } catch (e) {} window.location.reload(); };
+        const offer = () => {
+          if (document.getElementById('cy-update')) return;
+          const b = document.createElement('button'); b.type = 'button'; b.id = 'cy-update';
+          b.textContent = '↻ ' + text('New version ready: update', 'Nouvelle version prête : mettre à jour');
+          b.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:60;min-height:48px;max-width:calc(100vw - 24px);padding:10px 20px;border:2px solid #fff;border-radius:99px;background:#4329c9;color:#fff;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.45)';
+          b.addEventListener('click', update); document.body.appendChild(b);
+        };
+        worker.addEventListener('controllerchange', () => { if (!hadCopy) return; if (calm() && !justDone()) update(); else offer(); });
+        worker.register('/sw.js').then((reg) => {
+          // the phone app can stay open for days: look for a new version when it comes back to the screen
+          let asked = Date.now();
+          document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - asked > 600000) { asked = Date.now(); reg.update().catch(() => {}); } });
+        }).catch(() => {});
+      }
       syncLabels();
       render();
       fetch('/api/health', { cache: 'no-store' }).then((response) => response.json()).then((status) => { document.getElementById('logout').hidden = !status.authEnabled; }).catch(() => {});
