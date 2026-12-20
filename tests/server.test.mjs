@@ -47,7 +47,7 @@ before(async () => {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     const system = String(body.messages?.[0]?.content || '');
     // photo diagnosis: a JSON answer wrapped in chatter, with one bad value the server must clean
-    const content = system.includes('DOCUMENT READER MODE')
+    const content = system.includes('DAILY LESSON MODE') ? DAILY_DRAFT(Object.fromEntries(['eye', 'clock', 'ruler', 'stop', 'check'].map((k, i) => ['PICTURE' + (i + 1), `big ${k}: Look and think`]))) : system.includes('DAILY TRANSLATION MODE') ? DAILY_FR(String(body.messages.at(-1).content)) : /REVIEWER MODE/.test(system) ? '{"ok": true, "problems": []}' : system.includes('DOCUMENT READER MODE')
       ? 'Sure!\n{"matches":true,"fields":{"type":{"value":"UTTHK","sure":"high"},"serial":{"value":"SN 0158","sure":"low"},"last":{"value":"2026-02-30","sure":"high"},"due":{"value":"2027-03-04","sure":"high"},"lab":"Metro","hacked":{"value":"x","sure":"high"}},"problems":["Glare on the stamp"]}'
       : system.includes('PHOTO DIAGNOSIS MODE')
       ? 'Here you go:\n{"subject":"Carbon steel pipe under removed insulation","quality":"good","observations":["Brown scale","Local wall loss"],"candidates":[{"name":"Corrosion under insulation (CUI)","kind":"damage","ref":"API RP 571 § 3.22","likelihood":"high","why":"Under insulation, wet"},{"name":"Atmospheric corrosion","kind":"damage","ref":"","likelihood":"certain","why":"x"}],"confirm":[{"method":"ut","why":"Thickness"}],"needed":["Temperature"],"safety":"","summary":"Probably CUI.","extra":"<script>"}'
@@ -821,6 +821,80 @@ test('live classroom survives a server restart: scores, answers and the open que
     assert.equal(await store2.load(code), null);
     assert.equal(after.restore(null), false);
   } finally { await db.close(); }
+});
+
+const DAILY_LINES = { TITLE: 'Why the gel matters', SAY1: 'Does the sound really pass from the probe into the steel part without any gel?', PICTURE1: 'sound none', SAY2: 'Between the probe and the steel there is always a thin layer of air. Air stops the sound.', PICTURE2: 'compare: With gel | Air gap', SAY3: 'The gel takes the place of this air. Now the sound can go into the steel part.', PICTURE3: 'sound back', SAY4: 'If the gel is missing, the screen shows almost nothing, even when there is something to see.', PICTURE4: 'sound back', SAY5: 'So before each measurement, put a little gel on the part and keep the probe flat.', PICTURE5: 'big check: Gel before testing', QUESTION: 'What does the gel do?', A: 'It cools the probe', B: 'It lets the sound pass', C: 'It cleans the part', ANSWER: 'B', WHY: 'Air stops the sound.' };
+const DAILY_DRAFT = (over = {}) => Object.entries({ ...DAILY_LINES, ...over }).filter(([, v]) => v != null).map(([k, v]) => `${k}: ${v}`).join('\n');
+const DAILY_FR = (question) => JSON.stringify({ fr: JSON.parse(question.split('\n\nYour last answer')[0]).map((s) => 'Version : ' + s.replace(/probe/g, 'traducteur')) });
+
+test('video of the day: strict form, no invented numbers, right French trade words, refused drafts are never shown', async () => {
+  const M = await import('../daily-lesson.mjs'); const { parseDraft, parseTranslation, linesOf, bilingual, inventedNumbers, topicFor, TOPICS, createDaily, dailyStore, SCENES, scenesFor } = M;
+  const src = 'Couplant removes the air. Sound travels at 5920 m/s in steel, about 10 % faster. Use 1 000 kg.';
+  const ok = parseDraft('Sure!\n' + DAILY_DRAFT(), src, 'UT'); assert.equal(ok.problems, undefined); assert.equal(ok.draft.beats.length, 5);
+  assert.deepEqual(inventedNumbers('5920 m/s, 10 %, 1 000 kg', src), []); assert.deepEqual(inventedNumbers('45 degrees and fifty parts', src), ['45', 'fifty']);
+  const no = (over, area = 'UT') => (parseDraft(DAILY_DRAFT(over), src, area).problems || []).join(' ');
+  assert.equal(no({}), ''); assert.equal(parseDraft(DAILY_DRAFT().replace(/^(\w+):/gm, '**$1:**'), src, 'UT').draft.q.a, 1, 'bold labels are read too');
+  assert.match(no({ SAY3: 'The gel replaces the air, and you wait 15 minutes before you start to measure the part.' }), /not in the passages.*15/); assert.match(no({ SAY5: null }), /SAY5 line is missing/); assert.match(no({ SAY6: 'One more sentence that should not be here at all.' }), /exactly 5/);
+  // a picture that cannot be read becomes a plain symbol; the lesson is kept
+  const pic = (line) => parseDraft(DAILY_DRAFT({ PICTURE1: line }), src, 'UT').draft.beats[0].scene, plain = { type: 'big', icon: 'question' };
+  for (const x of ['constructor x', 'rays dark', 'sound loud', 'compare: only one', 'compare: right way | wrong way = two cards', null]) assert.deepEqual(pic(x), plain, `${x} (an X-ray picture has no place in an ultrasonic lesson)`);
+  assert.deepEqual(pic('- big clock: Give it time = one large symbol'), { type: 'big', icon: 'clock', text: 'Give it time' }); assert.deepEqual(pic('an ultrasonic probe on steel. Write "sound defect"'), { type: 'sound', echo: 'defect' }, 'the menu line is often repeated'); assert.deepEqual(pic('warning'), { type: 'big', icon: 'warning' }); assert.deepEqual(pic('big check: two words'), { type: 'big', icon: 'check' }); assert.deepEqual(pic('"sound defect"'), { type: 'sound', echo: 'defect' });
+  assert.match(no({ C: 'it COOLS the probe' }), /different/); assert.match(no({ ANSWER: '?' }), /ANSWER/);
+  assert.match(no({ SAY1: 'Today we look at the gel between the probe and the steel part that we test.' }), /not with an announcement/); assert.match(no({ PICTURE1: 'sound back', PICTURE2: 'sound back', PICTURE5: 'sound back' }), /3 different pictures/); assert.equal((parseTranslation('{"fr": ["Un titre.", "Une phrase."]}', ['A title', 'A sentence.']).fr || []).join('/'), 'Un titre/Une phrase.');
+  assert.match(parseDraft('no lines', src, 'UT').problems[0], /TITLE/); assert.doesNotMatch(JSON.stringify(parseDraft(DAILY_DRAFT({ TITLE: '<img src=x> hello' }), src, 'UT')), /[<>]/);
+  // whatever the AI checker says: no hazardous instructions, no overstated magnetic testing
+  assert.match(no({ SAY5: 'First disconnect the earth wire from the cabinet, then measure it again with the meter.' }), /hazardous/); assert.equal(no({ SAY5: 'Never disconnect the earth wire yourself. Only authorised people do this work on a cabinet.' }), '');
+  assert.match(no({ SAY3: 'Direct current finds deep flaws in the part, so it is better than the other current.' }, 'MT'), /deep flaws/);
+  for (const id of Object.keys(M.CARE)) assert.ok(TOPICS.some((x) => x.id === id), id);
+  assert.equal(M.parseReview('{"ok": true, "problems": ["a "quoted" word"]}').ok, true); assert.equal(M.parseReview('{"ok": false, "problems": ["bad "x""]}').ok, false); assert.equal(M.parseReview('looks fine').ok, false);
+  // French: same numbers, trade words enforced
+  const fr = (en, f) => (parseTranslation(JSON.stringify({ fr: f }), en).problems || []).join(' ');
+  assert.equal(fr(['Use a survey meter.'], ['Utilisez un radiamètre.']), ''); assert.match(fr(['Use a survey meter.'], ['Utilisez un rateau.']), /radiamètre/); assert.match(fr(['Penetrant testing finds cracks.'], ['L’essai par pénétrant trouve les fissures.']), /ressuage/); assert.match(fr(['Wait 10 minutes.'], ['Attendez 15 minutes.']), /numbers/); assert.match(fr(['One.', 'Two.'], ['Un.']), /exactly 2/); assert.equal(fr(['Spread it properly.'], ['Étalez-le bien.']), '', '"properly" is not a rope');
+  const lines = linesOf(ok.draft), both = bilingual(ok.draft, lines.map((l) => 'fr:' + l)); assert.deepEqual(both.title, [ok.draft.title, 'fr:' + ok.draft.title]); assert.deepEqual(both.beats[1].scene.bad, ['Air gap', 'fr:Air gap']); assert.deepEqual(both.q.o[2], ['It cleans the part', 'fr:It cleans the part']); assert.equal(both.q.why[1], 'fr:Air stops the sound.');
+  // one subject a day, each once before any comes back, all departments, each with its own scenes and source material
+  const days = TOPICS.map((_, i) => topicFor(new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10)).id); assert.equal(new Set(days).size, TOPICS.length); assert.equal(new Set(TOPICS.slice(0, 8).map((t) => t.area)).size, 8);
+  const { buildKnowledgeBase, retrieve } = await import('../kb.mjs'); const kb = await buildKnowledgeBase(root);
+  for (const t of TOPICS) { assert.ok(Object.keys(scenesFor(t.area)).length >= 3); assert.ok(retrieve(kb, `${t.query} ${t.subject}`, { method: t.area, lang: 'en', limit: 8 }).filter((c) => c.type !== 'CODE_REF').length >= 2, `${t.id} has source material`); }
+
+  let t = Date.parse('2027-01-01'); while (topicFor(new Date(t).toISOString().slice(0, 10)).area !== 'UT') t += 86_400_000; const day = new Date(t).toISOString().slice(0, 10);
+  let calls = []; const verdict = ['{"ok": false, "problems": ["beat 2 is not supported"]}', '{"ok": true}', '{"ok": true, "problems": []}'];
+  const ask = async ({ system, question }) => { const kind = system.includes('REVIEWER') ? 'review' : system.includes('TRANSLATION') ? 'french' : 'write'; calls.push([kind, question]); return { text: kind === 'review' ? verdict.shift() : kind === 'french' ? DAILY_FR(question) : DAILY_DRAFT(), model: 'm' }; };
+  const daily = createDaily({ ask, kb: () => kb, now: () => t, store: dailyStore() });
+  assert.equal((await daily.today()).status, 'preparing'); assert.equal((await daily.today()).status, 'preparing'); await daily.settled();
+  const r = await daily.today(); assert.equal(r.status, 'ready'); assert.equal(r.lesson.id, 'ai-' + day); assert.equal(r.lesson.q.o[r.lesson.q.a][0], 'It lets the sound pass', 'the right answer moves together with its text'); assert.equal(r.lesson.q.a, Math.floor(t / 86_400_000) % 3); assert.match(r.lesson.beats[0].say[1], /traducteur/); assert.deepEqual(calls.map((c) => c[0]), ['write', 'review', 'write', 'review', 'french', 'review']); assert.match(calls[2][1], /beat 2 is not supported/, 'the reason goes back to the writer');
+  await daily.withdraw(day, 'boss'); assert.equal((await daily.today()).status, 'withdrawn'); assert.equal(await daily.withdraw('2999-01-01', 'boss'), false); assert.equal(await daily.withdraw('2020-01-01', 'boss'), false);
+  // the server restarted and forgot the video, phones still have it: the removal holds, even while a new one is being written
+  const again = createDaily({ ask: async ({ system, question }) => ({ text: system.includes('REVIEWER') ? '{"ok": true}' : system.includes('TRANSLATION') ? DAILY_FR(question) : DAILY_DRAFT() }), kb: () => kb, now: () => t }); await again.today(); assert.equal(await again.withdraw(day, 'boss'), true); await again.settled(); assert.equal((await again.today()).status, 'withdrawn');
+  // a reviewer that never agrees: nothing is shown, and the AI is not called without end
+  let n = 0; const never = createDaily({ ask: async ({ system }) => { n++; return { text: system.includes('REVIEWER') ? 'looks good!' : DAILY_DRAFT() }; }, kb: () => kb, now: () => t });
+  for (let i = 0; i < 30; i++) { await never.today(); await never.settled(); t += 60_000 * 21; } assert.equal((await never.today()).lesson, undefined); assert.ok(n > 0 && n <= 18, `${n} calls`);
+
+  // the app can draw every scene the AI may choose, with every option
+  const { readFile } = await import('node:fs/promises'); const vm = await import('node:vm'); const window = { addEventListener() {} }; vm.runInContext(await readFile(new URL('../cyclops-shorts.js', import.meta.url), 'utf8'), vm.createContext({ window, console, localStorage: { getItem: () => null } }));
+  assert.deepEqual(Object.keys(window.CYSHORTS.SCENE).sort(), Object.keys(SCENES).sort());
+  const g = new Proxy({ globalAlpha: 1, measureText: (x) => ({ width: x.length * 9 }), createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }) }, { get: (o, k) => (k in o ? o[k] : () => {}), set: (o, k, v) => { assert.ok(typeof v !== 'number' || Number.isFinite(v), String(k)); o[k] = v; return true; } });
+  for (const [type, def] of Object.entries(SCENES)) for (const [o, v] of Object.entries(def)) if (o !== 'what') for (const x of v === 'text' ? [['Words here', 'Des mots ici']] : v) for (const p of [0, 0.5, 1]) window.CYSHORTS.SCENE[type](g, { good: ['a', 'b'], bad: ['a', 'b'], text: ['a', 'b'], ...Object.fromEntries(Object.entries(def).filter(([k, w]) => k !== 'what' && w !== 'text').map(([k, w]) => [k, w[0]])), [o]: x }, p, 2.2);
+});
+
+test('video of the day in the database: one per day, a withdrawal is for everyone and survives a restart', async () => {
+  const { PGlite } = await import('@electric-sql/pglite'); const { dailyStore } = await import('../daily-lesson.mjs'); const db = new PGlite();
+  try {
+    const query = (text, params) => db.query(text, params), a = dailyStore(query); await a.init(); await a.init();
+    await a.put('2027-01-01', { id: 'ai-2027-01-01', title: ['A', 'B'] }); const b = dailyStore(query);
+    assert.equal((await b.get('2027-01-01')).lesson.title[1], 'B'); assert.equal(await b.get('2027-01-02'), null); assert.equal(await b.withdraw('2027-01-02', 'boss'), true, 'a video this server no longer knows'); await b.put('2027-01-02', { id: 'late' }); assert.equal((await dailyStore(query).get('2027-01-02')).withdrawn, 'boss', 'and one that is finished later stays withdrawn');
+    assert.equal(await b.withdraw('2027-01-01', 'boss'), true); assert.equal((await dailyStore(query).get('2027-01-01')).withdrawn, 'boss');
+  } finally { await db.close(); }
+});
+
+test('video of the day on the server: sign-in needed, an inspector can report, only a supervisor or admin removes it', async () => {
+  assert.equal((await fetch(`${base}/api/daily`)).status, 401);
+  const post = async (cookie, body) => { const r = await fetch(`${base}/api/daily`, { method: 'POST', headers: { 'Content-Type': 'application/json', cookie }, body: JSON.stringify(body) }); return [r.status, await r.json()]; };
+  const state = async () => (await fetch(`${base}/api/daily`, { headers: { cookie: adminCookie } })).json();
+  let s; for (let i = 0; i < 80; i++) { s = await state(); if (s.status !== 'preparing') break; await new Promise((r) => setTimeout(r, 50)); }
+  assert.equal(s.status, 'ready'); assert.equal(s.lesson.q.o[s.lesson.q.a][0], 'It lets the sound pass');
+  assert.equal((await post(adminCookie, { action: 'delete', day: s.day }))[0], 400); assert.equal((await post(adminCookie, { action: 'report', day: '../x' }))[0], 400);
+  assert.deepEqual(await post(await asInspector(), { action: 'report', day: s.day }), [200, { ok: true, withdrawn: false }]); assert.equal((await state()).status, 'ready');
+  assert.deepEqual(await post(adminCookie, { action: 'report', day: s.day }), [200, { ok: true, withdrawn: true }]); assert.equal((await state()).status, 'withdrawn');
 });
 
 test('glass look: served before sign-in, kept offline, and never applied in Field mode', async () => {

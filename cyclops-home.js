@@ -196,7 +196,9 @@ html.field .cyhm-grid button { background: #fff; } html.field .cyhm-grid b { col
   // three widgets: the next one-minute lesson, the Academy level, what is overdue in the registers (real data only)
   function widgetsHtml(alerts) {
     const out = [];
-    try { const s = window.CYSHORTS && window.CYSHORTS.summary(); if (s) out.push(`<button type="button" class="cyhm-w" data-hm-lesson="${esc(s.next.id)}"><span>${s.seen >= s.total ? L('All lessons seen. Watch again', 'Toutes les leçons vues. Revoir') : L('One-minute lesson', 'Leçon d’une minute')}</span><b>${esc(T2(s.next.t))}</b><span class="cyhm-go"><span class="cyhm-pill">${svg('play')} ${L('Play', 'Lire')}</span><span class="cyhm-bar" role="img" aria-label="${s.seen} / ${s.total}"><s style="width:${Math.round(s.seen / s.total * 100)}%"></s></span><span>${s.seen}/${s.total}</span></span></button>`); } catch { /* lessons not ready */ }
+    try { const s = window.CYSHORTS && window.CYSHORTS.summary();
+      if (s && s.today) out.push(`<button type="button" class="cyhm-w" data-hm-lesson="${esc(s.today.id)}"><span>✨ ${L('Video of the day, made by AI', 'Vidéo du jour, créée par l’IA')}</span><b>${esc(T2(s.today.t))}</b><span class="cyhm-go"><span class="cyhm-pill">${svg('play')} ${s.today.seen ? L('Watch again', 'Revoir') : L('Play', 'Lire')}</span><span>${s.today.seen ? L('Seen today. A new one tomorrow.', 'Vue aujourd’hui. Une nouvelle demain.') : L('1 minute', '1 minute')}</span></span></button>`);
+      else if (s) out.push(`<button type="button" class="cyhm-w" data-hm-lesson="${esc(s.next.id)}"><span>${s.seen >= s.total ? L('All lessons seen. Watch again', 'Toutes les leçons vues. Revoir') : L('One-minute lesson', 'Leçon d’une minute')}</span><b>${esc(T2(s.next.t))}</b><span class="cyhm-go"><span class="cyhm-pill">${svg('play')} ${L('Play', 'Lire')}</span><span class="cyhm-bar" role="img" aria-label="${s.seen} / ${s.total}"><s style="width:${Math.round(s.seen / s.total * 100)}%"></s></span><span>${s.seen}/${s.total}</span></span></button>`); } catch { /* lessons not ready */ }
     try { if (window.CYACADEMY) { const lv = window.CYACADEMY.level(), x = window.CYACADEMY.LEVELS[lv - 1]; out.push(`<button type="button" class="cyhm-w" data-hm="academy"><span>${L('Academy level', 'Niveau Académie')}</span><span class="cyhm-ring" style="--p:${lv * 20}%">${lv}/5</span><span>${esc(x ? T2(x.t || x) : '')}</span></button>`); } } catch { /* academy not ready */ }
     if (window.CYREG) out.push(`<button type="button" class="cyhm-w" data-hm="registers"><span>${L('Registers', 'Registres')}</span><b class="big">${alerts}</b><span>${alerts ? L('calibrations or certificates overdue', 'étalonnages ou certificats dépassés') : L('nothing overdue', 'rien de dépassé')}</span></button>`);
     return out.length ? `<div class="cyhm-widgets">${out.join('')}</div>` : '';
@@ -289,6 +291,8 @@ ${MENU.map((g) => `<h3>${esc(T2(g.t))}</h3>${g.items.map(([k, ic, t]) => `<butto
     filter = k === 'home' ? 'all' : k; applyFilter(); show();
     if (k !== 'home') requestAnimationFrame(() => { const m = home.querySelector('.cyhm-filter'); window.scrollTo({ top: m.offsetTop - (matchMedia('(min-width: 900px)').matches ? parseInt(getComputedStyle(document.documentElement).getPropertyValue('--cyhm-head') || 0, 10) + 20 : 8), behavior: reduced ? 'auto' : 'smooth' }); });
   }
+  // today's video arrived, or a lesson was watched: refresh the cards at the top
+  window.addEventListener('cy-daily', () => { const d = home && home.querySelector('.cyhm-dash'); if (d) d.innerHTML = dashHtml(); });
   function init() {
     if (!window.CYPROC) return; // the "not running" message stays visible
     if (!document.getElementById('cyhm-css')) { const s = document.createElement('style'); s.id = 'cyhm-css'; s.textContent = css; document.head.appendChild(s); }

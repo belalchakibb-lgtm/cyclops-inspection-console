@@ -223,6 +223,99 @@
       } }
   ];
 
+  /* ---------- scenes the AI can choose for the video of the day (the list is SCENES in daily-lesson.mjs) ---------- */
+  function wrap(g, s, x, y, max, size, c) { g.font = `700 ${size}px system-ui, sans-serif`; const rows = ['']; for (const w of String(s).split(' ')) { const t = (rows[rows.length - 1] + ' ' + w).trim(); if (g.measureText(t).width > max && rows[rows.length - 1]) rows.push(w); else rows[rows.length - 1] = t; } rows.slice(0, 4).forEach((r, i) => txt(g, r, x, y + (i - (Math.min(4, rows.length) - 1) / 2) * size * 1.25, { s: size, c })); }
+  const ring = (g, x, y, r, c, w, a0 = 0, a1 = 7) => { g.save(); g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.arc(x, y, r, a0, a1); g.stroke(); g.restore(); };
+  const focus = (g, x, y, r, t) => ring(g, x, y, r + 3 * Math.sin(t * 4), C.gold, 4);
+  const SYMBOL = {
+    eye(g, t) { const o = Math.sin(t * 0.9) > 0.97 ? 0.1 : 1; g.fillStyle = '#fff'; g.beginPath(); g.ellipse(180, 215, 78, 44 * o, 0, 0, 7); g.fill(); if (o === 1) { dot(g, 180 + 14 * Math.sin(t), 215, 28, C.blue); dot(g, 180 + 14 * Math.sin(t), 215, 12, '#08101f'); } },
+    clock(g, t) { dot(g, 180, 215, 66, '#fff'); ring(g, 180, 215, 66, C.blue, 8); line(g, [[180, 215], [180 + Math.sin(t) * 46, 215 - Math.cos(t) * 46]], '#16245a', 6); line(g, [[180, 215], [180 + Math.sin(t / 12) * 30, 215 - Math.cos(t / 12) * 30]], '#16245a', 8); },
+    ruler(g) { box(g, 80, 185, 200, 60, 8, C.gold); for (let i = 0; i < 13; i++) line(g, [[92 + i * 14.7, 185], [92 + i * 14.7, i % 3 ? 202 : 216]], '#3a2a00', 3); },
+    lamp(g, t) { glow(g, 180, 205, 120, 'rgba(255,220,120,.9)', 0.6 + 0.2 * Math.sin(t * 3)); dot(g, 180, 205, 44, '#ffe9a8'); box(g, 162, 246, 36, 26, 6, '#8b97a8'); },
+    stop(g, t) { const r = 66 + 2 * Math.sin(t * 5); g.fillStyle = C.red; g.beginPath(); for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + i * Math.PI / 4; g[i ? 'lineTo' : 'moveTo'](180 + Math.cos(a) * r, 215 + Math.sin(a) * r); } g.fill(); box(g, 140, 203, 80, 24, 5, '#fff'); },
+    warning(g, t) { const k = 2 * Math.sin(t * 5); g.fillStyle = C.gold; g.beginPath(); g.moveTo(180, 145 - k); g.lineTo(256 + k, 275); g.lineTo(104 - k, 275); g.fill(); txt(g, '!', 180, 262, { s: 80, c: '#2a1c00', w: 800 }); },
+    book(g) { for (const s of [-1, 1]) { g.fillStyle = s < 0 ? '#dfe8ff' : '#fff'; g.beginPath(); g.moveTo(180, 165); g.quadraticCurveTo(180 + s * 45, 145, 180 + s * 88, 162); g.lineTo(180 + s * 88, 262); g.quadraticCurveTo(180 + s * 45, 247, 180, 266); g.fill(); for (let i = 0; i < 4; i++) line(g, [[180 + s * 18, 190 + i * 17], [180 + s * 72, 184 + i * 17]], '#9db0dc', 4); } },
+    check(g, t, p) { dot(g, 180, 215, 66, C.green); const a = [148, 217], b = [171, 240], c = [214, 192], k = clamp(p * 2, 0, 1), m = clamp(p * 2 - 1, 0, 1); line(g, [a, [lerp(a[0], b[0], k), lerp(a[1], b[1], k)]], '#fff', 13); if (m > 0) line(g, [b, [lerp(b[0], c[0], m), lerp(b[1], c[1], m)]], '#fff', 13); },
+    question(g, t) { dot(g, 180, 215, 66, C.violet); txt(g, '?', 180, 247 + 3 * Math.sin(t * 3), { s: 92, w: 800 }); },
+    shield(g) { g.fillStyle = C.blue; g.beginPath(); g.moveTo(180, 142); g.quadraticCurveTo(215, 165, 248, 165); g.quadraticCurveTo(248, 250, 180, 288); g.quadraticCurveTo(112, 250, 112, 165); g.quadraticCurveTo(145, 165, 180, 142); g.fill(); line(g, [[153, 217], [173, 238], [209, 194]], '#fff', 12); }
+  };
+  const SCENE = {
+    big(g, s, p, t) { g.save(); g.translate(180, 215); g.scale(0.7 + 0.3 * p, 0.7 + 0.3 * p); g.translate(-180, -215); SYMBOL[s.icon](g, t, p); g.restore(); if (s.text) fade(g, p, () => wrap(g, T2(s.text), 180, 340, 290, 24)); },
+    compare(g, s, p) { [[98, s.good, C.green, '✓'], [262, s.bad, C.red, '✗']].forEach(([x, v, c, m], i) => fade(g, clamp(p * 2 - i * 0.8, 0, 1), () => { box(g, x - 74, 150, 148, 235, 18, 'rgba(255,255,255,.1)'); dot(g, x, 210, 36, c); txt(g, m, x, 225, { s: 42, w: 800 }); wrap(g, T2(v), x, 315, 126, 18); })); },
+    plate(g, s, p, t) {
+      steel(g, 30, 200, 300, 130); g.fillStyle = '#b9ab93'; g.beginPath(); g.moveTo(128, 200); g.quadraticCurveTo(180, 168, 232, 200); g.lineTo(196, 330); g.quadraticCurveTo(180, 342, 164, 330); g.fill(); for (let i = 1; i < 4; i++) ring(g, 180, 172 + i * 40, 46 - i * 8, 'rgba(90,78,60,.45)', 2, 0.3, 2.84);
+      const at = { crack: [180, 250], pore: [180, 250], slag: [172, 262], fusion: [148, 262], undercut: [235, 202], corrosion: [285, 322] }[s.defect]; if (!at) return;
+      fade(g, p, () => { if (s.defect === 'crack') line(g, [[178, 205], [184, 226], [177, 248], [184, 270], [179, 292]], C.dark, 5); if (s.defect === 'pore') [[168, 238, 8], [188, 252, 10], [174, 270, 7], [196, 232, 6]].forEach((q) => dot(g, ...q, C.dark)); if (s.defect === 'slag') { g.fillStyle = '#3b2d1c'; g.beginPath(); g.ellipse(172, 262, 26, 7, -0.2, 0, 7); g.fill(); } if (s.defect === 'fusion') line(g, [[139, 226], [157, 298]], C.dark, 6); if (s.defect === 'undercut') { g.fillStyle = '#0b1430'; g.beginPath(); g.moveTo(224, 199); g.quadraticCurveTo(234, 219, 246, 199); g.fill(); } if (s.defect === 'corrosion') for (let i = 0; i < 9; i++) dot(g, 250 + i * 10, 332, 7 + (i * 7) % 9, i % 2 ? '#0b1430' : '#8a4a1f'); focus(g, at[0], at[1], s.defect === 'undercut' ? 24 : 44, t); });
+    },
+    sound(g, s, p, t) {
+      steel(g, 50, 190, 260, 120); box(g, 152, 140, 56, 50, 8, '#2b6cb0'); box(g, 158, 182, 44, 8, 2, C.gold); line(g, [[180, 140], [180, 118], [250, 108]], '#222b44', 6); const flaw = s.echo === 'defect', deep = flaw ? 46 : 118, k = (t * 0.6) % 1, y = 190 + deep * (s.echo === 'none' ? k : k < 0.5 ? k * 2 : 2 - k * 2);
+      if (flaw) fade(g, p, () => { g.fillStyle = C.dark; g.beginPath(); g.ellipse(180, 238, 26, 5, 0, 0, 7); g.fill(); }); for (let i = 0; i < 3; i++) line(g, [[158, y - i * 5], [202, y - i * 5]], `rgba(255,255,255,${0.9 - i * 0.3})`, 3);
+      box(g, 50, 325, 260, 88, 10, '#04170f'); line(g, [[62, 400], [298, 400]], '#2f8f62', 2); const peak = (x, h, c) => line(g, [[x - 7, 400], [x, 400 - h], [x + 7, 400]], c, 3); peak(80, 58, '#7dffbd'); if (s.echo !== 'none') peak(250, (flaw ? 30 : 50) * p, '#7dffbd'); if (flaw) peak(146, 48 * p, C.red);
+    },
+    rays(g, s, p, t) {
+      glow(g, 180, 125, 34, 'rgba(255,200,87,.95)', 0.8); dot(g, 180, 125, 7, C.gold); for (let i = 0; i < 9; i++) { const x = 60 + i * 30, k = (t * 0.7 + i * 0.13) % 1; line(g, [[180, 132], [x, 325]], 'rgba(255,200,87,.16)', 1.5); dot(g, lerp(180, x, k), lerp(132, 325, k), 3, C.gold); } steel(g, 40, 235, 280, 46); g.fillStyle = '#8c98a9'; g.beginPath(); g.ellipse(180, 236, 52, 13, 0, Math.PI, 0); g.fill();
+      g.fillStyle = '#23262d'; g.fillRect(40, 330, 280, 78); const w = s.spot === 'blur' ? 30 + 40 * p : 24, gr = g.createLinearGradient(180 - 45 - w, 0, 180 + 45 + w, 0); gr.addColorStop(0, 'rgba(160,164,174,0)'); gr.addColorStop(0.5, 'rgba(165,169,180,.95)'); gr.addColorStop(1, 'rgba(160,164,174,0)'); g.fillStyle = gr; g.fillRect(40, 330, 280, 78);
+      fade(g, p, () => { if (s.spot === 'dark') { dot(g, 180, 258, 10, C.dark); dot(g, 180, 369, 13, '#030406'); focus(g, 180, 369, 24, t); } if (s.spot === 'light') { dot(g, 180, 258, 8, '#f3f6ff'); dot(g, 180, 369, 11, '#fff'); focus(g, 180, 369, 24, t); } });
+    },
+    magnet(g, s, p, t) {
+      steel(g, 30, 170, 300, 200); const across = s.crack === 'across'; for (let i = 0; i < 6; i++) { const v = 192 + i * 31, pts = []; for (let x = 34; x <= 326; x += 6) pts.push([x, v + (across && (i === 2 || i === 3) ? (i - 2.5) * 30 * Math.exp(-((x - 180) ** 2) / 500) * p : 0)]); line(g, pts, 'rgba(61,169,255,.85)', 2, [10, 8]); dot(g, 34 + ((t * 60 + i * 47) % 292), v, 3.5, '#bfe3ff'); }
+      if (s.crack === 'none') return; const c = across ? [[180, 222], [176, 246], [184, 270], [178, 294], [182, 316]] : [[120, 268], [150, 273], [180, 267], [210, 274], [240, 269]]; line(g, c, '#10141f', 5); if (across) for (let i = 0; i < 80 * p; i++) { const k = (i * 0.618) % 1, j = Math.min(3, Math.floor(k * 4)), f = k * 4 - j; dot(g, lerp(c[j][0], c[j + 1][0], f) + Math.sin(i * 7.3) * 6, lerp(c[j][1], c[j + 1][1], f) + Math.cos(i * 5.1) * 6, 2.6, '#1a0f0a'); }
+    },
+    liquid(g, s, p, t) {
+      steel(g, 30, 200, 300, 170); line(g, CRACK, C.dark, 5); const st = s.stage; if (st !== 'clean') line(g, st === 'apply' ? CRACK.slice(0, 1 + Math.ceil(p * 5)) : CRACK, C.red, 4); if (st === 'apply') box(g, 30, 190, 300, 11, 5, C.red);
+      if (st === 'clean' || st === 'remove') { const x = lerp(50, 310, (t * 0.4) % 1); if (st === 'remove') box(g, x, 190, 330 - x, 11, 5, C.red); else for (let i = 0; i < 12; i++) if (50 + i * 23 > x) dot(g, 50 + i * 23, 197, 6, '#6b5232'); box(g, x - 28, 176, 56, 22, 6, '#f4f6fb'); }
+      if (st === 'develop') { box(g, 30, 186, 300, 15, 4, '#f7f7f2'); const w = 8 + 34 * p; box(g, 180 - w / 2, 186, w, 15, 6, C.red); arrow(g, 180, 250, 180, 208, C.gold, 3); }
+    },
+    lifting(g, s, p, t) {
+      const danger = s.state === 'danger', a = (danger ? 0.16 : 0.03) * Math.sin(t * 1.6), c = danger ? C.red : C.green; g.save(); g.translate(180, 105); g.rotate(a); line(g, [[0, 0], [0, 78]], '#cfd7e6', 6); ring(g, 0, 100, 17, '#e9eefb', 8, -1.2, 3.6); for (const k of [-1, 1]) line(g, [[0, 116], [k * 78, 205]], c, 7); box(g, -92, 205, 184, 66, 6, '#c7772e'); for (let i = 0; i < 3; i++) line(g, [[-46 + i * 46, 209], [-46 + i * 46, 267]], 'rgba(0,0,0,.25)', 3); g.restore(); if (danger) { g.save(); g.setLineDash([12, 8]); g.strokeStyle = C.red; g.lineWidth = 4; g.strokeRect(56, 400, 248, 16); g.restore(); }
+    },
+    hook(g, s, p, t) {
+      line(g, [[180, 105], [180, 160]], '#aab4c2', 30); box(g, 150, 140, 60, 26, 6, '#5d6879'); const tip = s.damage === 'open' ? 34 * p : 0; g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; for (const [w, c] of [[44, '#6b7688'], [34, '#aab4c2']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(180, 170); g.bezierCurveTo(180, 215, 262, 215, 262, 290); g.bezierCurveTo(262, 385, 110, 395, 100 - tip * 0.6, 300 - tip * 0.3); g.stroke(); } g.restore(); line(g, [[172, 222], [108 - tip * 0.6, 286]], C.gold, 8);
+      fade(g, p, () => { if (s.damage === 'crack') { line(g, [[242, 268], [254, 276], [262, 270], [278, 280]], '#0b1226', 5); focus(g, 260, 274, 34, t); } if (s.damage === 'worn') { g.fillStyle = '#0b1430'; g.beginPath(); g.ellipse(184, 343, 34, 13, 0, 0, 7); g.fill(); focus(g, 184, 350, 46, t); } if (s.damage === 'open') { arrow(g, 130, 262, 92 - tip, 246, C.red, 4); focus(g, 138, 258, 48, t); } });
+    },
+    rope(g, s, p, t) {
+      const worn = s.damage === 'worn', col = s.damage === 'rust' ? ['#a8673a', '#7b4522'] : ['#c5cedd', '#7c889b']; for (let x = -10; x < 376; x += 15) { const thin = worn ? 1 - 0.38 * p * Math.exp(-((x - 180) ** 2) / 2600) : 1; line(g, [[x, 262 - 46 * thin], [x + 34, 262 + 46 * thin]], (x / 15) % 2 ? col[0] : col[1], 13); }
+      if (s.damage === 'broken') fade(g, p, () => { for (let i = 0; i < 5; i++) line(g, [[150 + i * 17, 240 + (i % 2) * 18], [158 + i * 17, 200 - (i % 3) * 9], [168 + i * 17, 186 - (i % 2) * 8]], '#f2f5fb', 4); }); if (s.damage !== 'none') fade(g, p, () => focus(g, 185, worn ? 262 : 228, 66, t));
+    },
+    vessel(g, s, p, t) {
+      const v = { low: 0.18, normal: 0.5, high: 0.94 }[s.pressure], now = lerp(0.1, v, p) + 0.008 * Math.sin(t * 9), c = s.pressure === 'high' ? C.red : C.green; box(g, 50, 255, 260, 120, 58, '#9aa5b5'); box(g, 58, 263, 244, 104, 50, '#2a5fa8'); box(g, 92, 372, 26, 34, 3, '#5d6879'); box(g, 242, 372, 26, 34, 3, '#5d6879'); for (let i = 0; i < 18; i++) dot(g, 180 + Math.sin(i * 12.9 + t * (1 + 2 * v)) * 100, 315 + Math.cos(i * 7.7 + t * (1 + 2 * v)) * 38, 3, '#bfe3ff');
+      box(g, 112, 222, 10, 36, 2, '#cfd7e6'); dot(g, 117, 180, 46, '#fff'); ring(g, 117, 180, 46, '#8b97a8', 6); ring(g, 117, 180, 34, C.green, 7, 2.35, 5.4); ring(g, 117, 180, 34, C.red, 7, 5.5, 7.05); const a = 2.35 + now * 4.7; line(g, [[117, 180], [117 + Math.cos(a) * 30, 180 + Math.sin(a) * 30]], '#16245a', 5); dot(g, 117, 180, 6, c);
+      box(g, 236, 226, 24, 34, 3, '#cfd7e6'); box(g, 230, 196, 36, 32, 5, C.red); if (s.pressure === 'high') for (let i = 0; i < 9; i++) { const k = (t * 1.1 + i / 9) % 1; dot(g, 262 + k * 62, 205 - k * 66 + Math.sin(i * 4) * 12, 5 + 9 * k, '#fff', (1 - k) * p); }
+    },
+    panel(g, s, p, t) {
+      box(g, 90, 140, 180, 270, 12, '#27365f'); box(g, 104, 156, 152, 238, 6, '#1a2647'); for (let i = 0; i < 6; i++) { box(g, 116 + (i % 3) * 46, 176 + Math.floor(i / 3) * 82, 34, 54, 5, '#dfe6f5'); box(g, 127 + (i % 3) * 46, (s.state === 'locked' ? 206 : 186) + Math.floor(i / 3) * 82, 12, 16, 3, '#16245a'); } ['#d9534f', '#8a5a2b', '#3da9ff'].forEach((c, i) => line(g, [[133 + i * 46, 312], [133 + i * 46, 382]], c, 6));
+      if (s.state === 'live') { glow(g, 180, 250, 90, 'rgba(255,200,87,.7)', 0.4 + 0.25 * Math.sin(t * 8)); txt(g, '⚡', 180, 275, { s: 70, c: C.gold }); } if (s.state === 'hot') { glow(g, 179, 340, 30 + 34 * p, 'rgba(255,70,30,.95)', 0.75 + 0.2 * Math.sin(t * 5)); focus(g, 179, 340, 34, t); }
+      if (s.state === 'locked') fade(g, p, () => { ring(g, 180, 242, 23, '#e9eefb', 9, Math.PI, 2 * Math.PI); box(g, 146, 242, 68, 54, 8, C.gold); dot(g, 180, 264, 8, '#3a2a00'); }); if (s.state === 'test') { line(g, [[133, 345], [60, 330]], C.red, 4); line(g, [[225, 345], [72, 372]], '#0b1226', 4); box(g, 22, 305, 56, 96, 10, '#f0b429'); box(g, 30, 315, 40, 26, 4, '#7dffbd'); }
+    }
+  };
+
+  /* ---------- video of the day: written by the AI on the server, kept on this device for a week ---------- */
+  const DAILY = 'cyclops-daily-v1';
+  const area = (a) => ({ go: () => (window.CYPRO && window.CYPRO.COURSES && window.CYPRO.COURSES[a] ? window.CYPRO.open(a) : window.CYHOME.go('academy')) });
+  const good = (d) => d && /^ai-\d{4}-\d{2}-\d{2}$/.test(d.id) && Array.isArray(d.title) && Array.isArray(d.beats) && d.beats.length && d.beats.every((b) => b.scene && SCENE[b.scene.type] && Array.isArray(b.say)) && d.q && Array.isArray(d.q.o);
+  const lessonOf = (d) => ({ id: d.id, area: d.area, icon: '✨', ai: true, day: d.day, sources: d.sources || [], t: d.title, beats: d.beats.map((b) => b.say), q: d.q, ...area(d.area), draw: (g, b, p, t) => SCENE[d.beats[b].scene.type](g, d.beats[b].scene, p, t) });
+  let dailies = (() => { try { return JSON.parse(localStorage.getItem(DAILY) || '[]').filter(good); } catch { return []; } })();
+  const keepDailies = () => { dailies = dailies.sort((a, b) => b.day.localeCompare(a.day)).slice(0, 7); try { localStorage.setItem(DAILY, JSON.stringify(dailies)); } catch { /* storage blocked */ } window.dispatchEvent(new CustomEvent('cy-daily')); };
+  const utcDay = () => new Date().toISOString().slice(0, 10);
+  const todays = () => { const d = dailies.find((x) => x.day === utcDay()); return d ? lessonOf(d) : null; };
+  let polls = 0, asking = false;
+  async function refresh() {
+    if (asking || typeof fetch !== 'function') return; asking = true;
+    try {
+      const r = await fetch('/api/daily', { cache: 'no-store' }), j = r.ok ? await r.json() : {};
+      if (j.status === 'ready' && good(j.lesson) && !dailies.some((d) => d.id === j.lesson.id)) { dailies.push(j.lesson); keepDailies(); }
+      if (j.status === 'withdrawn' && dailies.some((d) => d.day === j.day)) { dailies = dailies.filter((d) => d.day !== j.day); keepDailies(); }
+      if (j.status === 'preparing' && polls++ < 12) setTimeout(refresh, 15000);
+    } catch { /* offline: the saved videos still play */ } finally { asking = false; }
+  }
+  async function report(l, btn) {
+    btn.disabled = true; let msg = L('Could not send. Try again later.', 'Envoi impossible. Réessayez plus tard.');
+    try { const r = await fetch('/api/daily', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'report', day: l.day }) }), j = await r.json(); if (r.ok) { msg = j.withdrawn ? L('Removed for everyone', 'Retirée pour tout le monde') : L('Reported, thank you', 'Signalée, merci'); dailies = dailies.filter((d) => d.id !== l.id); keepDailies(); } else btn.disabled = false; } catch { btn.disabled = false; }
+    btn.textContent = '⚑ ' + msg;
+  }
+  window.addEventListener('load', refresh);
+  if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !todays()) { polls = 0; refresh(); } });
+
   /* ---------- progress on this device ---------- */
   const KEY = 'cyclops-shorts-v1';
   let D = (() => { try { const d = JSON.parse(localStorage.getItem(KEY) || '{}'); return { seen: d.seen || {}, like: d.like || {}, ok: d.ok || {}, mute: Boolean(d.mute) }; } catch { return { seen: {}, like: {}, ok: {}, mute: false }; } })();
@@ -242,6 +335,7 @@ dialog.cysh { width: 100%; height: 100dvh; max-width: none; max-height: none; ma
 .cysh-cap { position: absolute; left: 14px; right: 66px; bottom: max(22px, env(safe-area-inset-bottom)); min-height: 17%; display: flex; align-items: flex-end; } .cysh-cap p { margin: 0; padding: 10px 14px; border-radius: 12px; background: rgba(4, 8, 20, .8); font-size: clamp(15px, 2.35dvh, 20px); line-height: 1.4; font-weight: 600; }
 .cysh-pause { position: absolute; inset: 0; display: grid; place-items: center; font-size: 70px; pointer-events: none; opacity: .85; }
 .cysh-quiz { position: absolute; left: 12px; right: 12px; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 3; background: rgba(8, 14, 32, .95); border: 1px solid rgba(255,255,255,.2); border-radius: 16px; padding: 14px; display: grid; gap: 8px; max-height: 66%; overflow: auto; } .cysh-quiz h3 { margin: 0; font-size: 1.05rem; } .cysh-quiz p { margin: 0; font-size: 14px; line-height: 1.45; color: #cfdaf7; } .cysh-quiz button { text-align: left; padding: 11px 12px; min-height: 46px; } .cysh-quiz button.right { background: #146c49; border-color: #42d392; } .cysh-quiz button.wrong { background: #7c2a38; border-color: #ff8a93; } .cysh-quiz button:disabled { opacity: 1; }
+.cysh-ai { font-size: 12.5px !important; color: #ffe09a !important; } .cysh-quiz .cysh-rep { background: transparent; border-color: rgba(255,255,255,.3); min-height: 40px; padding: 7px 12px; font-size: 13px; justify-self: start; }
 .cysh-row { display: flex; gap: 8px; flex-wrap: wrap; } .cysh-row button { flex: 1 1 120px; text-align: center; } .cysh-quiz .cysh-next { background: #7657e8; border-color: #b9a6ff; font-weight: 700; }
 `;
 
@@ -278,6 +372,7 @@ dialog.cysh { width: 100%; height: 100dvh; max-width: none; max-height: none; ma
     const l = list[cur], el = section(), q = l.q, box = el.querySelector('.cysh-quiz'), last = cur === list.length - 1;
     box.hidden = false;
     box.innerHTML = `<h3>${esc(T2(q.q))}</h3>${q.o.map((o, i) => `<button type="button" data-sh-a="${i}" ${st.ans == null ? '' : 'disabled'} class="${st.ans == null ? '' : i === q.a ? 'right' : i === st.ans ? 'wrong' : ''}">${st.ans == null ? '' : i === q.a ? '✓ ' : i === st.ans ? '✗ ' : ''}${esc(T2(o))}</button>`).join('')}${st.ans == null ? '' : `<p role="status"><b>${st.ans === q.a ? L('Right!', 'Juste !') : L('Not quite.', 'Pas tout à fait.')}</b> ${esc(T2(q.why))}</p>`}
+${l.ai ? `<p class="cysh-ai">✨ ${L('Written by AI from the CYCLOPS courses and checked automatically, not by a person. The code and your procedure decide.', 'Écrite par l’IA à partir des cours CYCLOPS et vérifiée automatiquement, pas par une personne. Le code et votre procédure décident.')}</p><button type="button" class="cysh-rep" data-sh="report">⚑ ${L('Report a mistake', 'Signaler une erreur')}</button>` : ''}
 <div class="cysh-row"><button type="button" data-sh="again">↻ ${L('Watch again', 'Revoir')}</button><button type="button" data-sh="more">🎓 ${L('Go further', 'Aller plus loin')}</button><button type="button" class="cysh-next" data-sh="${last ? 'close' : 'next'}">${last ? '✓ ' + L('Finish', 'Terminer') : L('Next', 'Suivante') + ' ↓'}</button></div>`;
   }
   function answer(i) {
@@ -310,16 +405,16 @@ dialog.cysh { width: 100%; height: 100dvh; max-width: none; max-height: none; ma
     if (!document.getElementById('cysh-css')) { const s = document.createElement('style'); s.id = 'cysh-css'; s.textContent = css; document.head.appendChild(s); }
     document.querySelectorAll('dialog[open]').forEach((d) => d.close());
     const s = synth(); if (s) s.getVoices(); // starts loading the voices
-    list = [...LESSONS].sort((a, b) => (b.id === id) - (a.id === id) || Boolean(D.seen[a.id]) - Boolean(D.seen[b.id])); cur = -1;
+    list = [...dailies.map(lessonOf), ...LESSONS].sort((a, b) => (b.id === id) - (a.id === id) || Boolean(D.seen[a.id]) - Boolean(D.seen[b.id])); cur = -1;
     dlg = document.createElement('dialog'); dlg.className = 'cysh'; dlg.setAttribute('aria-label', L('One-minute lessons', 'Leçons d’une minute'));
-    dlg.innerHTML = `<button type="button" class="cysh-x" data-sh="close" aria-label="${L('Close', 'Fermer')}">✕</button><div class="cysh-feed">${list.map((l) => `<section class="cysh-one" aria-label="${esc(T2(l.t))}"><canvas aria-hidden="true"></canvas><div class="cysh-bars" aria-hidden="true">${l.beats.map(() => '<i><b></b></i>').join('')}</div><div class="cysh-title"><span>${l.icon} ${l.area === 'GEN' ? L('BASICS', 'BASES') : l.area}${D.seen[l.id] ? ' · ✓ ' + L('seen', 'vue') : ''}</span><h2>${esc(T2(l.t))}</h2></div><div class="cysh-pause" hidden>▶</div><div class="cysh-side"><button type="button" data-sh="like" aria-pressed="${Boolean(D.like[l.id])}" aria-label="${L('Like', 'J’aime')}">❤</button><button type="button" data-sh="mute" aria-pressed="${D.mute}" aria-label="${L('Mute the voice', 'Couper la voix')}">${D.mute ? '🔇' : '🔊'}</button><button type="button" data-sh="next" aria-label="${L('Next lesson', 'Leçon suivante')}">↓</button></div><div class="cysh-cap"><p></p></div><div class="cysh-quiz" hidden></div></section>`).join('')}</div>`;
+    dlg.innerHTML = `<button type="button" class="cysh-x" data-sh="close" aria-label="${L('Close', 'Fermer')}">✕</button><div class="cysh-feed">${list.map((l) => `<section class="cysh-one" aria-label="${esc(T2(l.t))}"><canvas aria-hidden="true"></canvas><div class="cysh-bars" aria-hidden="true">${l.beats.map(() => '<i><b></b></i>').join('')}</div><div class="cysh-title"><span>${l.icon} ${l.area === 'GEN' ? L('BASICS', 'BASES') : l.area}${l.ai ? ' · ' + L('AI VIDEO', 'VIDÉO IA') + ' ' + l.day.slice(8) + '/' + l.day.slice(5, 7) : ''}${D.seen[l.id] ? ' · ✓ ' + L('seen', 'vue') : ''}</span><h2>${esc(T2(l.t))}</h2></div><div class="cysh-pause" hidden>▶</div><div class="cysh-side"><button type="button" data-sh="like" aria-pressed="${Boolean(D.like[l.id])}" aria-label="${L('Like', 'J’aime')}">❤</button><button type="button" data-sh="mute" aria-pressed="${D.mute}" aria-label="${L('Mute the voice', 'Couper la voix')}">${D.mute ? '🔇' : '🔊'}</button><button type="button" data-sh="next" aria-label="${L('Next lesson', 'Leçon suivante')}">↓</button></div><div class="cysh-cap"><p></p></div><div class="cysh-quiz" hidden></div></section>`).join('')}</div>`;
     document.body.appendChild(dlg);
     dlg.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) { if (e.target.closest('.cysh-one') && !e.target.closest('.cysh-quiz')) pause(st && st.playing); return; }
       if (b.dataset.shA) return answer(Number(b.dataset.shA));
       const a = b.dataset.sh, l = list[cur];
-      if (a === 'close') dlg.close(); else if (a === 'next') go(cur + 1); else if (a === 'again') replay(); else if (a === 'more') { dlg.close(); l.go(); }
+      if (a === 'close') dlg.close(); else if (a === 'next') go(cur + 1); else if (a === 'again') replay(); else if (a === 'report') report(l, b); else if (a === 'more') { dlg.close(); l.go(); }
       else if (a === 'like') { if (D.like[l.id]) delete D.like[l.id]; else D.like[l.id] = true; save(); b.setAttribute('aria-pressed', String(Boolean(D.like[l.id]))); }
       else if (a === 'mute') { D.mute = !D.mute; save(); dlg.querySelectorAll('[data-sh="mute"]').forEach((x) => { x.textContent = D.mute ? '🔇' : '🔊'; x.setAttribute('aria-pressed', String(D.mute)); }); if (st.playing) playBeat(); }
     });
@@ -333,5 +428,5 @@ dialog.cysh { width: 100%; height: 100dvh; max-width: none; max-height: none; ma
   }
 
   if (window.CYLAB) window.CYLAB.register({ icon: '🎬', available: () => true, open: () => open(), title: () => L('One-minute lessons', 'Leçons d’une minute'), desc: () => L('Short animated lessons to swipe through: one idea, one minute, one question. All departments.', 'Courtes leçons animées à faire défiler : une idée, une minute, une question. Tous les départements.') });
-  window.CYSHORTS = { open, LESSONS, summary: () => ({ seen: LESSONS.filter((l) => D.seen[l.id]).length, total: LESSONS.length, next: LESSONS.find((l) => !D.seen[l.id]) || LESSONS[0] }), _state: () => ({ cur, id: list[cur] && list[cur].id, ...st }), _show: (b) => { hush(); st.b = b; st.at = performance.now() - 1400; st.playing = false; section().querySelector('.cysh-cap p').textContent = T2(list[cur].beats[b]); } };
+  window.CYSHORTS = { open, LESSONS, summary: () => ({ seen: LESSONS.filter((l) => D.seen[l.id]).length, total: LESSONS.length, next: LESSONS.find((l) => !D.seen[l.id]) || LESSONS[0], today: todays() && { id: todays().id, t: todays().t, seen: Boolean(D.seen[todays().id]) } }), refresh, SCENE, lessonOf, _state: () => ({ cur, id: list[cur] && list[cur].id, ...st }), _show: (b) => { hush(); st.b = b; st.at = performance.now() - 1400; st.playing = false; section().querySelector('.cysh-cap p').textContent = T2(list[cur].beats[b]); } };
 }());

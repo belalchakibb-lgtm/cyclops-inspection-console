@@ -11,6 +11,7 @@ import { cleanEvent, memoryStore, sqlStore } from './training-store.mjs';
 import { createClassrooms, roomStore } from './classroom.mjs';
 import { auditStore } from './audit-store.mjs';
 import { DOCS, parseDocument, readerPrompt } from './doc-reader.mjs';
+import { createDaily, dailyStore } from './daily-lesson.mjs';
 import { appScripts, fillServiceWorker, OFFLINE_EXTRAS } from './app-files.mjs';
 import { accountStore, checkProfile, checkSignup, hashPassword, ROLES as ACCOUNT_ROLES, tempPassword, verifyPassword } from './accounts-store.mjs';
 
@@ -174,6 +175,7 @@ let accounts = null;
 // at every restart. Without a database the audit log stays in data/audit.jsonl and classes stay in memory only.
 let auditLog = null;
 let savedRooms = null;
+let dailyLessons = dailyStore(); // in memory unless there is a database
 if (!setupProblem && process.env.DATABASE_URL) {
   try {
     const { default: pg } = await import('pg');
@@ -189,8 +191,9 @@ if (!setupProblem && process.env.DATABASE_URL) {
     if (auditEnabled) { auditLog = auditStore(query, { days: process.env.AUDIT_DAYS || 180 }); await auditLog.init(); }
     savedRooms = roomStore(query, { onError: (error) => console.error('Live class copy not saved:', error.code || error.message) });
     await savedRooms.init();
+    dailyLessons = dailyStore(query); await dailyLessons.init();
   } catch (error) {
-    training = null; accounts = null; auditLog = null; savedRooms = null;
+    training = null; accounts = null; auditLog = null; savedRooms = null; dailyLessons = dailyStore();
     trainingProblem = 'The training database could not be reached. Check DATABASE_URL.';
     console.error(`${trainingProblem} (${error.code || error.name || 'error'})`); // never the connection string
   }
@@ -251,8 +254,8 @@ function setSessionCookie(response, value, maxAge) {
 }
 
 // Separate buckets so sign-in attempts and questions don't share a limit.
-const buckets = { login: new Map(), ask: new Map(), training: new Map(), class: new Map(), signup: new Map(), account: new Map() };
-const limits = { login: 10, ask: Number(process.env.AI_RATE_PER_MINUTE || 20), training: 60, class: 120, signup: 5, account: 30 };
+const buckets = { login: new Map(), ask: new Map(), training: new Map(), class: new Map(), signup: new Map(), account: new Map(), daily: new Map() };
+const limits = { daily: 30, login: 10, ask: Number(process.env.AI_RATE_PER_MINUTE || 20), training: 60, class: 120, signup: 5, account: 30 };
 function rateLimited(kind, address) {
   const now = Date.now();
   const log = buckets[kind];
@@ -704,18 +707,18 @@ async function answer(request, response, session) {
 }
 
 // One request to one model. Returns { text, truncated } or throws an Error with .status / .name.
-async function callModel(p, { system, history, question, image }, timeoutMs) {
+async function callModel(p, { system, history, question, image, maxTokens = maxGenerationTokens, temperature = 0.1 }, timeoutMs) {
   const nvidia = p.kind === 'nvidia';
   const endpoint = process.env.AI_BASE_URL || (nvidia ? 'https://integrate.api.nvidia.com/v1/chat/completions' : 'https://api.anthropic.com/v1/messages');
   const headers = nvidia
     ? { 'Content-Type': 'application/json', Authorization: `Bearer ${p.key()}` }
     : { 'Content-Type': 'application/json', 'x-api-key': p.key(), 'anthropic-version': '2023-06-01' };
   const body = nvidia
-    ? { model: p.model, max_tokens: maxGenerationTokens, temperature: 0.1, chat_template_kwargs: { enable_thinking: false }, messages: [
+    ? { model: p.model, max_tokens: maxTokens, temperature, chat_template_kwargs: { enable_thinking: false }, messages: [
         { role: 'system', content: system }, ...history,
         { role: 'user', content: image ? [{ type: 'text', text: question }, { type: 'image_url', image_url: { url: `data:${image.mediaType};base64,${image.data}` } }] : question }
       ] }
-    : { model: p.model, max_tokens: maxGenerationTokens, system, messages: [
+    : { model: p.model, max_tokens: maxTokens, system, messages: [
         ...history,
         { role: 'user', content: image ? [{ type: 'text', text: question }, { type: 'image', source: { type: 'base64', media_type: image.mediaType, data: image.data } }] : question }
       ] };
@@ -746,10 +749,10 @@ async function askChain(request) {
       if (!/^HTTP (429|5\d\d)$/.test(p.lastError)) continue;
       if (n % candidates.length === 0) await new Promise((r) => setTimeout(r, busyWaits[n / candidates.length - 1]));
     }
-    const left = requestTimeoutMs - (now() - started);
+    const left = (request.totalMs || requestTimeoutMs) - (now() - started);
     if (left < 3000) { timedOut = true; break; }
     try {
-      const out = await callModel(p, request, Math.min(attemptTimeoutMs, left));
+      const out = await callModel(p, request, Math.min(request.attemptMs || attemptTimeoutMs, left));
       p.coolUntil = 0; p.lastError = '';
       return { ...out, model: p.model, label: p.label };
     } catch (error) {
@@ -763,6 +766,27 @@ async function askChain(request) {
     }
   }
   return { reason: reason || 'unavailable', timedOut };
+}
+
+// ---------- Video of the day ----------
+// A long answer in two languages, prepared in the background: more time and room than a chat answer. DAILY_VIDEO=off stops it.
+const daily = process.env.DAILY_VIDEO === 'off' ? null : createDaily({
+  ask: ({ system, question, temperature }) => askChain({ system, history: [], question, temperature, maxTokens: 2500, attemptMs: 90_000, totalMs: 200_000 }),
+  kb: () => kb, store: dailyLessons, log: (line) => console.log(`Video of the day: ${line}`)
+});
+async function dailyVideo(request, response, session) {
+  if (request.method === 'GET') return json(response, 200, daily && apiKey() ? await daily.today() : { status: 'off' });
+  if (request.method !== 'POST') return json(response, 405, { error: 'Use GET or POST.' });
+  if (!sameOrigin(request)) return json(response, 403, { error: 'Request origin is not allowed.' });
+  if (rateLimited('daily', `user:${session.user}`)) return json(response, 429, { error: 'Too many requests. Wait a minute.' });
+  let input;
+  try { input = await readJson(request, 2_000); } catch (error) { return json(response, error.status || 400, { error: error.message }); }
+  if (input.action !== 'report' || !/^\d{4}-\d{2}-\d{2}$/.test(String(input.day))) return json(response, 400, { error: 'Unknown action.' });
+  // everyone can report a mistake (audit log); a supervisor's or admin's report takes the video down for everyone
+  const boss = session.role === 'supervisor' || session.role === 'admin';
+  const withdrawn = boss && daily ? await daily.withdraw(input.day, session.user) : false;
+  audit({ event: 'daily-video-report', user: session.user, day: input.day, withdrawn });
+  return json(response, 200, { ok: true, withdrawn });
 }
 
 // Live connection test for the status badge, cached so it costs at most one tiny request per few minutes.
@@ -885,6 +909,7 @@ export async function serve(request, response) {
   if (path === '/api/training') return trainingRecord(request, response, session);
   if (path === '/api/training/summary') return trainingSummary(request, response, session);
   if (path === '/api/ask') return answer(request, response, session);
+  if (path === '/api/daily') return dailyVideo(request, response, session);
   if (path === '/api/class') return classAction(request, response, session);
   if (path === '/api/class/stream' || path === '/api/class/state') return classStream(request, response, session, url);
   if (path === '/api/ai-check') return json(response, 200, apiKey() ? await checkAi() : { ok: false, reason: 'no API key' });
