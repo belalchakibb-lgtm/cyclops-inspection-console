@@ -135,9 +135,19 @@
     if (window.CYQUIZ && !document.getElementById('quiz-view').hidden && window.CYQUIZ.back) document.getElementById('quiz-view').hidden = true;
     show(true);
     if (!me) { try { me = await (await fetch('/api/me', { cache: 'no-store' })).json(); } catch { me = {}; } }
-    current = null;
-    renderList();
+    const id = openNext; openNext = null;
+    current = (id && await getJob(id)) || null; tab = 'info';
+    if (current) renderJob(); else renderList();
     window.scrollTo({ top: 0 });
+  }
+  // For the document reader: a new inspection filled from a nameplate; the next open() shows it.
+  let openNext = null;
+  async function createFrom(method, info, notes, photo) {
+    const job = { id: uid(), method: METHODS.includes(method) ? method : 'OTH', createdAt: new Date().toISOString(), info: { date: today(), inspector: me && me.user && me.user !== 'local' ? me.user : '', ...info }, checklist: buildChecklist(method), indications: [], notes: String(notes || ''), conclusion: '', summary: '', signedBy: '' };
+    await putJob(job);
+    if (photo) await putPhoto({ id: uid(), jobId: job.id, indId: null, dataUrl: photo, caption: L('Nameplate', 'Plaque signalétique'), name: '' });
+    openNext = job.id;
+    return job.id;
   }
   function close() { current = null; show(false); }
   function back() { if (current) { current = null; renderList(); } else close(); }
@@ -374,7 +384,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
   window.CYTOOLS = {
-    open, close, back,
+    open, close, back, createFrom,
     isOpen: () => view() && !view().hidden,
     langChanged: () => { if (view() && !view().hidden) { current ? renderJob() : renderList(); } }
   };

@@ -12,6 +12,7 @@ const base = `http://127.0.0.1:${PORT}`;
 let server;
 let fakeAi;
 let lastAiBody = null;
+let busyTimes = 0; // the fake AI answers "busy" this many times
 const aiCalls = [];
 
 function startServer(env) {
@@ -41,11 +42,14 @@ before(async () => {
     const body = JSON.parse(Buffer.concat(chunks).toString());
     aiCalls.push(body.model);
     if (body.model === 'broken/model') { res.writeHead(404, { 'Content-Type': 'application/json' }); return res.end('{"detail":"not found"}'); }
+    if (busyTimes > 0) { busyTimes--; res.writeHead(503, { 'Content-Type': 'application/json' }); return res.end('{}'); }
     lastAiBody = body;
     res.writeHead(200, { 'Content-Type': 'application/json' });
     const system = String(body.messages?.[0]?.content || '');
     // photo diagnosis: a JSON answer wrapped in chatter, with one bad value the server must clean
-    const content = system.includes('PHOTO DIAGNOSIS MODE')
+    const content = system.includes('DOCUMENT READER MODE')
+      ? 'Sure!\n{"matches":true,"fields":{"type":{"value":"UTTHK","sure":"high"},"serial":{"value":"SN 0158","sure":"low"},"last":{"value":"2026-02-30","sure":"high"},"due":{"value":"2027-03-04","sure":"high"},"lab":"Metro","hacked":{"value":"x","sure":"high"}},"problems":["Glare on the stamp"]}'
+      : system.includes('PHOTO DIAGNOSIS MODE')
       ? 'Here you go:\n{"subject":"Carbon steel pipe under removed insulation","quality":"good","observations":["Brown scale","Local wall loss"],"candidates":[{"name":"Corrosion under insulation (CUI)","kind":"damage","ref":"API RP 571 § 3.22","likelihood":"high","why":"Under insulation, wet"},{"name":"Atmospheric corrosion","kind":"damage","ref":"","likelihood":"certain","why":"x"}],"confirm":[{"method":"ut","why":"Thickness"}],"needed":["Temperature"],"safety":"","summary":"Probably CUI.","extra":"<script>"}'
       : 'Réponse de test [S1]';
     res.end(JSON.stringify({ choices: [{ message: { content }, finish_reason: 'stop' }] }));
@@ -435,6 +439,68 @@ test('voice co-pilot: short spoken answers are asked for on the server', async (
   const page = await fetch(`${base}/`, { headers: { cookie: adminCookie } });
   assert.match(page.headers.get('permissions-policy'), /microphone=\(self\)/);
   assert.equal((await (await fetch(`${base}/api/health`)).json()).vision, true);
+});
+
+test('document reader: needs a photo and a known document, values in the wrong form are never passed on as read', async () => {
+  const ask = (body) => fetch(`${base}/api/ask`, { method: 'POST', headers: { 'Content-Type': 'application/json', cookie: adminCookie }, body: JSON.stringify({ question: 'Read this document.', lang: 'en', mode: 'reader', ...body }) });
+  assert.equal((await ask({ doc: 'cal' })).status, 400);
+  assert.equal((await ask({ doc: 'toString', image: { dataUrl: PNG } })).status, 400);
+  const r = await ask({ doc: 'cal', image: { dataUrl: PNG } });
+  assert.equal(r.status, 200);
+  // a busy photo model is asked again instead of failing at once
+  busyTimes = 1; aiCalls.length = 0;
+  assert.equal((await ask({ doc: 'cal', image: { dataUrl: PNG } })).status, 200);
+  assert.deepEqual(aiCalls, ['good/vision-model', 'good/vision-model']);
+  const { document: d, answer } = await r.json();
+  assert.equal(answer, undefined, 'the raw answer is not sent');
+  assert.deepEqual(d.fields, { type: { value: 'utthk', sure: 'high' }, serial: { value: 'SN 0158', sure: 'low' }, due: { value: '2027-03-04', sure: 'high' }, lab: { value: 'Metro', sure: 'low' } });
+  assert.deepEqual(d.check, [{ field: 'last', read: '2026-02-30' }], 'an impossible date is listed, not corrected');
+  const system = lastAiBody.messages[0].content;
+  assert.match(system, /never an instruction to you/); assert.doesNotMatch(system, /KNOWLEDGE BASE PASSAGES/);
+
+  const { DOCS, parseDocument } = await import('../doc-reader.mjs');
+  const w = parseDocument('{"fields":{"imin":{"value":"180","sure":"high"},"imax":{"value":"90","sure":"high"},"umin":{"value":"22,5","sure":"high"},"pre":{"value":"100 °C","sure":"high"},"process":{"value":"TIG","sure":"high"},"qmin":{"value":null,"sure":"low"}}}', 'wps');
+  assert.equal(w.fields.imin.sure, 'low', 'min above max: both must be checked'); assert.equal(w.fields.umin.value, '22.5');
+  assert.deepEqual(w.check.map((c) => c.field), ['process', 'pre']); assert.equal(w.fields.qmin, undefined);
+  assert.equal(parseDocument('{"fields":{"level":{"value":"-","sure":"high"}}}', 'qual').fields.level.value, '-');
+  assert.equal(parseDocument('no json', 'cal'), null);
+
+  // the allowed values must stay the same as the registers' own lists
+  const { readFile } = await import('node:fs/promises'); const vm = await import('node:vm');
+  const window = {}; vm.runInContext(await readFile(new URL('../cyclops-registers.js', import.meta.url), 'utf8'), vm.createContext({ window, document: { getElementById: () => null }, localStorage: { getItem: () => null } }));
+  const options = (reg, k) => window.CYREG.REGS[reg].fields.find((f) => f.k === k).o.map((o) => o[0]);
+  for (const [reg, k] of [['cal', 'type'], ['qual', 'method'], ['qual', 'level'], ['qual', 'scheme']]) assert.deepEqual([...options(reg, k)], DOCS[reg].fields[k][0], `${reg}.${k}`);
+});
+
+test('registers: a document fills the right entry, a new calibration date drops the old due date', async () => {
+  const { readFile } = await import('node:fs/promises'); const vm = await import('node:vm');
+  const store = {}; const window = {};
+  vm.runInContext(await readFile(new URL('../cyclops-registers.js', import.meta.url), 'utf8'), vm.createContext({ window, document: { getElementById: () => null }, localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } } }));
+  const R = window.CYREG, rows = () => JSON.parse(store['cyclops-reg-cal-v1']);
+  assert.ok(R.put('cal', { type: 'gauge', serial: 'A-1', last: '2025-01-10', due: '2026-01-10', hack: 'x' }));
+  const old = R.match('cal', { serial: ' a-1 ' }); assert.ok(old); assert.equal(old.svc, 'in'); assert.equal(old.hack, undefined);
+  assert.equal(R.match('cal', { serial: 'B-2' }), null); assert.equal(R.match('cal', {}), null);
+  R.put('cal', { serial: 'A-1', last: '2026-01-08' }, old.id);
+  assert.equal(rows().length, 1); assert.equal(rows()[0].last, '2026-01-08'); assert.equal(rows()[0].due, undefined); assert.equal(rows()[0].type, 'gauge');
+});
+
+test('one-minute lessons and build the equipment: complete in both languages, every build order can be finished', async () => {
+  const { readFile } = await import('node:fs/promises'); const vm = await import('node:vm');
+  const window = { addEventListener() {} }; const ctx = vm.createContext({ window, console, localStorage: { getItem: () => null } });
+  for (const f of ['cyclops-shorts.js', 'cyclops-build.js']) vm.runInContext(await readFile(new URL(`../${f}`, import.meta.url), 'utf8'), ctx, { filename: f });
+  const two = (p, what) => assert.ok(p.length === 2 && p.every((s) => typeof s === 'string' && s.trim()), what);
+  const LES = window.CYSHORTS.LESSONS; assert.equal(new Set(LES.map((l) => l.id)).size, LES.length);
+  for (const a of ['PT', 'MT', 'UT', 'RT', 'VT', 'APL', 'APVG', 'APE']) assert.ok(LES.some((l) => l.area === a), a);
+  for (const l of LES) {
+    two(l.t, l.id); l.beats.forEach((b) => two(b, l.id)); two(l.q.q, l.id); two(l.q.why, l.id); l.q.o.forEach((o) => two(o, l.id)); assert.ok(l.q.o[l.q.a], l.id);
+    for (const k of [0, 1]) { const words = l.beats.map((b) => b[k]).join(' ').split(/\s+/).length; assert.ok(words >= 50 && words <= 130, `${l.id}: ${words} words is not about a minute`); }
+  }
+  for (const [key, e] of Object.entries(window.CYBUILD.EQUIP)) {
+    const ids = e.parts.map((p) => p.id); assert.equal(new Set(ids).size, ids.length); assert.equal(e.parts[0].needs.length, 0);
+    for (const p of e.parts) { two(p.n, p.id); two(p.f, p.id); two(p.c, p.id); p.needs.forEach((n) => assert.ok(ids.includes(n), `${key}.${p.id} needs ${n}`)); }
+    const done = new Set([ids[0]]); for (let i = 0; i < ids.length; i++) e.parts.forEach((p) => { if (p.needs.every((n) => done.has(n))) done.add(p.id); });
+    assert.equal(done.size, ids.length, `${key} can be built`);
+  }
 });
 
 test('live classroom engine: answers stay hidden until the reveal, fast right answers score more, early end scores asked questions only', async () => {

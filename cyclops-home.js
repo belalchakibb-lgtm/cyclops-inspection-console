@@ -54,6 +54,9 @@
     plant: () => { closeMenu(); if (window.CYPLANT) window.CYPLANT.open(); },
     live: () => { closeMenu(); if (window.CYLIVE) window.CYLIVE.open(); },
     copilot: () => { closeMenu(); if (window.CYCOPILOT) window.CYCOPILOT.open(); },
+    reader: () => { closeMenu(); if (window.CYREADER) window.CYREADER.open(); },
+    shorts: () => { closeMenu(); if (window.CYSHORTS) window.CYSHORTS.open(); },
+    build: () => { closeMenu(); if (window.CYBUILD) window.CYBUILD.open(); },
     ut: () => procedures('UT', '.cyut'), rt: () => procedures('RT', '.cyrt'), mt: () => procedures('MT', '.cymt'), pt: () => procedures('PT', '.cypt'),
     home: () => { closeMenu(); show(); }
   };
@@ -62,7 +65,8 @@
   const MENU = [
     { t: ['Learn', 'Apprendre'], items: [
       ['academy', '🏫', ['CYCLOPS Academy', 'Académie CYCLOPS'], ['5 levels from absolute beginner to professional', '5 niveaux, du débutant absolu au professionnel']],
-      ['basics', '🌱', ['Beginner lessons', 'Leçons débutant'], ['Start here if you know nothing about inspection', 'Commencez ici si vous ne connaissez rien à l’inspection']],
+      ['shorts', '🎬', ['One-minute lessons', 'Leçons d’une minute'], ['Swipe: one idea, one minute, one question', 'Faites défiler : une idée, une minute, une question']],
+      ['basics', '🌱',['Beginner lessons', 'Leçons débutant'], ['Start here if you know nothing about inspection', 'Commencez ici si vous ne connaissez rien à l’inspection']],
       ['cnd', '🎓', ['CND Academy modules', 'Modules Académie CND'], ['30 animated topics: UT, RT, MT, PT, VT', '30 thèmes animés : UT, RT, MT, PT, VT']],
       ['pro', '🎖', ['Professional courses', 'Cours professionnels'], ['Narrated: code requirements, blocks, acceptance criteria', 'Commentés : exigences des codes, blocs, critères d’acceptation']],
       ['teacher', '📚', ['ASME/API AI teacher', 'Formateur IA ASME/API'], ['Lessons, calculators and a final exam on the codes', 'Leçons, calculateurs et examen final sur les codes']],
@@ -84,11 +88,13 @@
       ['work', '🧮', ['Engineering workspace', 'Atelier de calcul'], [NCALC + ' calculators: UT, RT, MT, PT, welding, pressure, lifting, electrical', NCALC + ' calculateurs : UT, RT, MT, PT, soudage, pression, levage, électricité']],
       ['twin', '🏭', ['Digital twins', 'Jumeaux numériques'], ['Vessel, crane, electrical board: hands-on inspections', 'Réservoir, pont roulant, armoire : inspections pratiques']],
       ['defects', '🔬', ['3D defect lab', 'Labo 3D des défauts'], ['Rotate, cut and compare weld defects', 'Tourner, couper et comparer les défauts']],
-      ['lab3d', '🧊', ['3D equipment lab', 'Labo 3D des équipements'], ['Every inspection tool in 3D', 'Chaque outil d’inspection en 3D']]] },
+      ['build', '🧩', ['Build the equipment', 'Monter l’équipement'], ['Take a valve, a hook block and a UT probe apart in 3D, then rebuild them', 'Démontez en 3D un robinet, un moufle et un traducteur UT, puis remontez-les']],
+      ['lab3d', '🧊',['3D equipment lab', 'Labo 3D des équipements'], ['Every inspection tool in 3D', 'Chaque outil d’inspection en 3D']]] },
     { t: ['Field work', 'Terrain'], items: [
       ['tools', '📋', ['Field inspections', 'Inspections terrain'], ['Checklists, photos, indications, reports — works offline', 'Listes, photos, indications, rapports — hors ligne']],
       ['registers', '🗂', ['Field registers', 'Registres terrain'], ['Calibration due dates, staff qualifications, WPS parameter check', 'Échéances d’étalonnage, qualifications du personnel, contrôle des DMOS']],
-      ['ai', '🤖', ['AI assistant', 'Assistant IA'], ['Ask anything, by text or voice, with sources', 'Posez vos questions, à l’écrit ou à la voix, avec sources']],
+      ['reader', '📄', ['Document reader', 'Lecteur de documents'], ['Photo of a certificate, WPS or nameplate: the form fills itself, you check it', 'Photo d’un certificat, d’un DMOS ou d’une plaque : le formulaire se remplit, vous vérifiez']],
+      ['ai', '🤖',['AI assistant', 'Assistant IA'], ['Ask anything, by text or voice, with sources', 'Posez vos questions, à l’écrit ou à la voix, avec sources']],
       ['eye', '👁', ['AI eye: photo diagnosis', 'Œil IA : diagnostic photo'], ['Photo of a weld or corrosion: likely defects, how to confirm, 3D lesson', 'Photo d’une soudure ou de corrosion : défauts probables, comment confirmer, leçon 3D']],
       ['copilot', '🎙', ['Voice co-pilot', 'Copilote vocal'], ['Hands-free: ask out loud, hear the answer', 'Mains libres : demandez à voix haute, écoutez la réponse']],
       ['photo', '📷', ['Photo analysis', 'Analyse de photo'], ['Send a photo of equipment or a defect to the AI', 'Envoyez une photo d’équipement ou de défaut à l’IA']],

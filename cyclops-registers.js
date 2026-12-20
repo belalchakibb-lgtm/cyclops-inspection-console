@@ -128,7 +128,7 @@
 ${k === 'cal' ? `<label class="cyrg-on">${L('Valid on job date', 'Valide à la date du travail')} <input type="date" data-rg-on value="${esc(onDate)}"></label>` : `<button type="button" data-rg-view="${view === 'list' ? 'matrix' : 'list'}">${view === 'list' ? '▦ ' + L('People × methods', 'Personnes × méthodes') : '☰ ' + L('List', 'Liste')}</button>`}
 <button type="button" class="cyrg-go" data-rg-add>＋ ${L('Add', 'Ajouter')}</button></div>${jobCheck}
 ${k === 'qual' && view === 'matrix' ? matrixHtml(all) : shown.length ? `<div class="cyrg-scroll"><table class="cyrg-table"><thead><tr>${R.head.map((h) => `<th>${esc(T(h))}</th>`).join('')}<th>${L('Status', 'État')}</th><th></th></tr></thead><tbody>${shown.map((r) => { const st = R.status(r); return `<tr><td>${R.cols(r).map((c) => esc(c || '—')).join('</td><td>')}</td><td><span class="cyrg-st ${STATUS_CLS[st[0]]}">${esc(st[1])}</span></td><td><button type="button" data-rg-edit="${esc(r.id)}" aria-label="${esc(L('Edit', 'Modifier'))}">✎</button></td></tr>`; }).join('')}</tbody></table></div>` : `<p class="cyrg-empty">${all.length ? L('Nothing matches.', 'Aucun résultat.') : L('Empty register: add the first entry, or restore a backup.', 'Registre vide : ajoutez une première ligne ou restaurez une sauvegarde.')}</p>`}
-<div class="cyrg-btns cyrg-io"><button type="button" data-rg-csv>⬇ CSV (Excel)</button><button type="button" data-rg-backup>⬇ ${L('Backup (JSON)', 'Sauvegarde (JSON)')}</button><button type="button" data-rg-restore>⬆ ${L('Restore / merge a backup', 'Restaurer / fusionner une sauvegarde')}</button><button type="button" data-rg-print>🖨 ${L('Print', 'Imprimer')}</button><input type="file" accept=".json,application/json" data-rg-file hidden></div>
+<div class="cyrg-btns cyrg-io"><button type="button" data-rg-csv>⬇ CSV (Excel)</button><button type="button" data-rg-backup>⬇ ${L('Backup (JSON)', 'Sauvegarde (JSON)')}</button><button type="button" data-rg-restore>⬆ ${L('Restore / merge a backup', 'Restaurer / fusionner une sauvegarde')}</button>${window.CYREADER ? `<button type="button" data-rg-read>📄 ${L('Read a certificate (photo)', 'Lire un certificat (photo)')}</button>` : ''}<button type="button" data-rg-print>🖨 ${L('Print', 'Imprimer')}</button><input type="file" accept=".json,application/json" data-rg-file hidden></div>
 <p class="cyrg-hint">${L('Saved only on this device. Export a backup to keep a copy or to move the register to another device. Intervals and limits come from your procedures and certificates.', 'Enregistré uniquement sur cet appareil. Exportez une sauvegarde pour garder une copie ou transférer le registre. Périodicités et limites viennent de vos procédures et certificats.')}</p>`;
   }
 
@@ -229,6 +229,7 @@ ${saved.length ? `<h3>${L('Saved checks', 'Contrôles enregistrés')}</h3><ul cl
     if ('rgCsv' in d) return csv(tab);
     if ('rgBackup' in d) return backup(tab);
     if ('rgRestore' in d) { const i = ui.body.querySelector('[data-rg-file]'); if (i) i.click(); return; }
+    if ('rgRead' in d) return window.CYREADER.open(tab);
     if ('rgPrint' in d) return printNow();
     if ('wpAddpass' in d) { const last = wps.passes[wps.passes.length - 1] || {}; wps.passes.push({ n: String(wps.passes.length + 1), i: '', u: '', v: '', len: '', time: '', pre: '', inter: last.inter || '' }); return draw(); }
     if (d.wpDelpass) { wps.passes.splice(Number(d.wpDelpass), 1); if (!wps.passes.length) wps.passes.push({ n: '1' }); return draw(); }
@@ -292,5 +293,16 @@ html.field .cyrg-table td.ok { background: #d9f3e6; } html.field .cyrg-table td.
   function alerts() { return { cal: rows('cal').filter((r) => REGS.cal.status(r)[0] === 'over').length, qual: rows('qual').filter((r) => REGS.qual.status(r)[0] === 'over').length }; }
   const sw = document.getElementById('lang'); if (sw) sw.addEventListener('change', () => { if (ui) draw(); });
   if (window.CYLAB) window.CYLAB.register({ icon: '🗂', available: () => true, open: () => open('cal'), title: () => L('Field registers', 'Registres terrain'), desc: () => L('Calibration register, staff qualifications and WPS parameter check — real tools, saved on this device.', 'Registre d’étalonnage, qualifications du personnel et contrôle des paramètres du DMOS — outils réels, enregistrés sur l’appareil.') });
-  window.CYREG = { open, alerts, REGS, heat, addMonths };
+  // for the document reader: find the same instrument / certificate, add or update one entry, prefill a WPS check
+  const same = (a, b) => Boolean(a && b) && String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+  function match(k, v) { return rows(k).find((r) => (k === 'cal' ? (v.serial && r.serial ? same(r.serial, v.serial) : same(r.ref, v.ref)) : same(r.name, v.name) && same(r.method, v.method) && (!v.scheme || !r.scheme || same(r.scheme, v.scheme)))) || null; }
+  function put(k, v, id) {
+    const list = rows(k), old = id && list.find((r) => r.id === id), c = {};
+    REGS[k].fields.forEach((fd) => { if (v[fd.k] != null && v[fd.k] !== '') c[fd.k] = String(v[fd.k]).slice(0, 500); });
+    // a new calibration date makes the old typed due date wrong: drop it unless the new certificate prints one
+    if (old) { if (k === 'cal' && c.last && c.last !== old.last && !c.due) delete old.due; Object.assign(old, c); } else list.push({ ...(k === 'cal' ? { svc: 'in' } : {}), ...c, id: uid() });
+    return save(REGS[k].key, list);
+  }
+  function loadWps(v) { wps = blankWps(); for (const k of ['name', 'process', 'imin', 'imax', 'umin', 'umax', 'vmin', 'vmax', 'qmin', 'qmax', 'pre', 'inter']) if (v[k]) wps[k] = String(v[k]); }
+  window.CYREG = { open, alerts, REGS, heat, addMonths, match, put, loadWps };
 }());

@@ -8,7 +8,7 @@ import { appScripts } from '../app-files.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const scripts = appScripts(readFileSync(join(root, 'index.html'), 'utf8'));
-const files = ['server.mjs', 'kb.mjs', 'app-files.mjs', 'accounts-store.mjs', 'classroom.mjs', 'training-store.mjs', 'audit-store.mjs', ...scripts, 'sw.js'];
+const files = ['server.mjs', 'kb.mjs', 'app-files.mjs', 'accounts-store.mjs', 'classroom.mjs', 'training-store.mjs', 'audit-store.mjs', 'doc-reader.mjs', ...scripts, 'sw.js'];
 
 let failed = 0;
 for (const file of files) {

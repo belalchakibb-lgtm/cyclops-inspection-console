@@ -10,6 +10,7 @@ import { buildKnowledgeBase, detectMethod, METHODS, publicSource, retrieve } fro
 import { cleanEvent, memoryStore, sqlStore } from './training-store.mjs';
 import { createClassrooms, roomStore } from './classroom.mjs';
 import { auditStore } from './audit-store.mjs';
+import { DOCS, parseDocument, readerPrompt } from './doc-reader.mjs';
 import { appScripts, fillServiceWorker, OFFLINE_EXTRAS } from './app-files.mjs';
 import { accountStore, checkProfile, checkSignup, hashPassword, ROLES as ACCOUNT_ROLES, tempPassword, verifyPassword } from './accounts-store.mjs';
 
@@ -669,8 +670,10 @@ async function answer(request, response, session) {
   const voice = input.mode === 'voice';
   const oral = input.mode === 'oral' ? Math.min(3, Math.max(1, Math.round(Number(input.level) || 2))) : 0;
   if (eye && !input.image) return json(response, 400, { error: 'Add a photo for the AI eye.' });
+  const reader = input.mode === 'reader';
+  if (reader && (!input.image || !Object.hasOwn(DOCS, String(input.doc)))) return json(response, 400, { error: 'Choose the kind of document and add a photo of it.' });
 
-  const passages = retrieve(kb, question, teacher ? { method: null, lang, limit: 6, prefer: 'STUDY' } : { method, lang, limit: 6 });
+  const passages = reader ? [] : retrieve(kb, question, teacher ? { method: null, lang, limit: 6, prefer: 'STUDY' } : { method, lang, limit: 6 });
   const sources = passages.map((c, i) => ({ ...publicSource(c, i, lang), fullText: c.text }));
   const publicSources = sources.map(({ fullText, ...rest }) => rest);
 
@@ -679,7 +682,7 @@ async function answer(request, response, session) {
   let image;
   try { image = imageBlock(input.image); } catch (error) { return json(response, error.status || 400, { error: error.message }); }
 
-  const system = buildSystemPrompt({ lang, method, sources, image: Boolean(image), teacher, tutorLevel: coach ? 0 : tutorLevel, coachLevel: coach ? tutorLevel : 0, learner, eye, voice, oral });
+  const system = reader ? readerPrompt(input.doc, lang) : buildSystemPrompt({ lang, method, sources, image: Boolean(image), teacher, tutorLevel: coach ? 0 : tutorLevel, coachLevel: coach ? tutorLevel : 0, learner, eye, voice, oral });
   const history = Array.isArray(input.history) ? input.history.slice(-8).flatMap((item) => {
     if (!item || !['user', 'assistant'].includes(item.role) || typeof item.content !== 'string') return [];
     return [{ role: item.role, content: item.content.slice(0, 4_000) }];
@@ -691,7 +694,8 @@ async function answer(request, response, session) {
     const status = result.timedOut ? 504 : 502;
     return json(response, status, { error: result.timedOut ? 'The AI took too long to answer. Try again.' : `The AI is temporarily unavailable (${result.reason}). Offline answers are shown meanwhile.`, sources: publicSources });
   }
-  audit({ event: 'ask', user: session.user, mode: eye ? 'eye' : voice ? 'voice' : oral ? 'oral' : undefined, method, lang, question: question.slice(0, 500), image: Boolean(image), sources: passages.map((p) => `${p.type}:${p.source}`), kbVersion: kb.version, model: result.model, answerChars: result.text.length });
+  audit({ event: 'ask', user: session.user, mode: reader ? `reader:${input.doc}` : eye ? 'eye' : voice ? 'voice' : oral ? 'oral' : undefined, method, lang, question: question.slice(0, 500), image: Boolean(image), sources: passages.map((p) => `${p.type}:${p.source}`), kbVersion: kb.version, model: result.model, answerChars: result.text.length });
+  if (reader) return json(response, 200, { document: parseDocument(result.text, input.doc), model: result.model, provider: result.label, truncated: result.truncated });
   const diagnosis = eye ? parseDiagnosis(result.text) : undefined;
   return json(response, 200, { answer: result.text, diagnosis, model: result.model, provider: result.label, sources: publicSources, kbVersion: kb.version, truncated: result.truncated });
 }
@@ -731,7 +735,14 @@ async function askChain(request) {
   // models in cool-down go last instead of being dropped: if everything failed recently we still try
   candidates = [...candidates.filter((p) => p.coolUntil <= now()), ...candidates.filter((p) => p.coolUntil > now())];
   let reason = '', timedOut = false;
-  for (const p of candidates) {
+  // Often only one model can read photos, so there is nothing to fall back on: when it is busy, wait and ask it again.
+  const busy = request.image ? Array(2).fill(candidates).flat() : [];
+  const busyWaits = [1500, 4000];
+  for (const [n, p] of [...candidates, ...busy].entries()) {
+    if (n >= candidates.length) {
+      if (!/^HTTP (429|5\d\d)$/.test(p.lastError)) continue;
+      if (n % candidates.length === 0) await new Promise((r) => setTimeout(r, busyWaits[n / candidates.length - 1]));
+    }
     const left = requestTimeoutMs - (now() - started);
     if (left < 3000) { timedOut = true; break; }
     try {
