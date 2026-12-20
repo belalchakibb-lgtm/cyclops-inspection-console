@@ -649,8 +649,114 @@ test('NDT academy Level II track: modules in every method, working calculators, 
   const hit = retrieve(kb, 'coil ampere turns formula L/D', { method: 'MT', lang: 'en', limit: 3 });
   assert.ok(hit.some((c) => c.type === 'LEVEL2' && /35 000/.test(c.text)));
   assert.match(publicSource(hit[0], 0, 'en').typeLabel, /Level II/);
-  const [html, sw, server, pkg] = await Promise.all(['../index.html', '../sw.js', '../server.mjs', '../package.json'].map((f) => readFile(new URL(f, import.meta.url), 'utf8')));
-  for (const f of ['cyclops-ndt-l2.js', 'cyclops-ndt-l2b.js']) { assert.ok(html.indexOf(`src="./${f}"`) > html.indexOf('src="./cyclops-ndt-academy.js"'), f); assert.ok(sw.includes(`'/${f}'`), f); assert.ok(server.includes(`['/${f}', '${f}']`), f); assert.ok(pkg.includes(`node --check ${f}`), f); }
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  for (const f of ['cyclops-ndt-l2.js', 'cyclops-ndt-l2b.js']) assert.ok(html.indexOf(`src="./${f}"`) > html.indexOf('src="./cyclops-ndt-academy.js"'), f);
+});
+
+test('one file list: every script tag in index.html is served, kept offline by sw.js, and nothing else is', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { appScripts, fillServiceWorker } = await import('../app-files.mjs');
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const scripts = appScripts(html);
+  assert.ok(scripts.length >= 40 && scripts.includes('cyclops-home.js') && scripts.includes('cyclops-gl.js'), 'scripts read from index.html');
+  const cookie = await asInspector();
+  const sw = await fetch(`${base}/sw.js`, { headers: { cookie } });
+  assert.equal(sw.status, 200);
+  const body = await sw.text();
+  assert.match(body, /const VERSION = 'cyclops-[0-9a-f]{12}';/, 'version is a fingerprint, not the placeholder');
+  for (const f of scripts) {
+    assert.ok(body.includes(`"/${f}"`), `sw.js keeps ${f} offline`);
+    assert.equal((await fetch(`${base}/${f}`, { headers: { cookie }, method: 'HEAD' })).status, 200, `${f} is served`);
+  }
+  assert.ok(body.includes('"/vendor/three.module.min.js"'));
+  // the fingerprint is stable while nothing changes, and the ETag follows it
+  const again = await fetch(`${base}/sw.js`, { headers: { cookie } });
+  assert.equal(again.headers.get('etag'), sw.headers.get('etag'));
+  assert.equal(await again.text(), body);
+  assert.equal((await fetch(`${base}/sw.js`, { headers: { cookie, 'if-none-match': sw.headers.get('etag') } })).status, 304);
+  // a template without its placeholders is refused instead of shipping a stale offline copy
+  assert.throws(() => fillServiceWorker("const VERSION = 'old';", 'abc', []), /placeholders/);
+  // files that are not script tags are still never served
+  assert.equal((await fetch(`${base}/tools/check.mjs`, { headers: { cookie } })).status, 404);
+});
+
+test('audit log in the database: entries are kept, readable, and removed after the retention time', async () => {
+  const { PGlite } = await import('@electric-sql/pglite');
+  const { auditStore } = await import('../audit-store.mjs');
+  const db = new PGlite();
+  try {
+    const query = (text, params) => db.query(text, params);
+    let t = Date.parse('2026-01-01T00:00:00Z');
+    const log = auditStore(query, { days: 30, now: () => t });
+    await log.init(); await log.init(); // safe at every server start
+    await log.add({ event: 'login', user: 'amina' });
+    await log.add({ event: 'ask', user: 'omar', question: "L'acier ; DROP TABLE x", image: false });
+    let { rows } = await db.query('SELECT event, username, details FROM cyclops_audit ORDER BY id');
+    assert.deepEqual(rows.map((r) => [r.event, r.username]), [['login', 'amina'], ['ask', 'omar']]);
+    assert.deepEqual(JSON.parse(rows[1].details), { question: "L'acier ; DROP TABLE x", image: false });
+    t += 31 * 24 * 60 * 60 * 1000;
+    await log.add({ event: 'login-failed', user: 'x' });
+    ({ rows } = await db.query('SELECT event FROM cyclops_audit'));
+    assert.deepEqual(rows.map((r) => r.event), ['login-failed']);
+  } finally { await db.close(); }
+});
+
+test('live classroom survives a server restart: scores, answers and the open question come back from the database', async () => {
+  const { PGlite } = await import('@electric-sql/pglite');
+  const { createClassrooms, roomStore } = await import('../classroom.mjs');
+  const db = new PGlite();
+  try {
+    const query = (text, params) => db.query(text, params);
+    const store = roomStore(query, { delay: 60_000, onError: (e) => { throw e; } });
+    await store.init(); await store.init();
+    let t = Date.now();
+    const waits = [];
+    const make = (s) => createClassrooms({ now: () => t, schedule: (f, ms) => { waits.push({ f, ms }); return waits.length; }, cancel: () => {}, onChange: s.save, onClose: s.remove });
+    const Q = (a) => ({ q: ['Q?', 'Q ?'], o: [['A', 'A'], ['B', 'B']], a, why: ['Because', 'Parce que'] });
+    const before = make(store);
+    const code = before.create('boss', { title: 'UT', course: 'UT', seconds: 20, questions: [Q(1), Q(0)] });
+    before.join('ana', code); before.join('ben', code);
+    before.control('boss', code, 'start');
+    t += 5000; before.answer('ana', code, 0, 1);
+    await store.flush(); // what the server does when Render stops it
+
+    const store2 = roomStore(query, { delay: 60_000 });
+    const after = make(store2);
+    assert.equal(after.has(code), false);
+    assert.equal(after.restore(await store2.load(code)), true);
+    assert.deepEqual(after.view('boss', code).leaderboard, before.view('boss', code).leaderboard);
+    assert.equal(after.view('boss', code).remainingMs, 15_000);
+    assert.equal(waits.at(-1).ms, 15_300, 'only the time that was left');
+    assert.throws(() => after.answer('ana', code, 0, 1), /already answered/);
+    after.answer('ben', code, 0, 0);
+    assert.equal(after.view('ben', code).phase, 'reveal');
+    // closing the class removes its copy, and an unknown code gives nothing
+    after.control('boss', code, 'end'); after.control('boss', code, 'end');
+    await store2.flush();
+    assert.equal(await store2.load(code), null);
+    assert.equal(after.restore(null), false);
+  } finally { await db.close(); }
+});
+
+test('security headers: strict content policy on pages and files, Brotli when the browser accepts it', async () => {
+  const cookie = await asInspector();
+  for (const path of ['/', '/login', '/cyclops-home.js', '/api/health']) {
+    const r = await fetch(`${base}${path}`, { headers: { cookie }, redirect: 'manual' });
+    const csp = r.headers.get('content-security-policy') || '';
+    assert.match(csp, /default-src 'self'/, path);
+    assert.match(csp, /connect-src 'self'/, path);
+    assert.match(csp, /frame-ancestors 'none'/, path);
+    assert.match(csp, /object-src 'none'/, path);
+  }
+  // HSTS only in production (the test server is plain local http)
+  assert.equal((await fetch(`${base}/login`)).headers.get('strict-transport-security'), null);
+  const { request } = await import('node:http');
+  const encodingOf = (accept) => new Promise((resolve, reject) => {
+    request(`${base}/cyclops-home.js`, { headers: { cookie, 'accept-encoding': accept } }, (res) => { res.resume(); res.on('end', () => resolve(res.headers['content-encoding'] || 'none')); }).on('error', reject).end();
+  });
+  assert.equal(await encodingOf('gzip, deflate, br'), 'br');
+  assert.equal(await encodingOf('gzip'), 'gzip');
+  assert.equal(await encodingOf('identity'), 'none');
 });
 
 test('simulator results reach the training records: "sim" events per department, best score in the summary', async () => {

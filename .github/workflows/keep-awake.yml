@@ -1,0 +1,26 @@
+# Keeps the live CYCLOPS site awake. The free Render plan puts the server to sleep after 15 minutes without a visit,
+# and the next person then waits about a minute for it to wake up. A tiny health check every 10 minutes stops that.
+# Free: the repository is public, and one always-on free service (about 744 hours a month) fits in Render's 750 free
+# hours. To stop it: Actions > Keep CYCLOPS awake > "..." > Disable workflow.
+name: Keep CYCLOPS awake
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Health check
+        run: |
+          for i in 1 2 3; do
+            if curl -fsS --max-time 90 https://cyclopsaqcs.onrender.com/api/health; then echo; exit 0; fi
+            sleep 10
+          done
+          echo "CYCLOPS did not answer the health check."
+          exit 1

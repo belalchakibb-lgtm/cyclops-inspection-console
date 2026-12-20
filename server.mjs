@@ -3,12 +3,14 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { appendFile, mkdir, readFile, stat } from 'node:fs/promises';
 import { extname, join } from 'node:path';
-import { gzipSync } from 'node:zlib';
+import { brotliCompress, constants as zlibConstants, gzip as gzipCb } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { parseEnv } from 'node:util';
+import { parseEnv, promisify } from 'node:util';
 import { buildKnowledgeBase, detectMethod, METHODS, publicSource, retrieve } from './kb.mjs';
 import { cleanEvent, memoryStore, sqlStore } from './training-store.mjs';
-import { createClassrooms } from './classroom.mjs';
+import { createClassrooms, roomStore } from './classroom.mjs';
+import { auditStore } from './audit-store.mjs';
+import { appScripts, fillServiceWorker, OFFLINE_EXTRAS } from './app-files.mjs';
 import { accountStore, checkProfile, checkSignup, hashPassword, ROLES as ACCOUNT_ROLES, tempPassword, verifyPassword } from './accounts-store.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
@@ -53,12 +55,13 @@ const auditFile = join(root, 'data', 'audit.jsonl');
 const sessionLifetimeSeconds = 12 * 60 * 60;
 
 // ---------- Static files: only these are ever served ----------
+// The app's scripts are listed in ONE place: the <script src="./…"> tags of index.html (see app-files.mjs).
+// Adding a module = adding its script tag to index.html, nothing else.
+const APP_SCRIPTS = appScripts(readFileSync(join(root, 'index.html'), 'utf8'));
 const PUBLIC_FILES = new Map([
   ['/', 'index.html'], ['/index.html', 'index.html'], ['/login', 'login.html'], ['/login.html', 'login.html'],
-  ['/cyclops-procs.js', 'cyclops-procs.js'], ['/cyclops-courses.js', 'cyclops-courses.js'], ['/cyclops3D.js', 'cyclops3D.js'],
-  ['/cyclops-quiz.js', 'cyclops-quiz.js'], ['/cyclops-tools.js', 'cyclops-tools.js'], ['/cyclops-field.css', 'cyclops-field.css'],
-  ['/cyclops-utsim.js', 'cyclops-utsim.js'], ['/cyclops-rtsim.js', 'cyclops-rtsim.js'],
-  ['/cyclops-gl.js', 'cyclops-gl.js'], ['/cyclops-study.js', 'cyclops-study.js'], ['/cyclops-academy.js', 'cyclops-academy.js'], ['/cyclops-ndt-academy.js', 'cyclops-ndt-academy.js'], ['/cyclops-ndt-l2.js', 'cyclops-ndt-l2.js'], ['/cyclops-ndt-l2b.js', 'cyclops-ndt-l2b.js'], ['/cyclops-surfsim.js', 'cyclops-surfsim.js'], ['/cyclops-challenges.js', 'cyclops-challenges.js'], ['/cyclops-scenarios.js', 'cyclops-scenarios.js'], ['/cyclops-insight.js', 'cyclops-insight.js'], ['/cyclops-lab.js', 'cyclops-lab.js'], ['/cyclops-workspace.js', 'cyclops-workspace.js'], ['/cyclops-workspace-plus.js', 'cyclops-workspace-plus.js'], ['/cyclops-exams.js', 'cyclops-exams.js'], ['/cyclops-registers.js', 'cyclops-registers.js'], ['/cyclops-hydro.js', 'cyclops-hydro.js'], ['/cyclops-twin.js', 'cyclops-twin.js'], ['/cyclops-defects3d.js', 'cyclops-defects3d.js'], ['/cyclops-home.js', 'cyclops-home.js'], ['/cyclops-guide.js', 'cyclops-guide.js'], ['/cyclops-procourse.js', 'cyclops-procourse.js'], ['/cyclops-procourse-utrt.js', 'cyclops-procourse-utrt.js'], ['/cyclops-procourse-equip.js', 'cyclops-procourse-equip.js'], ['/cyclops-procourse-surf.js', 'cyclops-procourse-surf.js'], ['/cyclops-voice.js', 'cyclops-voice.js'], ['/cyclops-film.js', 'cyclops-film.js'], ['/cyclops-film-scenes.js', 'cyclops-film-scenes.js'], ['/cyclops-training.js', 'cyclops-training.js'], ['/cyclops-dm-data.js', 'cyclops-dm-data.js'], ['/cyclops-dm-data2.js', 'cyclops-dm-data2.js'], ['/cyclops-dmlab.js', 'cyclops-dmlab.js'], ['/cyclops-search.js', 'cyclops-search.js'], ['/cyclops-eye.js', 'cyclops-eye.js'], ['/cyclops-live.js', 'cyclops-live.js'], ['/cyclops-copilot.js', 'cyclops-copilot.js'], ['/cyclops-accounts.js', 'cyclops-accounts.js'], ['/cyclops-plant.js', 'cyclops-plant.js'], ['/cyclops-inspect.js', 'cyclops-inspect.js'], ['/guide/manifest.json', 'guide/manifest.json'],['/vendor/three.module.min.js', 'vendor/three.module.min.js'], 
+  ...APP_SCRIPTS.map((f) => [`/${f}`, f]),
+  ['/cyclops-field.css', 'cyclops-field.css'], ['/guide/manifest.json', 'guide/manifest.json'], ['/vendor/three.module.min.js', 'vendor/three.module.min.js'],
   ['/manifest.webmanifest', 'manifest.webmanifest'], ['/sw.js', 'sw.js'],
   ['/icons/icon-192.png', 'icons/icon-192.png'], ['/icons/icon-512.png', 'icons/icon-512.png'], ['/icons/icon.svg', 'icons/icon.svg'],
   ['/download', 'download.html'], ['/download.html', 'download.html'], ['/icons/download-qr.svg', 'icons/download-qr.svg'],
@@ -71,11 +74,23 @@ const mimeTypes = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json; charset=utf-8'
 };
+// Content-Security-Policy: everything CYCLOPS uses comes from this server, so the browser refuses scripts, styles,
+// images or connections from anywhere else. Even if a hostile text ever got into a page, it could not load an outside
+// script or send data away. Inline scripts and styles are still allowed because the pages are written that way;
+// blob: and data: are the photos and canvases the app makes itself.
+const CSP = [
+  "default-src 'self'", "script-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:", "media-src 'self' data: blob:", "font-src 'self' data:", "connect-src 'self'",
+  "worker-src 'self' blob:", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'"
+].join('; ');
 const securityHeaders = {
+  'Content-Security-Policy': CSP,
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'same-origin',
-  'Permissions-Policy': 'geolocation=(), microphone=(self), camera=(self)' // voice co-pilot and photo capture, this site only
+  'Permissions-Policy': 'geolocation=(), microphone=(self), camera=(self)', // voice co-pilot and photo capture, this site only
+  // HTTPS only, remembered by the browser for a year. Production only: the local server is plain http.
+  ...(process.env.NODE_ENV === 'production' ? { 'Strict-Transport-Security': 'max-age=31536000' } : {})
 };
 
 // ---------- Users ----------
@@ -154,6 +169,10 @@ let trainingProblem = '';
 // Self-service accounts ("Create an account"): need the database, so accounts survive restarts.
 // ACCOUNTS_STORE=memory is for tests and local trials only. Sign-up stays closed without either.
 let accounts = null;
+// Audit log and copies of the open live classes: in the database when there is one, because Render wipes the disk
+// at every restart. Without a database the audit log stays in data/audit.jsonl and classes stay in memory only.
+let auditLog = null;
+let savedRooms = null;
 if (!setupProblem && process.env.DATABASE_URL) {
   try {
     const { default: pg } = await import('pg');
@@ -163,8 +182,11 @@ if (!setupProblem && process.env.DATABASE_URL) {
     training = sqlStore(query);
     await training.init();
     if (authConfigured && process.env.ALLOW_SIGNUP !== 'off') { accounts = accountStore(query); await accounts.init(); }
+    if (auditEnabled) { auditLog = auditStore(query, { days: process.env.AUDIT_DAYS || 180 }); await auditLog.init(); }
+    savedRooms = roomStore(query, { onError: (error) => console.error('Live class copy not saved:', error.code || error.message) });
+    await savedRooms.init();
   } catch (error) {
-    training = null; accounts = null;
+    training = null; accounts = null; auditLog = null; savedRooms = null;
     trainingProblem = 'The training database could not be reached. Check DATABASE_URL.';
     console.error(`${trainingProblem} (${error.code || error.name || 'error'})`); // never the connection string
   }
@@ -261,6 +283,9 @@ function imageBlock(image) {
 
 async function audit(entry) {
   if (!auditEnabled) return;
+  if (auditLog) {
+    try { return await auditLog.add(entry); } catch (error) { console.warn('Audit log not saved in the database, using the file:', error.code || error.message); }
+  }
   try {
     await mkdir(join(root, 'data'), { recursive: true });
     await appendFile(auditFile, `${JSON.stringify({ at: new Date().toISOString(), ...entry })}\n`);
@@ -563,6 +588,8 @@ async function trainingSummary(request, response, session) {
 
 // ---------- Live classroom ----------
 const classrooms = createClassrooms({
+  onChange: (code, take) => { if (savedRooms) savedRooms.save(code, take); },
+  onClose: (code) => { if (savedRooms) savedRooms.remove(code); },
   onFinish: ({ course, results }) => {
     // A live quiz on one course counts as an exam attempt in the training dashboard.
     if (!training || !course) return;
@@ -573,12 +600,21 @@ const classrooms = createClassrooms({
   }
 });
 
+// After a restart the class is read back the first time someone uses its code. Not at start-up: during a Render
+// deploy the new server starts while the old one is still running the class.
+async function bringBackRoom(code) {
+  const key = String(code || '').trim();
+  if (!savedRooms || !/^\d{6}$/.test(key) || classrooms.has(key)) return;
+  try { classrooms.restore(await savedRooms.load(key)); } catch (error) { console.error('Live class not read back:', error.code || error.message); }
+}
+
 async function classAction(request, response, session) {
   if (request.method !== 'POST') return json(response, 405, { error: 'Use POST.' });
   if (!sameOrigin(request)) return json(response, 403, { error: 'Request origin is not allowed.' });
   if (rateLimited('class', `user:${session.user}`)) return json(response, 429, { error: 'Too many requests. Wait a few seconds.' });
   let input;
   try { input = await readJson(request, 200_000); } catch (error) { return json(response, error.status || 400, { error: error.message }); }
+  if (input.action !== 'create') await bringBackRoom(input.code);
   try {
     switch (input.action) {
       case 'create':
@@ -597,8 +633,10 @@ async function classAction(request, response, session) {
 const classroomsHas = (code) => { try { classrooms.view('', code); return true; } catch { return false; } };
 
 // Live updates for one class (Server-Sent Events). Falls back to GET /api/class/state polling in the app.
-function classStream(request, response, session, url) {
+async function classStream(request, response, session, url) {
   const code = url.searchParams.get('code');
+  await bringBackRoom(code);
+  if (response.destroyed) return; // the phone left while the class was being read back
   if (url.pathname === '/api/class/state') {
     try { return json(response, 200, classrooms.view(session.user, code)); } catch (error) { return json(response, error.status || 500, { error: error.message }); }
   }
@@ -608,7 +646,7 @@ function classStream(request, response, session, url) {
   const listener = { user: session.user, send: (v) => response.write(`data: ${JSON.stringify(v)}\n\n`), end: () => response.end() };
   const stop = classrooms.subscribe(code, listener);
   const beat = setInterval(() => response.write(': keep-alive\n\n'), 20_000);
-  request.on('close', () => { clearInterval(beat); stop(); });
+  response.on('close', () => { clearInterval(beat); stop(); });
 }
 
 async function answer(request, response, session) {
@@ -727,33 +765,66 @@ async function checkAi() {
   return aiCheck.pending;
 }
 
-const gzipCache = new Map();
+// ---------- Offline copy version ----------
+// The service worker's version is a fingerprint of every file it keeps, so phones pick up a change by themselves:
+// nobody has to remember to bump a number. Worked out again only when a file's size or date changes.
+const OFFLINE_FILES = ['index.html', ...APP_SCRIPTS, ...OFFLINE_EXTRAS];
+let offlineVersion = { signature: '', value: '' };
+async function appVersion() {
+  const infos = await Promise.all(OFFLINE_FILES.map((f) => stat(join(root, f)).then((s) => `${f}:${s.size}:${Math.floor(s.mtimeMs)}`, () => `${f}:missing`)));
+  const signature = infos.join('|');
+  if (signature !== offlineVersion.signature) {
+    const hash = createHash('sha256');
+    for (const f of OFFLINE_FILES) { hash.update(f); try { hash.update(await readFile(join(root, f))); } catch { hash.update('missing'); } }
+    offlineVersion = { signature, value: hash.digest('hex').slice(0, 12) };
+  }
+  return offlineVersion.value;
+}
+
+// Text files are sent compressed: Brotli when the browser accepts it (about 6 % smaller than gzip here), gzip otherwise.
+// The compressed copy is kept until the file changes. Compression runs off the main thread.
+const brotli = promisify(brotliCompress);
+const gzip = promisify(gzipCb);
+const compressedCache = new Map();
+async function sendBody(request, response, { key, etag, type, headers, read }) {
+  const accepts = String(request.headers['accept-encoding'] || '');
+  const encoding = /^(text\/|application\/(json|manifest|javascript))|svg/.test(type) ? (/\bbr\b/.test(accepts) ? 'br' : /\bgzip\b/.test(accepts) ? 'gzip' : null) : null;
+  if (!encoding) {
+    response.writeHead(200, headers);
+    return response.end(request.method === 'HEAD' ? undefined : await read());
+  }
+  const cacheKey = `${encoding}:${key}`;
+  let hit = compressedCache.get(cacheKey);
+  if (!hit || hit.etag !== etag) {
+    const raw = Buffer.from(await read());
+    const body = encoding === 'br'
+      ? await brotli(raw, { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 9, [zlibConstants.BROTLI_PARAM_SIZE_HINT]: raw.length } })
+      : await gzip(raw, { level: 6 });
+    hit = { etag, body };
+    compressedCache.set(cacheKey, hit);
+  }
+  response.writeHead(200, { ...headers, 'Content-Encoding': encoding, 'Content-Length': hit.body.length });
+  return response.end(request.method === 'HEAD' ? undefined : hit.body);
+}
+
 async function serveFile(request, response, file) {
   try {
     const path = join(root, file);
     const info = await stat(path);
     if (!info.isFile()) return json(response, 404, { error: 'Not found.' });
     const type = mimeTypes[extname(file).toLowerCase()] || 'application/octet-stream';
-    const etag = '"' + info.size.toString(36) + '-' + Math.floor(info.mtimeMs).toString(36) + '"';
+    const isWorker = file === 'sw.js';
+    const version = isWorker ? await appVersion() : '';
+    const etag = '"' + info.size.toString(36) + '-' + Math.floor(info.mtimeMs).toString(36) + (version ? '-' + version : '') + '"';
     const headers = { 'Content-Type': type, 'Cache-Control': 'no-cache', ETag: etag, Vary: 'Accept-Encoding', ...securityHeaders };
-    if (file === 'sw.js') headers['Service-Worker-Allowed'] = '/';
+    if (isWorker) headers['Service-Worker-Allowed'] = '/';
     // unchanged since the browser's copy: answer 304 with no body
     if (request.headers['if-none-match'] === etag) { response.writeHead(304, headers); return response.end(); }
-    // text files are sent gzip-compressed (about 4x smaller); the compressed copy is kept until the file changes
-    const gzip = /^(text\/|application\/(json|manifest))|svg/.test(type) && /\bgzip\b/.test(String(request.headers['accept-encoding'] || ''));
-    if (gzip) {
-      let hit = gzipCache.get(path);
-      if (!hit || hit.etag !== etag) { hit = { etag, body: gzipSync(await readFile(path), { level: 6 }) }; gzipCache.set(path, hit); }
-      headers['Content-Encoding'] = 'gzip';
-      headers['Content-Length'] = hit.body.length;
-      response.writeHead(200, headers);
-      return response.end(request.method === 'HEAD' ? undefined : hit.body);
-    }
-    response.writeHead(200, headers);
-    if (request.method === 'HEAD') return response.end();
-    response.end(await readFile(path));
+    const read = isWorker ? async () => fillServiceWorker(await readFile(path, 'utf8'), version, APP_SCRIPTS.concat(OFFLINE_EXTRAS)) : () => readFile(path);
+    return await sendBody(request, response, { key: path, etag, type, headers, read });
   } catch {
-    json(response, 404, { error: 'Not found.' });
+    if (!response.headersSent) json(response, 404, { error: 'Not found.' });
+    else response.destroy();
   }
 }
 
@@ -807,13 +878,15 @@ export async function serve(request, response) {
   if (!['GET', 'HEAD'].includes(request.method)) return json(response, 405, { error: 'Method not allowed.' });
   if (!file) return json(response, 404, { error: 'Not found.' });
   if (file === 'login.html' && session && authConfigured) {
-    response.writeHead(302, { Location: '/', 'Cache-Control': 'no-store' });
+    response.writeHead(302, { Location: '/', 'Cache-Control': 'no-store', ...securityHeaders });
     return response.end();
   }
   return serveFile(request, response, file);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  // Render sends SIGTERM before it stops the server: write the last state of the open classes first.
+  if (savedRooms) process.once('SIGTERM', () => { Promise.race([savedRooms.flush(), new Promise((r) => setTimeout(r, 5000))]).finally(() => process.exit(0)); });
   createServer((request, response) => {
     serve(request, response).catch((error) => {
       console.error('Unexpected server error:', error && error.message);

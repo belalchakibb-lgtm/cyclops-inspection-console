@@ -1,5 +1,6 @@
 // CYCLOPS live classroom: a trainer runs a quiz on the projector, trainees answer on their phones.
-// Rooms live in memory on the single server (a class lasts minutes, not days). The right answer of a
+// Rooms live in memory on the single server (a class lasts minutes, not days). With a database, a copy of each
+// open room is also kept there (roomStore), so a class continues after a server restart. The right answer of a
 // question is never sent to players before it is revealed. Training only, never a certification.
 
 const MAX_ROOMS = 40;
@@ -26,8 +27,28 @@ export function cleanQuestions(list) {
   return out;
 }
 
-export function createClassrooms({ now = () => Date.now(), onFinish = () => {}, schedule = setTimeout, cancel = clearTimeout } = {}) {
+// onChange(code, snapshot) and onClose(code) let the server keep a copy of each open room; snapshot() gives plain data.
+export function createClassrooms({ now = () => Date.now(), onFinish = () => {}, onChange = () => {}, onClose = () => {}, schedule = setTimeout, cancel = clearTimeout } = {}) {
   const rooms = new Map();
+
+  function snapshot(room) {
+    const { code, host, title, course, seconds, questions, phase, index, qStart, touched, finished } = room;
+    return { code, host, title, course, seconds, questions, phase, index, qStart, touched, finished, players: [...room.players].map(([user, p]) => [user, { score: p.score, correct: p.correct, answers: [...p.answers] }]) };
+  }
+
+  // Puts a saved room back. A question still open gets only the time it had left.
+  function restore(saved) {
+    if (!saved || !saved.code || rooms.has(saved.code) || now() - saved.touched > ROOM_TTL_MS) return false;
+    const room = { ...saved, players: new Map(saved.players.map(([user, p]) => [user, { score: p.score, correct: p.correct, answers: new Map(p.answers) }])), listeners: new Set(), timer: null };
+    rooms.set(room.code, room);
+    if (room.phase === 'question') armReveal(room, Math.max(0, room.seconds * 1000 + 300 - (now() - room.qStart)));
+    return true;
+  }
+
+  function armReveal(room, ms) {
+    cancel(room.timer);
+    room.timer = schedule(() => { if (rooms.has(room.code)) reveal(room); }, ms);
+  }
 
   function newCode() {
     for (let i = 0; i < 50; i++) {
@@ -47,6 +68,7 @@ export function createClassrooms({ now = () => Date.now(), onFinish = () => {}, 
     for (const l of room.listeners) { try { l.end(); } catch { /* already gone */ } }
     room.listeners.clear();
     rooms.delete(room.code);
+    onClose(room.code);
   }
 
   function get(code) {
@@ -68,6 +90,7 @@ export function createClassrooms({ now = () => Date.now(), onFinish = () => {}, 
       phase: 'lobby', index: -1, qStart: 0, players: new Map(), listeners: new Set(), timer: null, touched: now(), finished: false
     };
     rooms.set(room.code, room);
+    onChange(room.code, () => snapshot(room));
     return room.code;
   }
 
@@ -110,8 +133,7 @@ export function createClassrooms({ now = () => Date.now(), onFinish = () => {}, 
 
   function startQuestion(room, index) {
     room.index = index; room.phase = 'question'; room.qStart = now();
-    cancel(room.timer);
-    room.timer = schedule(() => { if (rooms.has(room.code)) reveal(room); }, room.seconds * 1000 + 300);
+    armReveal(room, room.seconds * 1000 + 300);
     push(room);
   }
 
@@ -177,8 +199,46 @@ export function createClassrooms({ now = () => Date.now(), onFinish = () => {}, 
 
   function push(room) {
     room.touched = now();
+    onChange(room.code, () => snapshot(room));
     for (const l of room.listeners) { try { l.send(view(l.user, room.code)); } catch { room.listeners.delete(l); } }
   }
 
-  return { create, join, answer, control, view, subscribe, size: () => rooms.size };
+  return { create, join, answer, control, view, subscribe, restore, has: (code) => rooms.has(String(code || '').trim()), size: () => rooms.size };
+}
+
+// Copies of the open rooms in the database. query: a function like pg's (text, params) => { rows }.
+// Changes are grouped (at most one write per room and per `delay`), in order, and a failed write never stops a class.
+export function roomStore(query, { delay = 1000, onError = () => {} } = {}) {
+  const pending = new Map(); // code -> { take, timer }
+  let chain = Promise.resolve();
+  const run = (job) => { chain = chain.then(job).catch(onError); return chain; };
+  function write(code) {
+    const entry = pending.get(code);
+    if (!entry) return chain;
+    clearTimeout(entry.timer);
+    pending.delete(code);
+    const state = JSON.stringify(entry.take());
+    return run(() => query('INSERT INTO cyclops_rooms (code, state, touched) VALUES ($1, $2, now()) ON CONFLICT (code) DO UPDATE SET state = EXCLUDED.state, touched = now()', [code, state]));
+  }
+  return {
+    async init() {
+      await query('CREATE TABLE IF NOT EXISTS cyclops_rooms (code TEXT PRIMARY KEY, state TEXT NOT NULL, touched TIMESTAMPTZ NOT NULL DEFAULT now())');
+      await query("DELETE FROM cyclops_rooms WHERE touched < now() - interval '4 hours'");
+    },
+    save(code, take) {
+      const entry = pending.get(code);
+      if (entry) { entry.take = take; return; }
+      pending.set(code, { take, timer: setTimeout(() => write(code), delay) });
+    },
+    remove(code) {
+      const entry = pending.get(code);
+      if (entry) { clearTimeout(entry.timer); pending.delete(code); }
+      return run(() => query('DELETE FROM cyclops_rooms WHERE code = $1', [code]));
+    },
+    async load(code) {
+      const { rows } = await query('SELECT state FROM cyclops_rooms WHERE code = $1', [code]);
+      return rows.length ? JSON.parse(rows[0].state) : null;
+    },
+    flush() { for (const code of [...pending.keys()]) write(code); return chain; }
+  };
 }

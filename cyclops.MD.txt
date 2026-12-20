@@ -1187,4 +1187,5 @@ Sauvegarde des fichiers d'origine : _backup-2026-11-03/
 4. Intégrer l'app de calcul UT existante comme module UT de CYCLOPS.
 5. Quiz : générer les questions depuis la base documentaire et suivre les scores par utilisateur.
 6. Découper cyclops3D.js (moteur 3D / assistant / cours) en modules séparés.
-7. Sur Render (offre gratuite), data/audit.jsonl est effacé à chaque redémarrage : prévoir un stockage persistant si l'audit doit être conservé.
+7. Sur Render (offre gratuite), data/audit.jsonl est effacé à chaque redémarrage. Avec DATABASE_URL, l'audit va dans la table cyclops_audit (180 jours, réglable : AUDIT_DAYS) et une classe en direct continue après un redémarrage.
+8. Ajouter un module = ajouter sa balise <script> dans index.html, rien d'autre : le serveur, le cache hors ligne et npm run check lisent cette liste (app-files.mjs). La version du cache hors ligne se calcule toute seule.
