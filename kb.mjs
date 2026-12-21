@@ -26,6 +26,7 @@ const DM_FILES = ['cyclops-dm-data.js', 'cyclops-dm-data2.js', 'cyclops-dmlab.js
 const COURSE_FILES = ['cyclops-procourse.js', 'cyclops-procourse-utrt.js', 'cyclops-procourse-equip.js', 'cyclops-procourse-surf.js'];
 const COURSE_STATUS = {
   checked: { en: 'cross-checked with public sources, not the paid code text', fr: 'recoupé avec des sources publiques, pas le texte payant du code' },
+  law: { en: 'read in the official text, check for later changes', fr: 'lu dans le texte officiel, vérifier les modifications ultérieures' },
   verify: { en: 'from training knowledge, to verify in the code', fr: 'issu de connaissances de formation, à vérifier dans le code' }
 };
 
@@ -178,6 +179,7 @@ export async function buildKnowledgeBase(root) {
         const status = COURSE_STATUS[lesson.table.st] || COURSE_STATUS.verify;
         add({ ...base, revision: `${status[lang]} — ${cell(lesson.table.src)}`, text: [lesson.table.head, ...lesson.table.rows].map((r) => r.map(cell).join(' | ')).join('\n') });
       }
+      if (lesson.facts) add({ ...base, method: lesson.area || base.method, revision: COURSE_STATUS.law[lang], text: lesson.facts[i] });
       if (lesson.example) add({ ...base, text: `${lesson.example.t[i]}. ${lesson.example.s.map((x) => x[i]).join(' ')}` });
       if (lesson.cas) add({ ...base, text: `${lesson.cas.s[i]} ${lesson.cas.q.q[i]} ${cell(lesson.cas.q.o[lesson.cas.q.a])}. ${lesson.cas.q.why[i]}` });
     });

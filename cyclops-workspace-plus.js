@@ -214,7 +214,7 @@
       inputs: [I('P', 'MAWP / PS', 'PMS / PS', 10, 'bar'), I('r', 'Stress ratio (test ÷ design temperature)', 'Rapport des contraintes (essai ÷ calcul)', 1, ''), I('h', 'Water height above the lowest point', 'Hauteur d’eau au-dessus du point bas', 3, 'm')],
       run: ({ P, r, h }) => { const asme = 1.3 * P * r, dz = 1.5 * P, ped = Math.max(1.25 * P * r, 1.43 * P), head = h * 0.0981; return { steps: [
         ['ASME VIII-1 UG-99(b)', '1.3 × MAWP × ratio', `1.3 × ${f(P, 1)} × ${f(r, 2)}`, f(asme, 2) + ' bar'],
-        [L('Algeria, decree 90-245 (as cited)', 'Algérie, décret 90-245 (tel que cité)'), '1.5 × PS', `1.5 × ${f(P, 1)}`, f(dz, 2) + ' bar'],
+        [L('Algeria, decree 21-261 (oil and gas) and 90-245 (as cited)', 'Algérie, décrets 21-261 (hydrocarbures) et 90-245 (tel que cité)'), '1.5 × PS', `1.5 × ${f(P, 1)}`, f(dz, 2) + ' bar'],
         ['PED 2014/68/EU', 'max(1.25 × PS × ratio ; 1.43 × PS)', `max(${f(1.25 * P * r, 2)} ; ${f(1.43 * P, 2)})`, f(ped, 2) + ' bar'],
         [L('Pneumatic test (ASME UG-100)', 'Épreuve pneumatique (ASME UG-100)'), '1.1 × MAWP × ratio', `1.1 × ${f(P, 1)} × ${f(r, 2)}`, f(1.1 * P * r, 2) + ' bar'],
         [L('Static head at the bottom', 'Colonne d’eau en bas'), 'ρ g h = 0.0981 bar per m', `0.0981 × ${f(h, 1)}`, '+' + f(head, 3) + ' bar'],

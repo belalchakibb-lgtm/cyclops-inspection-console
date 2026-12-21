@@ -996,7 +996,7 @@ test('ASME/API lessons: complete in both languages, calculators match the worked
   const window = {}, context = vm.createContext({ window, console });
   for (const f of ['cyclops-study.js', 'cyclops-codes.js']) vm.runInContext(await readFile(new URL('../' + f, import.meta.url), 'utf8'), context);
   const S = window.CYSTUDY, plain = (x) => JSON.parse(JSON.stringify(x));
-  assert.equal(S.lessons.length, 25);
+  assert.equal(S.lessons.length, 29);
   assert.deepEqual(plain(S.lessons.slice(0, 3).map((l) => l.id)), ['intro', 'map', 'b313'], 'the first lessons keep their number: other modules open them by it');
   assert.deepEqual(plain(S.groups.flatMap((g) => g.ids)).sort(), plain(S.lessons.map((l) => l.id)).sort(), 'every lesson is in the list once');
   const pair = (p, where) => assert.ok(p && p.length === 2 && p[0] && p[1], 'both languages: ' + where);
@@ -1004,7 +1004,7 @@ test('ASME/API lessons: complete in both languages, calculators match the worked
   for (const l of S.lessons) {
     pair(l.title, l.id); l.say.forEach((p) => pair(p, l.id + ' say')); l.points.forEach((p) => pair(p, l.id + ' point'));
     question(l.check, l.id); assert.ok(l.quiz.length, l.id + ' has more questions'); l.quiz.forEach((q) => question(q, l.id));
-    if (l.table) { assert.ok(['checked', 'verify'].includes(l.table.st), l.id); pair(l.table.src, l.id); l.table.rows.forEach((r) => assert.equal(r.length, l.table.head.length, l.id + ' table')); }
+    if (l.table) { assert.ok(['checked', 'verify', 'law'].includes(l.table.st), l.id); pair(l.table.src, l.id); l.table.rows.forEach((r) => assert.equal(r.length, l.table.head.length, l.id + ' table')); }
     if (l.cas) { pair(l.cas.s, l.id + ' case'); question(l.cas.q, l.id + ' case'); }
     for (const fr of [false, true]) { const p = S.pic(l.id, fr); assert.match(p, /^<svg[\s\S]+<\/svg>$/, l.id + ' drawing'); assert.doesNotMatch(p, /undefined|NaN/); }
     if (l.tool && !['life', 'formulas'].includes(l.tool)) assert.ok(S.tools[l.tool], l.id + ' calculator');
@@ -1024,11 +1024,17 @@ test('ASME/API lessons: complete in both languages, calculators match the worked
   assert.match(run('int653')[0], /at most 5\.0 years.*at most 10\.0 years.*12\.5 years/); assert.equal(run('int653', { b: 2.4 })[1], 'warn');
   assert.match(run('pqr')[0], /5\.0 to 24\.0 mm.*covered ✓/); assert.match(run('pqr', { p: 28 })[0], /NOT covered/); assert.match(run('torque')[0], /300 N·m.*75 kN/);
   assert.match(run('pipe', {}, true)[0], /3,01 mm/, 'French decimals');
+  // Algerian decree 21-261: thresholds, test factors and dates of the official text
+  assert.match(run('dztest')[0], /covered by the decree.*at least 15\.0 bar.*at least 11\.0 bar/); assert.match(run('dztest', { P: 3, V: 5000 })[0], /not covered.*under 4 bar/); assert.match(run('dztest', { P: 6, V: 5 })[0], /not covered/); assert.match(run('dztest', { P: 4, V: 12.5 })[0], /not covered/, 'exactly 50 is not above 50');
+  assert.match(run('dzdates', { i: 2095, q: 2090 })[0], /Next inspection: 2098.*test: 2100/); assert.match(run('dzdates', { k: 2, i: 2095, q: 2094 })[0], /2098.*test: 2099/); assert.match(run('dzdates', { k: 3, i: 2095, q: 2094 })[0], /inspection: 2097.*test: 2104/); assert.equal(run('dzdates', { i: 2001, q: 2001 })[1], 'warn', 'a date that has passed is shown');
+  assert.match(run('int510')[0], /Algeria, oil and gas: inspection within 3\.0 years/); assert.match(run('int510', { m: 7.2 })[0], /within 1\.3 years/, 'never later than the API 510 date');
   const { buildKnowledgeBase, retrieve } = await import('../kb.mjs');
   const { fileURLToPath } = await import('node:url');
   const kb = await buildKnowledgeBase(fileURLToPath(new URL('..', import.meta.url)));
   const top = retrieve(kb, 'How often must class 2 piping be measured under API 570?', { method: null, lang: 'en', limit: 6, prefer: 'STUDY' });
   assert.ok(top.some((c) => c.type === 'STUDY' && /API 570/.test(c.section)), 'the new lessons are found');
+  const law = retrieve(kb, 'Décret 21-261 : tous les combien inspecter un récipient sous pression ?', { method: null, lang: 'fr', limit: 6, prefer: 'STUDY' });
+  assert.ok(law.some((c) => /36 mois/.test(c.text)), 'the AI teacher finds the interval of the decree');
   assert.ok(kb.chunks.some((c) => c.type === 'STUDY' && /cross-checked/.test(c.revision)) && kb.chunks.some((c) => c.type === 'STUDY' && /to verify/.test(c.revision)), 'tables keep their status');
 });
 

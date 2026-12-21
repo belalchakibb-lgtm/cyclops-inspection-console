@@ -81,7 +81,7 @@
       ['basics', '🌱',['Beginner lessons', 'Leçons débutant'], ['Start here if you know nothing about inspection', 'Commencez ici si vous ne connaissez rien à l’inspection']],
       ['cnd', '🎓', ['CND Academy modules', 'Modules Académie CND'], ['30 animated topics: UT, RT, MT, PT, VT', '30 thèmes animés : UT, RT, MT, PT, VT']],
       ['pro', '🎖', ['Professional courses', 'Cours professionnels'], ['Narrated: code requirements, blocks, acceptance criteria', 'Commentés : exigences des codes, blocs, critères d’acceptation']],
-      ['teacher', '📚', ['ASME/API AI teacher', 'Formateur IA ASME/API'], ['25 lessons with real cases, calculators, a game and an exam', '25 leçons avec cas réels, calculateurs, un jeu et un examen']],
+      ['teacher', '📚', ['ASME/API AI teacher', 'Formateur IA ASME/API'], ['29 lessons with Algerian law, real cases, calculators, a game and an exam', '29 leçons avec loi algérienne, cas réels, calculateurs, un jeu et un examen']],
       ['quiz', '❓', ['Quiz', 'Quiz'], ['Test yourself by method and level', 'Testez-vous par méthode et par niveau']],
       ['exams', '📝', ['Exam centre', 'Centre d’examens'], ['Timed mock exams, flashcards, AI oral examiner', 'Examens blancs chronométrés, cartes mémoire, examinateur oral IA']],
       ['live', '🎮', ['Live classroom', 'Classe en direct'], ['Trainer on the projector, everyone answers on their phone', 'Formateur au projecteur, chacun répond sur son téléphone']],
