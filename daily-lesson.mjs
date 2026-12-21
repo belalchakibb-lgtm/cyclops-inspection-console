@@ -64,7 +64,7 @@ export const scenesFor = (area) => Object.fromEntries([...(OWN[area] || []), 'co
 
 // Trade words: [English, what the French must contain, what to tell the translator]. Checked by the code, not by the AI.
 export const GLOSSARY = [
-  [/penetrant test/i, /ressuage/i, 'penetrant testing = ressuage'], [/\bpenetrant(?! test)/i, /pénétrant/i, 'penetrant = pénétrant'], [/developer/i, /révélateur/i, 'developer = révélateur'], [/couplant/i, /couplant/i, 'couplant = couplant'], [/(?<!hall )\bprobe/i, /traducteur|palpeur/i, 'probe = traducteur'], [/hall probe/i, /sonde/i, 'Hall probe = sonde à effet Hall'], [/(calibration|reference) block/i, /bloc|cale/i, 'calibration block = bloc d’étalonnage'],
+  [/penetrant test/i, /ressuage/i, 'penetrant testing = ressuage'], [/\bpenetrant(?! test)/i, /pénétrant/i, 'penetrant = pénétrant'], [/developer/i, /révélateur/i, 'developer = révélateur'], [/couplant/i, /couplant/i, 'couplant = couplant'], [/(?<!hall )\bprobe/i, /traducteur|palpeur/i, 'probe = traducteur'], [/hall probe/i, /sonde/i, 'Hall probe = sonde à effet Hall'], [/angle probe/i, /(traducteur|palpeur)s? d['’]angle/i, 'angle probe = traducteur d’angle'], [/index point/i, /émergence/i, 'index point (of a probe) = point d’émergence'], [/\bwedge/i, /sabot/i, 'wedge (of a probe) = sabot'], [/pass (or|and|\/) ?fail/i, /accept|refus/i, 'pass or fail = acceptation ou refus'], [/(calibration|reference) block/i, /bloc|cale/i, 'calibration block = bloc d’étalonnage'],
   [/\b(flaw|defect)/i, /défaut/i, 'flaw, defect = défaut'], [/crack/i, /fissur/i, 'crack = fissure'], [/poros/i, /porosité|soufflure/i, 'porosity = porosité'], [/\bpores?\b/i, /pore|soufflure/i, 'pore = soufflure'], [/slag/i, /laitier/i, 'slag = laitier'], [/undercut/i, /caniveau|morsure/i, 'undercut = caniveau'], [/lack of (side-wall )?fusion/i, /manque de fusion|collage/i, 'lack of fusion = manque de fusion'], [/\bweld(?! pool)/i, /soud/i, 'weld = soudure'],
   [/\bAC\b|alternating/, /alternatif/i, 'AC = courant alternatif'], [/\bDC\b|direct current/, /continu/i, 'DC = courant continu'], [/\bmagneti[sz]ation/i, /aimantation/i, 'magnetisation = aimantation'], [/arc blow/i, /soufflage/i, 'arc blow = soufflage magnétique de l’arc'], [/\byoke/i, /électro-?aimant/i, 'yoke = électroaimant'], [/demagneti/i, /désaimant|démagnét/i, 'demagnetise = désaimanter'], [/magnetic particle/i, /magnétoscopie|particules/i, 'magnetic particle testing = magnétoscopie'],
   [/half-value layer/i, /demi-atténuation/i, 'half-value layer = couche de demi-atténuation'], [/dose rate/i, /débit/i, 'dose rate = débit de dose'], [/\bUT\b/, /ultrason/i, 'UT = ultrasons'], [/survey meter/i, /radiamètre/i, 'survey meter = radiamètre'], [/dosimeter/i, /dosimètre/i, 'dosimeter = dosimètre'], [/image quality indicator|\bIQI/i, /indicateur|IQI/i, 'image quality indicator = indicateur de qualité d’image'], [/backscatter/i, /rétrodiffus/i, 'backscatter = rayonnement rétrodiffusé'], [/unsharp|blur/i, /flou|netteté/i, 'geometric unsharpness = flou géométrique'], [/\bbleed/i, /ressu/i, 'bleed-out = ressuage de l’indication'], [/check the seal/i, /plomb|scell/i, 'seal (of a safety valve) = plomb'], [/load cell/i, /capteur|dynamom|peson/i, 'load cell = capteur de force'], [/crank/i, /tours?/i, 'crank count = nombre de tours de manivelle'], [/film density/i, /densité/i, 'film density = densité optique du film'],
@@ -123,8 +123,8 @@ export function translatorPrompt(lines) {
   ].filter(Boolean).join('\n');
 }
 
-export const translationReviewPrompt = (lines) => [  'TRANSLATION REVIEWER MODE (CYCLOPS): you are a bilingual inspection expert. You get a JSON list of pairs [English, French] from a training script.',
-  'Reply with ONLY one JSON object: {"ok": true or false, "problems": ["short reason with the faulty words"]}',
+export const translationReviewPrompt = (lines) => ['TRANSLATION REVIEWER MODE (CYCLOPS): you are a bilingual inspection expert. You get a JSON list of pairs [English, French] from a training script.',
+  'Reply with ONLY one JSON object: {"ok": true or false, "problems": ["faulty French words | the English words they translate | what is wrong"]}. Use the | sign between the three parts and no quotation marks inside.',
   'Answer false only when a French text has another technical meaning than the English, uses a wrong or invented word, or is not correct French. A free but faithful translation is fine. Do not complain about style.',
   `Our company has already decided these trade words. They are right, never object to them: ${GLOSSARY.filter(([en]) => lines.some((l) => en.test(l))).map((g) => g[2]).join('; ') || 'none'}.`,
 ].filter(Boolean).join('\n');
@@ -200,6 +200,21 @@ export function bilingual(d, fr) {
 
 export function parseReview(raw) { const { v } = readJson(raw), m = /"ok"\s*:\s*(true|false)/i.exec(String(raw || '')), d = v || (m && { ok: m[1].toLowerCase() === 'true' }); return d ? { ok: d.ok === true, problems: (Array.isArray(d.problems) ? d.problems : []).map((p) => tidy(p, 200)).filter(Boolean).slice(0, 6) } : { ok: false, problems: ['the reviewer gave no usable answer'] }; }
 
+// The French checker sometimes objects to a trade word of the GLOSSARY although it is told not to; the translator then gets
+// two opposite orders and no attempt can succeed. Such an objection is dropped here, by the code. Only when the faulty words
+// are the trade word alone: a complaint about a longer piece of text is about its meaning, and it stays.
+const SMALL = /(^|[\s'’])(?:le|la|les|l|un|une|des|du|de|d|au|aux|à|en|ce|cette|votre|vos)(?=[\s'’]|$)/gi;
+function approvedWord(problem, lines) {
+  const parts = problem.split('|').map((x) => x.trim()), said = parts.length > 1 ? null : /^\W*(.{3,40}?)\W+(?:is|are|should|means|does)\b(.*)$/i.exec(problem);
+  const [fr, en] = parts.length > 1 ? parts : said ? [said[1], said[2]] : []; if (!fr || !en) return false;
+  const core = fr.replace(SMALL, ' ').replace(SMALL, ' ').split(/[^\p{L}\p{N}-]+/u).filter(Boolean); if (!core.length || core.length > 3) return false;
+  return GLOSSARY.some(([a, b]) => a.test(en) && b.test(fr) && lines.some((l) => a.test(l)));
+}
+export function parseTranslationReview(raw, lines) {
+  const r = parseReview(raw); if (r.ok || !r.problems.length) return r;
+  const problems = r.problems.filter((p) => !approvedWord(p, lines)); return { ok: !problems.length, problems };
+}
+
 // Kept in the database when there is one; otherwise in memory (written again after a restart).
 export function dailyStore(query = null) {
   const mem = new Map();
@@ -220,12 +235,12 @@ export function createDaily({ ask, kb, store = dailyStore(), now = () => Date.no
     if (passages.length < 2) { log(`${day} ${topic.id}: not enough source material`); return null; }
     const source = passages.map((c) => c.text).join('\n');
     // writes, checks by code, then by a second AI pass; what was wrong goes back with the next attempt
-    async function step(name, order, system, parse, review) {
+    async function step(name, order, system, parse, review, judge = parseReview) {
       let question = order;
       for (let i = 0; i < tries; i++) {
         const a = await ask({ system, question, temperature: 0.2 + 0.25 * i }); if (!a || !a.text) { log(`${day} ${topic.id}: no answer from the AI (${(a && a.reason) || 'unknown'})`); return null; }
         let { value, problems } = parse(a.text);
-        if (value) { const r = parseReview(((await ask(review(value))) || {}).text); if (r.ok) return { value, model: a.model || '' }; problems = r.problems.length ? r.problems : ['the reviewer refused it']; }
+        if (value) { const r = judge(((await ask(review(value))) || {}).text); if (r.ok) return { value, model: a.model || '' }; problems = r.problems.length ? r.problems : ['the reviewer refused it']; }
         log(`${day} ${topic.id}: ${name} ${i + 1} refused (${problems.join('; ').slice(0, 300)})`);
         question = `${order}\n\nYour last answer was refused for these reasons, avoid them: ${problems.join('; ')}`;
       }
@@ -234,7 +249,7 @@ export function createDaily({ ask, kb, store = dailyStore(), now = () => Date.no
     const en = await step('script', 'Write the lesson.', writerPrompt(topic, passages), (x) => { const r = parseDraft(x, source, topic.area); return { value: r.draft, problems: r.problems }; }, (d) => ({ system: reviewerPrompt(passages, topic), question: JSON.stringify(d) })); if (!en) return null;
     { const q = en.value.q, to = Math.floor(Date.parse(day) / DAY) % 3; [q.o[q.a], q.o[to]] = [q.o[to], q.o[q.a]]; q.a = to; } // the writer nearly always puts the right answer first
     const lines = linesOf(en.value), wrong = en.value.q.o.filter((_, i) => i !== en.value.q.a); // answers that are wrong on purpose only confuse the French checker
-    const fr = await step('translation', JSON.stringify(lines), translatorPrompt(lines), (x) => { const r = parseTranslation(x, lines); return { value: r.fr, problems: r.problems }; }, (f) => ({ system: translationReviewPrompt(lines), question: JSON.stringify(lines.map((l, i) => [l, f[i]]).filter(([l]) => !wrong.includes(l))) })); if (!fr) return null;
+    const fr = await step('translation', JSON.stringify(lines), translatorPrompt(lines), (x) => { const r = parseTranslation(x, lines); return { value: r.fr, problems: r.problems }; }, (f) => ({ system: translationReviewPrompt(lines), question: JSON.stringify(lines.map((l, i) => [l, f[i]]).filter(([l]) => !wrong.includes(l))) }), (x) => parseTranslationReview(x, lines)); if (!fr) return null;
     return { id: `ai-${day}`, day, area: topic.area, topic: topic.id, ...bilingual(en.value, fr.value), model: en.model, sources: [...new Set(passages.map((c) => c.source))].slice(0, 4) };
   }
   return {

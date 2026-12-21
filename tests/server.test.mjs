@@ -847,6 +847,12 @@ test('video of the day: strict form, no invented numbers, right French trade wor
   assert.match(no({ SAY3: 'Direct current finds deep flaws in the part, so it is better than the other current.' }, 'MT'), /deep flaws/);
   for (const id of Object.keys(M.CARE)) assert.ok(TOPICS.some((x) => x.id === id), id);
   assert.equal(M.parseReview('{"ok": true, "problems": ["a "quoted" word"]}').ok, true); assert.equal(M.parseReview('{"ok": false, "problems": ["bad "x""]}').ok, false); assert.equal(M.parseReview('looks fine').ok, false);
+  // the French checker may not object to a trade word that we approved, but every real mistake is still refused
+  const L1 = ['The probe sends sound into the steel.', 'Look at the safety valve.'], rev = (problems, ok = false) => M.parseTranslationReview(JSON.stringify({ ok, problems }), L1);
+  for (const p of ['traducteur | probe | wrong in this technical context', 'Le traducteur | The probe | should be sonde', 'traducteur is wrong for probe in this technical context', '"traducteur" is wrong for probe in this context (should be sonde)', 'la soupape de sûreté | the safety valve | use vanne']) assert.equal(rev([p]).ok, true, p);
+  for (const p of ['le traducteur envoie de l’eau dans l’acier | The probe sends sound into the steel | wrong meaning', 'sonde | probe | not our word', 'traducteur | valve | wrong word', 'The French text says that the traducteur is broken but the English probe is not', 'soudure à refaire | weld | meaning changed', 'bobine | yoke | wrong']) assert.equal(rev([p]).ok, false, p);
+  assert.deepEqual(rev(['traducteur | probe | wrong', 'acier | sound | wrong word']), { ok: false, problems: ['acier | sound | wrong word'] }, 'only the real mistake goes back to the translator');
+  assert.equal(rev([]).ok, false); assert.equal(rev([], true).ok, true); assert.equal(M.parseTranslationReview('looks good!', L1).ok, false);
   // French: same numbers, trade words enforced
   const fr = (en, f) => (parseTranslation(JSON.stringify({ fr: f }), en).problems || []).join(' ');
   assert.equal(fr(['Use a survey meter.'], ['Utilisez un radiamètre.']), ''); assert.match(fr(['Use a survey meter.'], ['Utilisez un rateau.']), /radiamètre/); assert.match(fr(['Penetrant testing finds cracks.'], ['L’essai par pénétrant trouve les fissures.']), /ressuage/); assert.match(fr(['Wait 10 minutes.'], ['Attendez 15 minutes.']), /numbers/); assert.match(fr(['One.', 'Two.'], ['Un.']), /exactly 2/); assert.equal(fr(['Spread it properly.'], ['Étalez-le bien.']), '', '"properly" is not a rope');
