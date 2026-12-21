@@ -54,8 +54,8 @@
       if (ex) out.push({ id: m, icon: C[m].icon || '🎓', name: C[m].name, course: m, qs: ex.exam.map((q) => ({ q: q.q, o: q.o, a: q.a, why: q.why || '' })) });
     }
     const S = window.CYSTUDY;
-    if (S && Array.isArray(S.exam)) out.push({ id: 'ASME', icon: '📚', name: ['ASME & API study guide', 'Guide d’étude ASME & API'], course: null, qs: (S.pool ? S.pool() : S.exam).map((q) => ({ q: q.q, o: q.o, a: q.a, why: q.why || '' })) });
-    if (S && Array.isArray(S.finder)) out.push({ id: 'CODEGAME', icon: '🔎', name: ['Which code? (ASME & API game)', 'Quel code ? (jeu ASME & API)'], course: null, qs: S.finder.map((q) => ({ q: q.q, o: q.o, a: q.a, why: q.why })) });
+    if (S && Array.isArray(S.exam)) out.push({ id: 'ASME', icon: '📚', name: ['Codes, standards and law', 'Codes, normes et loi'], course: null, qs: (S.pool ? S.pool() : S.exam).map((q) => ({ q: q.q, o: q.o, a: q.a, why: q.why || '' })) });
+    if (S && Array.isArray(S.finder)) out.push({ id: 'CODEGAME', icon: '🔎', name: ['Which code? (game)', 'Quel code ? (jeu)'], course: null, qs: S.finder.map((q) => ({ q: q.q, o: q.o, a: q.a, why: q.why })) });
     return out;
   }
   const shuffle = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };

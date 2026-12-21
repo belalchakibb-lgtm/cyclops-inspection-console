@@ -3,7 +3,7 @@
    ASME B16.5, with general overviews of ASME BPVC Section V and Section IX), split into lessons (EN/FR).
    - window.CYSTUDY holds the lessons; kb.mjs also reads it so the AI assistant can cite the guide
      (source type "Study guide").
-   - cyclops-codes.js (loaded next) adds 15 lessons, and for every lesson a drawing, tables, worked examples, real-life
+   - cyclops-codes.js and cyclops-codes2.js (loaded next) add 35 lessons, and for every lesson a drawing, tables, worked examples, real-life
      cases and more questions; also the "Which code?" game. This file is the player.
    - The teacher (3D instructor + chat) explains each lesson, gives calculators, asks check questions,
      answers free questions through /api/ask (teacher mode) or offline from the guide, and runs a final exam.
@@ -11,16 +11,16 @@
 (function () {
   'use strict';
   window.CYSTUDY = {
-    title: ['Simple ASME & API Study Guide', 'Guide d’étude simple ASME & API'],
+    title: ['Codes and standards: law, ASME, API, ISO, EN, IEC', 'Codes et normes : loi, ASME, API, ISO, EN, IEC'],
     source: 'Simple ASME & API Study Guide',
     lessons: [
       { id: 'intro', code: 'Guide', icon: '📘', title: ['Welcome: how to use this guide', 'Bienvenue : comment utiliser ce guide'],
         say: [
-          ['Hello! I am your CYCLOPS teacher. Together we will revise the Simple ASME & API Study Guide: process piping, storage tanks, flanges, in-service pressure vessels, welding qualification and NDE.', 'Bonjour ! Je suis votre formateur CYCLOPS. Ensemble, nous allons réviser le Guide d’étude simple ASME & API : tuyauteries de procédé, réservoirs de stockage, brides, appareils à pression en service, qualification du soudage et CND.'],
+          ['Hello! I am your CYCLOPS teacher. Together we will learn the main codes and standards of inspection: Algerian law, piping, tanks, vessels, flanges, welding, NDE, pressure tests, lifting and electrical safety.', 'Bonjour ! Je suis votre formateur CYCLOPS. Ensemble, nous allons apprendre les principaux codes et normes de l’inspection : loi algérienne, tuyauteries, réservoirs, appareils, brides, soudage, CND, épreuves, levage et sécurité électrique.'],
           ['One rule before we start: this is a learning summary. It never replaces the applicable code, the project specification, the approved drawings, the WPS/PQR, or the decision of the inspector or engineer. Always check which code edition the project has adopted.', 'Une règle avant de commencer : c’est un résumé pédagogique. Il ne remplace jamais le code applicable, la spécification du projet, les plans approuvés, le DMOS/QMOS ni la décision de l’inspecteur ou de l’ingénieur. Vérifiez toujours l’édition du code retenue par le projet.'],
           ['The guide summarises ASME B31.3 (2014 and 2020 editions), API 650 (11th edition, June 2007, Addendum 1 of November 2008), API 510 (confirm the edition on the cover) and ASME B16.5 (2020). ASME Section V and Section IX are added as general study overviews, not page-by-page summaries of a supplied edition. The “in practice” lessons, and those on Section VIII, API 570, API 653 and the others, are written by CYCLOPS and checked with public sources: each table says what you still have to confirm in your edition.', 'Le guide résume l’ASME B31.3 (éditions 2014 et 2020), l’API 650 (11e édition, juin 2007, addendum 1 de novembre 2008), l’API 510 (édition à confirmer sur la couverture) et l’ASME B16.5 (2020). Les sections V et IX de l’ASME sont ajoutées comme aperçus généraux, pas comme résumés page par page d’une édition fournie. Les leçons « en pratique », et celles sur la section VIII, l’API 570, l’API 653 et les autres, sont écrites par CYCLOPS et vérifiées avec des sources publiques : chaque tableau dit ce qu’il reste à confirmer dans votre édition.']
         ],
-        points: [['A learning summary, not the code.', 'Un résumé pédagogique, pas le code.'], ['Always verify the edition adopted by the project.', 'Toujours vérifier l’édition retenue par le projet.'], ['Five parts: start here, the law in Algeria, building new, welding and NDE, equipment in service.', 'Cinq parties : pour commencer, la loi en Algérie, construire du neuf, soudage et CND, équipements en service.']],
+        points: [['A learning summary, not the code.', 'Un résumé pédagogique, pas le code.'], ['Always verify the edition adopted by the project.', 'Toujours vérifier l’édition retenue par le projet.'], ['Eight parts: start here, the law in Algeria, building new, welding and NDE, equipment in service, pressure tests, lifting, electrical.', 'Huit parties : pour commencer, la loi en Algérie, construire du neuf, soudage et CND, équipements en service, épreuves, levage, électricité.']],
         check: { q: ['Before using a value from this guide on a real job, what must you do?', 'Avant d’utiliser une valeur de ce guide sur un vrai chantier, que devez-vous faire ?'],
           o: [['Nothing, the guide is enough', 'Rien, le guide suffit'], ['Verify it in the code edition and documents adopted by the project', 'La vérifier dans l’édition du code et les documents retenus par le projet'], ['Round it up for safety', 'L’arrondir par sécurité']], a: 1,
           why: ['The guide is for revision. Live decisions use the full applicable standard, its edition, approved procedures and authorised decisions.', 'Le guide sert à réviser. Les décisions réelles s’appuient sur la norme complète applicable, son édition, les procédures approuvées et les décisions autorisées.'] } },

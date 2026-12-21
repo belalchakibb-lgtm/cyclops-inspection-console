@@ -16,7 +16,7 @@
   const readJson = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || ''); return v == null ? d : v; } catch { return d; } };
   const writeJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage full or blocked */ } };
   const KEY_HIST = 'cyclops-exam-history-v1', KEY_CARDS = 'cyclops-flashcards-v1', KEY_ORAL = 'cyclops-oral-v1';
-  const METHODS = [['UT', ['Ultrasonics', 'Ultrasons']], ['RT', ['Radiography', 'Radiographie']], ['MT', ['Magnetic particles', 'Magnétoscopie']], ['PT', ['Penetrant', 'Ressuage']], ['VT', ['Visual & welding', 'Visuel et soudage']], ['APVG', ['Pressure equipment', 'Appareils à pression']], ['APL', ['Lifting equipment', 'Levage']], ['APE', ['Electrical', 'Électrique']], ['CODES', ['ASME & API codes', 'Codes ASME & API']]];
+  const METHODS = [['UT', ['Ultrasonics', 'Ultrasons']], ['RT', ['Radiography', 'Radiographie']], ['MT', ['Magnetic particles', 'Magnétoscopie']], ['PT', ['Penetrant', 'Ressuage']], ['VT', ['Visual & welding', 'Visuel et soudage']], ['APVG', ['Pressure equipment', 'Appareils à pression']], ['APL', ['Lifting equipment', 'Levage']], ['APE', ['Electrical', 'Électrique']], ['CODES', ['Codes, standards and law', 'Codes, normes et loi']]];
   const mName = (m) => T((METHODS.find((x) => x[0] === m) || [m, [m, m]])[1]);
 
   /* ============================ question pool ============================ */

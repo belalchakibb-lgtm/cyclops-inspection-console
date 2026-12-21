@@ -62,7 +62,7 @@ function loadBrowserData(code, filename) {
 // The ASME/API study guide and its second part, run one after the other as the browser does.
 async function loadStudyGuide(read) {
   const window = {}, context = vm.createContext({ window, console: { log() {}, warn() {}, error() {} } });
-  for (const file of ['cyclops-study.js', 'cyclops-codes.js']) {
+  for (const file of ['cyclops-study.js', 'cyclops-codes.js', 'cyclops-codes2.js']) {
     try { vm.runInContext(await read(file), context, { filename: file, timeout: 2000 }); } catch (error) { console.warn(`Study guide file ${file} not loaded into the knowledge base: ${error.message}`); }
   }
   return window.CYSTUDY || { lessons: [] };
@@ -171,7 +171,7 @@ export async function buildKnowledgeBase(root) {
   // ASME/API study guide used by the AI teacher: one passage per explanation, one for each lesson's key points
   for (const lesson of study.lessons) {
     ['en', 'fr'].forEach((lang, i) => {
-      const base = { type: 'STUDY', method: 'OTH', lang, source: study.source, revision: lang === 'fr' ? 'résumé pédagogique' : 'learning summary', section: `${lesson.code} — ${lesson.title[i]}` };
+      const base = { type: 'STUDY', method: lesson.area || 'OTH', lang, source: study.source, revision: lang === 'fr' ? 'résumé pédagogique' : 'learning summary', section: `${lesson.code} — ${lesson.title[i]}` };
       lesson.say.forEach((p) => add({ ...base, text: p[i] }));
       add({ ...base, text: lesson.points.map((p) => p[i]).join(' ') });
       const cell = (c) => (Array.isArray(c) ? c[i] : c);
@@ -179,7 +179,7 @@ export async function buildKnowledgeBase(root) {
         const status = COURSE_STATUS[lesson.table.st] || COURSE_STATUS.verify;
         add({ ...base, revision: `${status[lang]} — ${cell(lesson.table.src)}`, text: [lesson.table.head, ...lesson.table.rows].map((r) => r.map(cell).join(' | ')).join('\n') });
       }
-      if (lesson.facts) add({ ...base, method: lesson.area || base.method, revision: COURSE_STATUS.law[lang], text: lesson.facts[i] });
+      if (lesson.facts) add({ ...base, revision: COURSE_STATUS.law[lang], text: lesson.facts[i] });
       if (lesson.example) add({ ...base, text: `${lesson.example.t[i]}. ${lesson.example.s.map((x) => x[i]).join(' ')}` });
       if (lesson.cas) add({ ...base, text: `${lesson.cas.s[i]} ${lesson.cas.q.q[i]} ${cell(lesson.cas.q.o[lesson.cas.q.a])}. ${lesson.cas.q.why[i]}` });
     });

@@ -551,5 +551,6 @@
     ffs: (L) => svg(140, [[1, 40], [2, 68], [3, 96]].map(([n, h], i) => `<g class="step" style="animation-delay:${i * 1.1}s"><rect x="${24 + i * 128}" y="${118 - h}" width="116" height="${h}" rx="8" class="box"/>${tx(82 + i * 128, 140 - h, L('Level ', 'Niveau ') + n)}</g>`).join('') + tx(82, 134, L('simple', 'simple'), 'm') + tx(210, 134, L('detailed', 'détaillé'), 'm') + tx(338, 134, L('specialist', 'spécialiste'), 'm')),
     repair: (L) => { const order = [1, 5, 3, 7, 2, 6, 4, 8]; return svg(170, `<circle cx="120" cy="85" r="74" class="st"/><circle cx="120" cy="85" r="30" class="paper"/>` + order.map((n, i) => { const a = -Math.PI / 2 + i * Math.PI / 4, x = 120 + 53 * Math.cos(a), y = 85 + 53 * Math.sin(a); return `<g class="step" style="animation-delay:${(n - 1) * 0.55}s"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13" class="y"/><text x="${x.toFixed(1)}" y="${(y + 5).toFixed(1)}" class="dark" text-anchor="middle">${n}</text></g>`; }).join('') + tx(310, 66, L('tighten in a cross', 'serrer en croix')) + tx(310, 88, '30 % → 60 % → 100 %', 'm') + tx(310, 108, L('then a last round', 'puis un dernier tour'), 'm')); }
   };
+  S.kit = { q, nf, svg, tx, flow, PICS }; // for cyclops-codes2.js
   S.pic = (id, fr) => (PICS[id] ? PICS[id]((en, f2) => (fr ? f2 : en)) : '');
 }());
