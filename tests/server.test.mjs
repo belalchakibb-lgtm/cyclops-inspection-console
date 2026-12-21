@@ -991,6 +991,47 @@ test('hydrostatic testing: calculators match hand calculations and a perfect sim
   const s = H._new(); assert.ok(s.goodGauge >= 1.5 * s.tp && s.goodGauge <= 4 * s.tp, 'offered good gauge within UG-102 range');
 });
 
+test('ASME/API lessons: complete in both languages, calculators match the worked examples, the AI teacher can cite them', async () => {
+  const vm = (await import('node:vm')).default, { readFile } = await import('node:fs/promises');
+  const window = {}, context = vm.createContext({ window, console });
+  for (const f of ['cyclops-study.js', 'cyclops-codes.js']) vm.runInContext(await readFile(new URL('../' + f, import.meta.url), 'utf8'), context);
+  const S = window.CYSTUDY, plain = (x) => JSON.parse(JSON.stringify(x));
+  assert.equal(S.lessons.length, 25);
+  assert.deepEqual(plain(S.lessons.slice(0, 3).map((l) => l.id)), ['intro', 'map', 'b313'], 'the first lessons keep their number: other modules open them by it');
+  assert.deepEqual(plain(S.groups.flatMap((g) => g.ids)).sort(), plain(S.lessons.map((l) => l.id)).sort(), 'every lesson is in the list once');
+  const pair = (p, where) => assert.ok(p && p.length === 2 && p[0] && p[1], 'both languages: ' + where);
+  const question = (q, where) => { pair(q.q, where); pair(q.why, where + ' why'); q.o.forEach((o) => pair(o, where + ' option')); assert.ok(q.o[q.a], where + ' answer'); assert.equal(new Set(q.o.map((o) => o[0])).size, q.o.length, where + ' options differ'); };
+  for (const l of S.lessons) {
+    pair(l.title, l.id); l.say.forEach((p) => pair(p, l.id + ' say')); l.points.forEach((p) => pair(p, l.id + ' point'));
+    question(l.check, l.id); assert.ok(l.quiz.length, l.id + ' has more questions'); l.quiz.forEach((q) => question(q, l.id));
+    if (l.table) { assert.ok(['checked', 'verify'].includes(l.table.st), l.id); pair(l.table.src, l.id); l.table.rows.forEach((r) => assert.equal(r.length, l.table.head.length, l.id + ' table')); }
+    if (l.cas) { pair(l.cas.s, l.id + ' case'); question(l.cas.q, l.id + ' case'); }
+    for (const fr of [false, true]) { const p = S.pic(l.id, fr); assert.match(p, /^<svg[\s\S]+<\/svg>$/, l.id + ' drawing'); assert.doesNotMatch(p, /undefined|NaN/); }
+    if (l.tool && !['life', 'formulas'].includes(l.tool)) assert.ok(S.tools[l.tool], l.id + ' calculator');
+  }
+  S.finder.forEach((q) => question(q, 'game')); assert.ok(S.finder.length >= 20);
+  assert.ok(S.pool().length >= 80 && S.pool().every((q) => q.why && q.o[q.a]));
+  const run = (id, over = {}, fr = false) => S.tools[id].run({ ...Object.fromEntries(S.tools[id].inputs.map(([k, , v]) => [k, v])), ...over }, fr);
+  assert.match(run('pipe')[0], /3\.01 mm.*4\.51 mm.*5\.15 mm/);
+  assert.match(run('tank')[0], /10\.64 mm.*10\.06 mm.*6 mm → use 10\.64/);
+  assert.match(run('shell')[0], /7\.73 \+ 3\.0 = 10\.73/); assert.match(run('shell', { E: 1 })[0], /9\.56/);
+  assert.match(run('flange')[0], /13\.8 bar.*43\.8 bar.*lowest class: 300/); assert.match(run('flange', { P: 17, T: 150 })[0], /lowest class: 300/); assert.equal(run('flange', { P: 90, T: 400 })[1], 'warn');
+  assert.match(run('flange', { P: 10, T: 175 })[0], /Class 150: 14\.8 bar/, 'straight line between 150 and 200 °C');
+  assert.match(run('barlow')[0], /9\.67 MPa = 97 bar/); assert.match(run('barlow', { F: 0.5 })[0], /67 bar/);
+  assert.match(run('int510')[0], /13\.3 years.*at most 6\.7 years.*at most 5\.0 years/);
+  assert.match(run('int510', { m: 7.45 })[0], /3\.0 years.*at most 2\.0 years.*at most 2\.0 years/, 'under 4 years: never more than 2'); assert.match(run('int510', { m: 13 })[0], /at most 10\.0 years/); assert.equal(run('int510', { m: 7 })[1], 'warn');
+  assert.match(run('int570')[0], /14\.0 years.*at most 7\.0 years.*at most 3\.0 years/); assert.match(run('int570', { k: 1, m: 9 })[0], /thickness: at most 5\.0 years/);
+  assert.match(run('int653')[0], /at most 5\.0 years.*at most 10\.0 years.*12\.5 years/); assert.equal(run('int653', { b: 2.4 })[1], 'warn');
+  assert.match(run('pqr')[0], /5\.0 to 24\.0 mm.*covered ✓/); assert.match(run('pqr', { p: 28 })[0], /NOT covered/); assert.match(run('torque')[0], /300 N·m.*75 kN/);
+  assert.match(run('pipe', {}, true)[0], /3,01 mm/, 'French decimals');
+  const { buildKnowledgeBase, retrieve } = await import('../kb.mjs');
+  const { fileURLToPath } = await import('node:url');
+  const kb = await buildKnowledgeBase(fileURLToPath(new URL('..', import.meta.url)));
+  const top = retrieve(kb, 'How often must class 2 piping be measured under API 570?', { method: null, lang: 'en', limit: 6, prefer: 'STUDY' });
+  assert.ok(top.some((c) => c.type === 'STUDY' && /API 570/.test(c.section)), 'the new lessons are found');
+  assert.ok(kb.chunks.some((c) => c.type === 'STUDY' && /cross-checked/.test(c.revision)) && kb.chunks.some((c) => c.type === 'STUDY' && /to verify/.test(c.revision)), 'tables keep their status');
+});
+
 test('field registers and exam centre: due dates, statuses, heat input per pass, AI oral grading parser', async () => {
   const { readFile } = await import('node:fs/promises');
   const vm = await import('node:vm');

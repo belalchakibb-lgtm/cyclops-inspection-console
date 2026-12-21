@@ -679,7 +679,7 @@ async function answer(request, response, session) {
   const reader = input.mode === 'reader';
   if (reader && (!input.image || !Object.hasOwn(DOCS, String(input.doc)))) return json(response, 400, { error: 'Choose the kind of document and add a photo of it.' });
 
-  const passages = reader ? [] : retrieve(kb, question, teacher ? { method: null, lang, limit: 6, prefer: 'STUDY' } : { method, lang, limit: 6 });
+  const passages = reader ? [] : retrieve(kb, question, teacher ? { method: null, lang, limit: 6, prefer: 'STUDY' } : { method, lang, limit: 6, ...(oral && requested === 'CODES' ? { prefer: 'STUDY' } : {}) });
   const sources = passages.map((c, i) => ({ ...publicSource(c, i, lang), fullText: c.text }));
   const publicSources = sources.map(({ fullText, ...rest }) => rest);
 

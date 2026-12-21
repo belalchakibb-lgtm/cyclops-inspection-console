@@ -3,7 +3,9 @@
    ASME B16.5, with general overviews of ASME BPVC Section V and Section IX), split into lessons (EN/FR).
    - window.CYSTUDY holds the lessons; kb.mjs also reads it so the AI assistant can cite the guide
      (source type "Study guide").
-   - The teacher (3D instructor + chat) explains each lesson, gives calculators, asks a check question,
+   - cyclops-codes.js (loaded next) adds 15 lessons, and for every lesson a drawing, tables, worked examples, real-life
+     cases and more questions; also the "Which code?" game. This file is the player.
+   - The teacher (3D instructor + chat) explains each lesson, gives calculators, asks check questions,
      answers free questions through /api/ask (teacher mode) or offline from the guide, and runs a final exam.
    A learning summary only: never a substitute for the code edition adopted by the project. */
 (function () {
@@ -16,9 +18,9 @@
         say: [
           ['Hello! I am your CYCLOPS teacher. Together we will revise the Simple ASME & API Study Guide: process piping, storage tanks, flanges, in-service pressure vessels, welding qualification and NDE.', 'Bonjour ! Je suis votre formateur CYCLOPS. Ensemble, nous allons réviser le Guide d’étude simple ASME & API : tuyauteries de procédé, réservoirs de stockage, brides, appareils à pression en service, qualification du soudage et CND.'],
           ['One rule before we start: this is a learning summary. It never replaces the applicable code, the project specification, the approved drawings, the WPS/PQR, or the decision of the inspector or engineer. Always check which code edition the project has adopted.', 'Une règle avant de commencer : c’est un résumé pédagogique. Il ne remplace jamais le code applicable, la spécification du projet, les plans approuvés, le DMOS/QMOS ni la décision de l’inspecteur ou de l’ingénieur. Vérifiez toujours l’édition du code retenue par le projet.'],
-          ['The guide summarises ASME B31.3 (2014 and 2020 editions), API 650 (11th edition, June 2007, Addendum 1 of November 2008), API 510 (confirm the edition on the cover) and ASME B16.5 (2020). ASME Section V and Section IX are added as general study overviews, not page-by-page summaries of a supplied edition.', 'Le guide résume l’ASME B31.3 (éditions 2014 et 2020), l’API 650 (11e édition, juin 2007, addendum 1 de novembre 2008), l’API 510 (édition à confirmer sur la couverture) et l’ASME B16.5 (2020). Les sections V et IX de l’ASME sont ajoutées comme aperçus généraux, pas comme résumés page par page d’une édition fournie.']
+          ['The guide summarises ASME B31.3 (2014 and 2020 editions), API 650 (11th edition, June 2007, Addendum 1 of November 2008), API 510 (confirm the edition on the cover) and ASME B16.5 (2020). ASME Section V and Section IX are added as general study overviews, not page-by-page summaries of a supplied edition. The “in practice” lessons, and those on Section VIII, API 570, API 653 and the others, are written by CYCLOPS and checked with public sources: each table says what you still have to confirm in your edition.', 'Le guide résume l’ASME B31.3 (éditions 2014 et 2020), l’API 650 (11e édition, juin 2007, addendum 1 de novembre 2008), l’API 510 (édition à confirmer sur la couverture) et l’ASME B16.5 (2020). Les sections V et IX de l’ASME sont ajoutées comme aperçus généraux, pas comme résumés page par page d’une édition fournie. Les leçons « en pratique », et celles sur la section VIII, l’API 570, l’API 653 et les autres, sont écrites par CYCLOPS et vérifiées avec des sources publiques : chaque tableau dit ce qu’il reste à confirmer dans votre édition.']
         ],
-        points: [['A learning summary, not the code.', 'Un résumé pédagogique, pas le code.'], ['Always verify the edition adopted by the project.', 'Toujours vérifier l’édition retenue par le projet.'], ['Covers B31.3, API 650, API 510, B16.5 + overviews of Section V and IX.', 'Couvre B31.3, API 650, API 510, B16.5 + aperçus des sections V et IX.']],
+        points: [['A learning summary, not the code.', 'Un résumé pédagogique, pas le code.'], ['Always verify the edition adopted by the project.', 'Toujours vérifier l’édition retenue par le projet.'], ['Four parts: start here, building new, welding and NDE, equipment in service.', 'Quatre parties : pour commencer, construire du neuf, soudage et CND, équipements en service.']],
         check: { q: ['Before using a value from this guide on a real job, what must you do?', 'Avant d’utiliser une valeur de ce guide sur un vrai chantier, que devez-vous faire ?'],
           o: [['Nothing, the guide is enough', 'Rien, le guide suffit'], ['Verify it in the code edition and documents adopted by the project', 'La vérifier dans l’édition du code et les documents retenus par le projet'], ['Round it up for safety', 'L’arrondir par sécurité']], a: 1,
           why: ['The guide is for revision. Live decisions use the full applicable standard, its edition, approved procedures and authorised decisions.', 'Le guide sert à réviser. Les décisions réelles s’appuient sur la norme complète applicable, son édition, les procédures approuvées et les décisions autorisées.'] } },
@@ -159,7 +161,7 @@
   const load = () => { try { return Object.assign({ done: {}, best: null }, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { return { done: {}, best: null }; } };
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(prog)); } catch { /* storage unavailable: progress lasts for this visit */ } };
   let prog = load();
-  const st = { lesson: 0, step: 0, voice: false, typing: null, busy: false, history: [], exam: null, talkUntil: 0, raf: 0, r: null };
+  const st = { lesson: 0, step: 0, good: 0, asked: 0, game: null, voice: false, typing: null, busy: false, history: [], exam: null, talkUntil: 0, raf: 0, r: null };
   let dlg = null;
 
   const css = `
@@ -197,12 +199,48 @@
 .cyst-ask input { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); padding: 10px 12px; font: inherit; }
 .cyst-typing::after { content: '▍'; animation: cyst-blink 1s steps(2) infinite; }
 .cyst-dots span { display: inline-block; width: 6px; height: 6px; margin: 0 2px; border-radius: 50%; background: var(--muted); animation: cyst-bounce 1s infinite; } .cyst-dots span:nth-child(2) { animation-delay: .15s; } .cyst-dots span:nth-child(3) { animation-delay: .3s; }
+.cyst-nav h4 { margin: 10px 4px 0; font-size: 12px; font-weight: 700; color: var(--muted); } .cyst-nav h4:first-child { margin-top: 0; } .cyst-nav h4 small { font-weight: 500; }
+.cyst-out.warn { color: #ffb4a8; }
+.cyst-scroll { overflow-x: auto; margin-top: 8px; } .cyst-table { border-collapse: collapse; width: 100%; font-size: 14px; } .cyst-table th, .cyst-table td { text-align: left; padding: 7px 10px; border-bottom: 1px solid rgba(174,187,227,.28); } .cyst-table th { font-size: 12px; color: var(--muted); }
+.cyst-src.warn b { color: #ffcf6b; }
+.cyst-steps { margin: 6px 0 0; padding-left: 22px; } .cyst-steps li { margin: 6px 0; }
+.cyst-why { margin: 8px 0 0; } .cyst-why.ok { color: #7de2b5; } .cyst-why.ko { color: #ffb4a8; }
+.cyst-again { margin-top: 10px; } .cyst-miss { margin-top: 10px; display: grid; gap: 10px; } .cyst-miss > div { border-top: 1px solid rgba(174,187,227,.28); padding-top: 8px; } .cyst-miss p { margin: 0 0 4px; }
+.cyst-opts.nudge { animation: cyst-nudge .5s; } @keyframes cyst-nudge { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.cyst-pic { box-sizing: border-box; width: min(520px, calc(100vw - 72px)); margin-top: 8px; padding: 10px; border-radius: 14px; background: var(--pbg); --pbg: #131d4a; --ink: #dfe6ff; --soft: #9fadde; --steel: #7f8db8; --edge: #c9d3f5; --box: #24327a; --paper: #0c1436; --water: #2f7fd6; --b: #57b2ff; --g: #45cf97; --r: #ff7d86; --y: #ffc95c; }
+.cysp { display: block; width: 100%; max-width: 620px; height: auto; margin: 0 auto; font-family: inherit; }
+.cysp .t { fill: var(--ink); font-size: 14px; font-weight: 700; } .cysp .m { fill: var(--soft); font-size: 12.5px; } .cysp .dark { fill: #1c2140; font-size: 13px; font-weight: 700; }
+.cysp .small { font-size: 11.5px; } .cysp .k { stroke: var(--soft); stroke-width: 2; fill: none; } .cysp .thick { stroke-width: 4; } .cysp .dash { stroke-dasharray: 5 5; } .cysp .weldline { stroke: var(--y); stroke-width: 3; }
+.cysp .st { fill: var(--steel); stroke: var(--edge); stroke-width: 1.5; } .cysp path.st { fill-rule: evenodd; } .cysp .w { fill: var(--water); opacity: .75; } .cysp .box { fill: var(--box); stroke: var(--b); stroke-width: 1.5; } .cysp .paper { fill: var(--paper); stroke: var(--soft); stroke-width: 1; }
+.cysp .b { fill: var(--b); } .cysp .g { fill: var(--g); } .cysp .r { fill: var(--r); } .cysp .y { fill: var(--y); } .cysp .soft { opacity: .55; }
+.cysp .k.r { stroke: var(--r); fill: none; } .cysp .k.g { stroke: var(--g); fill: none; } .cysp .k.y { stroke: var(--y); fill: none; }
+.cysp .thickline { fill: none; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; } .cysp .thickline.b { stroke: var(--b); } .cysp .thickline.g { stroke: var(--g); } .cysp .thickline.r { stroke: var(--r); } .cysp .thickline.y { stroke: var(--y); }
+.cysp .pipe { fill: none; stroke: var(--steel); stroke-width: 12; stroke-linejoin: round; } .cysp .pipe.wide { stroke-width: 22; } .cysp .zone { opacity: .85; stroke-width: 5; }
+.cysp .step { animation: cysp-step .5s both ease-out; } @keyframes cysp-step { from { opacity: .12; } to { opacity: 1; } }
+.cysp .draw { stroke-dasharray: 700; animation: cysp-draw 2.4s both ease-out; } @keyframes cysp-draw { from { stroke-dashoffset: 700; } to { stroke-dashoffset: 0; } }
+.cysp .march { animation: cysp-march 1s linear infinite; } @keyframes cysp-march { to { stroke-dashoffset: -10; } }
+.cysp .pulse { animation: cysp-pulse 1.6s ease-in-out infinite; } @keyframes cysp-pulse { 50% { opacity: .45; } }
+.cysp .pit { animation: cysp-step 1.6s both ease-in; }
+.cysp .closeL { animation: cysp-cl 2s both ease-out; } .cysp .closeR { animation: cysp-cr 2s both ease-out; } @keyframes cysp-cl { from { transform: translateX(-26px); } to { transform: translateX(20px); } } @keyframes cysp-cr { from { transform: translateX(26px); } to { transform: translateX(-20px); } }
+.cysp .flowdot { animation: cysp-flow 4s linear infinite; } @keyframes cysp-flow { from { transform: translateX(0); } to { transform: translateX(150px); } }
 @keyframes cyst-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes cyst-blink { 50% { opacity: 0; } }
 @keyframes cyst-bounce { 50% { transform: translateY(-4px); } }
 html.field .cyst-msg.t { background: #eef5ff; } html.field .cyst-msg.u { background: #f1ebff; } html.field .cyst-tool input { background: #fff; color: #0a0d12; }
-@media (max-width: 820px) { .cyst-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); } .cyst-nav { border-right: 0; border-bottom: 1px solid var(--line); display: flex; overflow-x: auto; } .cyst-nav button { min-width: 170px; } .cyst-stage { grid-template-columns: 110px minmax(0, 1fr); } .cyst-teacher { height: 120px; } }
-@media (prefers-reduced-motion: reduce) { .cyst-msg { animation: none; } }
+html.field .cyst-out, html.field .cyst-why.ok { color: #0b6b45; } html.field .cyst-out.warn, html.field .cyst-why.ko { color: #a3261b; } html.field .cyst-src.warn b { color: #8a5200; } html.field .cyst-nav small { color: #0b6b45; }
+html.field .cyst-pic { --pbg: #eef2ff; --ink: #141a33; --soft: #4b5680; --steel: #a9b4d6; --edge: #5c6896; --box: #dbe4ff; --paper: #fff; --water: #6db1f2; --b: #1769c2; --g: #14875a; --r: #cf3341; --y: #e09a12; }
+@media (max-width: 820px) {
+  .cyst { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; }
+  .cyst-wrap { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); } .cyst-head { padding: 8px 12px; } .cyst-head span { display: none; }
+  .cyst-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .cyst-nav { border-right: 0; border-bottom: 1px solid var(--line); display: flex; align-items: center; overflow: auto hidden; padding: 6px 10px; scrollbar-width: none; } .cyst-nav::-webkit-scrollbar { display: none; }
+  .cyst-nav button { flex: none; display: flex; max-width: 230px; min-height: 44px; padding: 6px 12px; } .cyst-nav button span:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cyst-nav h4, .cyst-nav h4:first-child { flex: none; margin: 0 2px 0 8px; white-space: nowrap; }
+  .cyst-stage { grid-template-columns: 64px minmax(0, 1fr); padding-top: 8px; } .cyst-teacher { height: 64px; } .cyst-title h2 { font-size: 1rem; margin: 0; } .cyst-title p { font-size: 12px; } .cyst-title p:last-child { display: none; } .cyst-progress { margin-top: 6px; }
+  .cyst-chat { padding: 10px; } .cyst-pic { padding: 6px; } .cyst-table th, .cyst-table td { padding: 6px; } .cyst-tool { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cyst-ctrl { flex-wrap: nowrap; overflow-x: auto; padding: 6px 10px; scrollbar-width: none; } .cyst-ctrl button { flex: none; } .cyst-ask { padding: 0 10px 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .cyst-msg, .cyst-opts.nudge, .cysp * { animation: none !important; } }
 `;
 
   /* ---------- chat helpers ---------- */
@@ -228,6 +266,12 @@ html.field .cyst-msg.t { background: #eef5ff; } html.field .cyst-msg.u { backgro
     const t = st.typing; if (!t) return;
     clearInterval(t.timer); t.body.classList.remove('cyst-typing'); t.body.innerHTML = fmt(t.text); st.typing = null;
     if (t.then) t.then(t.body);
+    settle(t.body);
+  }
+  // the whole message in view; when it is taller than the chat, its beginning
+  function settle(body) {
+    const m = body.closest('.cyst-msg'), c = m && m.parentElement; if (!c || m !== c.lastElementChild) return;
+    m.scrollIntoView({ block: m.offsetHeight > c.clientHeight - 16 ? 'start' : 'end', behavior: 'smooth' });
   }
   function speak(text) {
     if (!st.voice || typeof speechSynthesis === 'undefined') return;
@@ -241,33 +285,61 @@ html.field .cyst-msg.t { background: #eef5ff; } html.field .cyst-msg.u { backgro
 
   /* ---------- lesson flow ---------- */
   const lesson = () => S.lessons[st.lesson];
-  function stepsOf(l) { const s = l.say.map((_, i) => ({ k: 'say', i })); s.push({ k: 'points' }); if (l.tool) s.push({ k: 'tool' }); s.push({ k: 'check' }); return s; }
+  // the order on screen (groups of cyclops-codes.js); lessons keep their number, other modules open them by it
+  const groups = () => { const at = new Map(S.lessons.map((l, i) => [l.id, i])), g = (S.groups || []).map((x) => ({ t: x.t, list: x.ids.filter((id) => at.has(id)).map((id) => at.get(id)) })); const used = new Set(g.flatMap((x) => x.list)), rest = S.lessons.map((_, i) => i).filter((i) => !used.has(i)); if (rest.length) g.push({ t: ['Lessons', 'Leçons'], list: rest }); return g; };
+  const order = () => groups().flatMap((g) => g.list);
+  const nextLesson = () => { const o = order(), i = o.indexOf(st.lesson); return i < o.length - 1 ? o[i + 1] : -1; };
+  const questions = (l) => [l.check, ...(l.quiz || [])];
+  function stepsOf(l) {
+    const s = [{ k: 'say', i: 0 }];
+    if (S.pic && S.pic(l.id)) s.push({ k: 'pic' });
+    for (let i = 1; i < l.say.length; i++) s.push({ k: 'say', i });
+    s.push({ k: 'points' });
+    if (l.table) s.push({ k: 'table' });
+    if (l.example) s.push({ k: 'example' });
+    if (l.tool) s.push({ k: 'tool' });
+    if (l.cas) s.push({ k: 'case' });
+    questions(l).forEach((item, i, all) => s.push({ k: 'check', item, i, n: all.length }));
+    return s;
+  }
+  const status = (tb) => (tb.st === 'checked' ? L('Checked with public sources. Confirm it in your edition.', 'Vérifié avec des sources publiques. À confirmer dans votre édition.') : L('Must be checked in the code before any use.', 'À vérifier dans le code avant tout usage.'));
+  const tableHtml = (tb) => '<div class="cyst-scroll"><table class="cyst-table"><thead><tr>' + tb.head.map((h) => '<th>' + esc(T2(h)) + '</th>').join('') + '</tr></thead><tbody>' + tb.rows.map((r) => '<tr>' + r.map((c) => '<td>' + esc(Array.isArray(c) ? T2(c) : L(c, /^[\d.]+( mm| %)?$/.test(c) ? c.replace('.', ',') : c)) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div><div class="cyst-src' + (tb.st === 'checked' ? '' : ' warn') + '"><b>' + (tb.st === 'checked' ? '✓ ' : '⚠ ') + status(tb) + '</b> ' + esc(T2(tb.src)) + '</div>';
+  const show = (body, html) => { body.insertAdjacentHTML('beforeend', html); settle(body); };
   function openLesson(i) {
-    st.exam = null; st.lesson = i; st.step = 0; finishTyping();
+    st.exam = null; st.game = null; st.lesson = i; st.step = 0; st.good = 0; st.asked = 0; finishTyping();
     if (S.lessons[i]) window.CY_LESSON = L('ASME/API lesson ', 'Leçon ASME/API ') + S.lessons[i].code + ' · ' + T2(S.lessons[i].title); chat().innerHTML = ''; if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
     renderNav(); renderHead(); next();
   }
   function next() {
     if (st.typing) { finishTyping(); return; }
-    if (st.exam) return;
+    if (st.exam || st.game) return;
+    const open = [...chat().querySelectorAll('.cyst-opts:not([data-done])')].pop(); // a question waits for its answer
+    if (open) { open.scrollIntoView({ block: 'center', behavior: 'smooth' }); open.classList.remove('nudge'); void open.offsetWidth; open.classList.add('nudge'); return; }
     const l = lesson(), steps = stepsOf(l), s = steps[st.step];
     if (!s) { // lesson finished
-      if (st.lesson < S.lessons.length - 1) openLesson(st.lesson + 1); else startExam();
+      const n = nextLesson(); if (n >= 0) openLesson(n); else startExam();
       return;
     }
     st.step++;
     if (s.k === 'say') say(T2(l.say[s.i]));
     else if (s.k === 'points') { say(L('Let me sum up the key points:', 'Je résume les points clés :'), (body) => { body.insertAdjacentHTML('beforeend', '<ul>' + l.points.map((p) => '<li>' + esc(T2(p)) + '</li>').join('') + '</ul>'); }); }
+    else if (s.k === 'pic') say(L('Look at the drawing:', 'Regardez le dessin :'), (body) => show(body, '<div class="cyst-pic">' + S.pic(l.id, L(false, true)) + '</div>'));
+    else if (s.k === 'table') say(L('The values to know:', 'Les valeurs à connaître :'), (body) => show(body, tableHtml(l.table)));
+    else if (s.k === 'example') say(T2(l.example.t), (body) => show(body, '<ol class="cyst-steps">' + l.example.s.map((x) => '<li>' + esc(T2(x)) + '</li>').join('') + '</ol>'));
+    else if (s.k === 'case') say('🦺 ' + T2(l.cas.t) + '\n' + T2(l.cas.s) + '\n\n**' + T2(l.cas.q.q) + '**', (body) => mcq(body, l.cas.q, (ok) => say((ok ? L('Good decision. ', 'Bonne décision. ') : L('Think again. ', 'Réfléchissez encore. ')) + T2(l.cas.q.why))));
     else if (s.k === 'tool') say(l.tool === 'life' ? L('Now practise with the calculator: change the values and watch the result.', 'Entraînez-vous avec le calculateur : changez les valeurs et regardez le résultat.') : L('Here are the calculators. Try a few values.', 'Voici les calculateurs. Essayez quelques valeurs.'), (body) => tool(body, l.tool));
-    else if (s.k === 'check') say(L('Quick check: ', 'Petite vérification : ') + T2(l.check.q), (body) => mcq(body, l.check, (ok) => {
-      prog.done[l.id] = prog.done[l.id] || ok; save(); renderNav(); renderHead();
-      say((ok ? L('Correct! ', 'Exact ! ') : L('Not quite. ', 'Pas tout à fait. ')) + T2(l.check.why) + ' ' + (st.lesson < S.lessons.length - 1 ? L('Press "Continue" for the next lesson, or ask me a question.', 'Appuyez sur « Continuer » pour la leçon suivante, ou posez-moi une question.') : L('Press "Continue" for the final exam.', 'Appuyez sur « Continuer » pour l’examen final.')));
+    else if (s.k === 'check') say((s.n > 1 ? L('Question ', 'Question ') + (s.i + 1) + '/' + s.n + ' · ' : L('Quick check: ', 'Petite vérification : ')) + T2(s.item.q), (body) => mcq(body, s.item, (ok) => {
+      st.asked++; if (ok) st.good++;
+      const last = s.i === s.n - 1, pass = st.good * 3 >= s.n * 2; // two answers out of three
+      if (last) { prog.done[l.id] = prog.done[l.id] || pass; save(); renderNav(); renderHead(); }
+      say((ok ? L('Correct! ', 'Exact ! ') : L('Not quite. ', 'Pas tout à fait. ')) + T2(s.item.why) + (!last ? '' : '\n\n' + (s.n > 1 ? L('Your result: ', 'Votre résultat : ') + st.good + '/' + s.n + '. ' : '') + (pass ? L('Lesson completed ✓ ', 'Leçon réussie ✓ ') : L('Press "Repeat lesson" to try again. ', 'Appuyez sur « Répéter la leçon » pour réessayer. ')) + (nextLesson() >= 0 ? L('Press "Continue" for the next lesson, or ask me a question.', 'Appuyez sur « Continuer » pour la leçon suivante, ou posez-moi une question.') : L('Press "Continue" for the final exam.', 'Appuyez sur « Continuer » pour l’examen final.'))));
     }));
     renderHead();
   }
+  const shuffle = (a) => { const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
   function mcq(body, item, done) {
     const box = document.createElement('div'); box.className = 'cyst-opts';
-    box.innerHTML = item.o.map((o, i) => '<button type="button" data-o="' + i + '">' + esc(T2(o)) + '</button>').join('');
+    box.innerHTML = shuffle(item.o.map((o, i) => '<button type="button" data-o="' + i + '">' + esc(T2(o)) + '</button>')).join('');
     body.appendChild(box);
     box.addEventListener('click', (e) => {
       const b = e.target.closest('[data-o]'); if (!b || box.dataset.done) return; box.dataset.done = '1';
@@ -281,8 +353,17 @@ html.field .cyst-msg.t { background: #eef5ff; } html.field .cyst-msg.u { backgro
   }
   function tool(body, kind) {
     const n = (v) => Number(String(v).replace(',', '.'));
-    const box = document.createElement('div');
-    if (kind === 'life') {
+    const box = document.createElement('div'), def = S.tools && S.tools[kind];
+    if (def) { // calculators of cyclops-codes.js
+      box.innerHTML = '<div class="cyst-tool">' + def.inputs.map(([k, l, v]) => '<label>' + esc(T2(l)) + '<input data-k="' + k + '" value="' + L(v, String(v).replace('.', ',')) + '" inputmode="decimal"></label>').join('') + '</div><div class="cyst-out" aria-live="polite"></div>';
+      const upd = () => {
+        const v = {}, o = box.querySelector('.cyst-out'); let bad = false;
+        box.querySelectorAll('[data-k]').forEach((x) => { const raw = x.value.trim(), y = n(raw), low = x.dataset.k === 'ca' ? y < 0 : y <= 0; v[x.dataset.k] = y; if (raw === '' || !Number.isFinite(y) || (low && !(def.zero || []).includes(x.dataset.k))) bad = true; });
+        const [text, warn] = bad ? [L('Enter a number above 0 in each box.', 'Entrez un nombre supérieur à 0 dans chaque case.'), 'warn'] : def.run(v, L(false, true));
+        o.textContent = text; o.classList.toggle('warn', !!warn);
+      };
+      box.addEventListener('input', upd); upd();
+    } else if (kind === 'life') {
       box.innerHTML = '<div class="cyst-tool"><label>' + L('Measured thickness (mm)', 'Épaisseur mesurée (mm)') + '<input data-k="m" value="8.0" inputmode="decimal"></label><label>' + L('Required thickness (mm)', 'Épaisseur requise (mm)') + '<input data-k="r" value="6.0" inputmode="decimal"></label><label>' + L('Corrosion rate (mm/year)', 'Vitesse de corrosion (mm/an)') + '<input data-k="c" value="0.25" inputmode="decimal"></label></div><div class="cyst-out"></div>';
       const upd = () => { const m = n(box.querySelector('[data-k=m]').value), r = n(box.querySelector('[data-k=r]').value), c = n(box.querySelector('[data-k=c]').value), o = box.querySelector('.cyst-out');
         if (!(c > 0) || isNaN(m) || isNaN(r)) { o.textContent = L('Enter numbers; the corrosion rate must be above 0.', 'Entrez des nombres ; la vitesse de corrosion doit être supérieure à 0.'); return; }
@@ -307,21 +388,48 @@ html.field .cyst-msg.t { background: #eef5ff; } html.field .cyst-msg.u { backgro
   }
 
   /* ---------- final exam ---------- */
-  function startExam() {
-    finishTyping(); chat().innerHTML = ''; st.exam = { i: 0, score: 0 };
+  // one question of 20 different lessons first, so that an exam never stays on one subject
+  function drawExam(n = 20) {
+    const all = shuffle(S.pool ? S.pool() : S.exam), seen = new Set(), first = [], more = [];
+    for (const x of all) { const k = x.l || 'exam'; if (seen.has(k)) more.push(x); else { seen.add(k); first.push(x); } }
+    return shuffle([...first, ...more].slice(0, n));
+  }
+  /* ---------- "Which code?" game ---------- */
+  function startGame() {
+    finishTyping(); chat().innerHTML = ''; st.exam = null; st.game = { i: 0, score: 0, qs: shuffle(S.finder).slice(0, 10) };
+    if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
     renderNav(); renderHead();
-    say(L(`Final exam: ${S.exam.length} questions from the study guide. Take your time.`, `Examen final : ${S.exam.length} questions tirées du guide. Prenez votre temps.`), () => examQ());
+    say(L('Which code? Ten situations: open the right book each time.', 'Quel code ? Dix situations : ouvrez le bon livre à chaque fois.'), () => gameQ());
+  }
+  function gameQ() {
+    const g = st.game, it = g && g.qs[g.i]; if (!it) return;
+    say((g.i + 1) + '/' + g.qs.length + ' · ' + T2(it.q), (body) => mcq(body, it, (ok) => {
+      if (ok) g.score++; g.i++; renderHead();
+      show(body, '<p class="cyst-why ' + (ok ? 'ok' : 'ko') + '">' + (ok ? '✓ ' : '✗ ') + esc(T2(it.why)) + '</p>');
+      if (g.i < g.qs.length) { setTimeout(() => { if (st.game === g && dlg) gameQ(); }, ok ? 900 : 2200); return; }
+      prog.find = Math.max(prog.find || 0, g.score); save(); renderNav();
+      say(L(`You found ${g.score} out of ${g.qs.length}. `, `Vous en avez trouvé ${g.score} sur ${g.qs.length}. `) + (g.score >= 8 ? L('You know your library!', 'Vous connaissez votre bibliothèque !') : L('Look again at the lessons “The big picture” and “The other codes”, then play again.', 'Revoyez les leçons « Vue d’ensemble » et « Les autres codes », puis rejouez.')), (b) => show(b, '<div class="cyst-again"><button type="button" data-a="game">↻ ' + L('Play again', 'Rejouer') + '</button></div>'));
+    }));
+  }
+  function startExam() {
+    finishTyping(); chat().innerHTML = ''; st.game = null; st.exam = { i: 0, score: 0, qs: drawExam(), miss: [] };
+    renderNav(); renderHead();
+    say(L(`Final exam: ${st.exam.qs.length} questions, different each time, from all the lessons. Take your time.`, `Examen final : ${st.exam.qs.length} questions, différentes à chaque fois, tirées de toutes les leçons. Prenez votre temps.`), () => examQ());
   }
   function examQ() {
-    const ex = st.exam, it = S.exam[ex.i];
-    say(`${ex.i + 1}/${S.exam.length} · ${T2(it.q)}`, (body) => mcq(body, it, (ok) => {
-      if (ok) ex.score++;
+    const ex = st.exam, it = ex && ex.qs[ex.i]; if (!it) return;
+    const total = ex.qs.length;
+    say(`${ex.i + 1}/${total} · ${T2(it.q)}`, (body) => mcq(body, it, (ok) => {
+      if (ok) ex.score++; else ex.miss.push(it);
       ex.i++; renderHead();
-      if (ex.i < S.exam.length) setTimeout(examQ, 450);
+      if (ex.i < total) setTimeout(() => { if (st.exam === ex && dlg) examQ(); }, 450);
       else {
-        const pct = Math.round(ex.score / S.exam.length * 100);
+        const pct = Math.round(ex.score / total * 100);
         prog.best = Math.max(prog.best || 0, pct); save(); renderNav();
-        say(L(`You scored ${ex.score}/${S.exam.length} (${pct} %). `, `Vous avez obtenu ${ex.score}/${S.exam.length} (${pct} %). `) + (pct >= 80 ? L('Excellent work! ', 'Excellent travail ! ') : L('Review the lessons marked without a tick and try again. ', 'Revoyez les leçons sans coche et réessayez. ')) + T2(S.safety));
+        say(L(`You scored ${ex.score}/${total} (${pct} %). `, `Vous avez obtenu ${ex.score}/${total} (${pct} %). `) + (pct >= 80 ? L('Excellent work! ', 'Excellent travail ! ') : L('Look at your mistakes below, then try again. ', 'Regardez vos erreurs ci-dessous, puis réessayez. ')) + T2(S.safety), (b) => {
+          if (!ex.miss.length) return;
+          show(b, '<div class="cyst-miss"><b>' + L('To review', 'À revoir') + '</b>' + ex.miss.map((m) => { const at = S.lessons.findIndex((x) => x.id === m.l); return '<div><p>' + esc(T2(m.q)) + '</p><p class="cyst-why ok">✓ ' + esc(T2(m.o[m.a])) + '. ' + esc(m.why ? T2(m.why) : '') + '</p>' + (at < 0 ? '' : '<button type="button" data-l="' + at + '">' + S.lessons[at].icon + ' ' + esc(T2(S.lessons[at].title)) + '</button>') + '</div>'; }).join('') + '</div>');
+        });
       }
     }));
   }
@@ -330,7 +438,7 @@ html.field .cyst-msg.t { background: #eef5ff; } html.field .cyst-msg.u { backgro
   function localAnswer(q) {
     const words = new Set(String(q).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z0-9]+/).filter((w) => w.length > 2));
     const scored = [];
-    S.lessons.forEach((l) => [...l.say, ...l.points].forEach((p) => {
+    S.lessons.forEach((l) => [...l.say, ...l.points, ...(l.table ? l.table.rows.map((r) => [0, 1].map((k) => r.map((c) => (Array.isArray(c) ? c[k] : c)).join(' : '))) : [])].forEach((p) => {
       const text = T2(p), norm = text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
       let s = 0; words.forEach((w) => { if (norm.includes(w)) s += w.length > 4 ? 2 : 1; });
       if (s) scored.push([s, l, text]);
@@ -342,7 +450,7 @@ html.field .cyst-msg.t { background: #eef5ff; } html.field .cyst-msg.u { backgro
     if (!q || st.busy) return;
     finishTyping(); bubble('u', esc(q));
     st.busy = true; const wait = bubble('t', '<span class="cyst-dots"><span></span><span></span><span></span></span>'); st.talkUntil = performance.now() + 60000;
-    const l = st.exam ? null : lesson();
+    const l = st.exam || st.game ? null : lesson();
     const question = l ? q + '\n\n[' + L('Current lesson', 'Leçon en cours') + ': ' + T2(l.title) + ' — ' + S.source + ']' : q;
     try {
       // one automatic retry after a network drop or a busy AI (502/504); the server already tries every model
@@ -369,21 +477,27 @@ html.field .cyst-msg.t { background: #eef5ff; } html.field .cyst-msg.u { backgro
   /* ---------- rendering ---------- */
   function renderNav() {
     const nav = dlg.querySelector('.cyst-nav');
-    nav.innerHTML = S.lessons.map((l, i) => '<button type="button" data-l="' + i + '" class="' + (!st.exam && i === st.lesson ? 'on' : '') + '"><span>' + l.icon + '</span><span>' + esc(T2(l.title)) + '</span><small>' + (prog.done[l.id] ? '✓' : '') + '</small></button>').join('') +
+    const keep = [nav.scrollLeft, nav.scrollTop], busy = st.exam || st.game;
+    nav.innerHTML = groups().map((g) => '<h4>' + esc(T2(g.t)) + ' <small>' + g.list.filter((i) => prog.done[S.lessons[i].id]).length + '/' + g.list.length + '</small></h4>' + g.list.map((i) => { const l = S.lessons[i]; return '<button type="button" data-l="' + i + '" class="' + (!busy && i === st.lesson ? 'on' : '') + '"><span>' + l.icon + '</span><span>' + esc(T2(l.title)) + '</span><small>' + (prog.done[l.id] ? '✓' : '') + '</small></button>'; }).join('')).join('') + '<h4>' + L('Test yourself', 'Testez-vous') + '</h4>' +
+      (S.finder ? '<button type="button" data-l="game" class="' + (st.game ? 'on' : '') + '"><span>🔎</span><span>' + L('Game: which code?', 'Jeu : quel code ?') + '</span><small>' + (prog.find != null ? prog.find + '/10' : '') + '</small></button>' : '') +
       '<button type="button" data-l="exam" class="' + (st.exam ? 'on' : '') + '"><span>🏁</span><span>' + L('Final exam', 'Examen final') + '</span><small>' + (prog.best != null ? prog.best + ' %' : '') + '</small></button>';
+    nav.scrollLeft = keep[0]; nav.scrollTop = keep[1];
+    const on = nav.querySelector('.on'); if (on) { const a = on.getBoundingClientRect(), b = nav.getBoundingClientRect(); if (a.left < b.left || a.right > b.right) nav.scrollLeft += a.left - b.left - 12; if (a.top < b.top || a.bottom > b.bottom) nav.scrollTop += a.top - b.top - 40; }
   }
   function renderHead() {
     const l = lesson(), done = Object.values(prog.done).filter(Boolean).length;
     dlg.querySelector('.cyst-title').innerHTML = st.exam
-      ? '<p>🏁 ' + L('Final exam', 'Examen final') + '</p><h2>' + L('Question', 'Question') + ' ' + Math.min(st.exam.i + 1, S.exam.length) + ' / ' + S.exam.length + '</h2><p>' + L('Score', 'Score') + ': ' + st.exam.score + '</p>'
-      : '<p>' + l.icon + ' ' + esc(l.code) + ' · ' + L('Lesson', 'Leçon') + ' ' + (st.lesson + 1) + ' / ' + S.lessons.length + '</p><h2>' + esc(T2(l.title)) + '</h2><p>' + L('Lessons completed', 'Leçons réussies') + ': ' + done + ' / ' + S.lessons.length + '</p>';
-    dlg.querySelector('.cyst-progress span').style.width = (st.exam ? st.exam.i / S.exam.length : st.step / stepsOf(l).length) * 100 + '%';
+      ? '<p>🏁 ' + L('Final exam', 'Examen final') + '</p><h2>' + L('Question', 'Question') + ' ' + Math.min(st.exam.i + 1, st.exam.qs.length) + ' / ' + st.exam.qs.length + '</h2><p>' + L('Score', 'Score') + ': ' + st.exam.score + '</p>'
+      : st.game ? '<p>🔎 ' + L('Game', 'Jeu') + '</p><h2>' + L('Which code?', 'Quel code ?') + ' ' + Math.min(st.game.i + 1, st.game.qs.length) + ' / ' + st.game.qs.length + '</h2><p>' + L('Score', 'Score') + ': ' + st.game.score + '</p>'
+      : '<p>' + l.icon + ' ' + esc(l.code) + ' · ' + L('Lesson', 'Leçon') + ' ' + (order().indexOf(st.lesson) + 1) + ' / ' + S.lessons.length + '</p><h2>' + esc(T2(l.title)) + '</h2><p>' + L('Lessons completed', 'Leçons réussies') + ': ' + done + ' / ' + S.lessons.length + '</p>';
+    dlg.querySelector('.cyst-progress span').style.width = (st.exam ? st.exam.i / st.exam.qs.length : st.game ? st.game.i / st.game.qs.length : st.step / stepsOf(l).length) * 100 + '%';
+    dlg.querySelector('[data-a=next]').hidden = !!(st.exam || st.game);
     dlg.querySelector('[data-a=voice]').textContent = (st.voice ? '🔊 ' : '🔇 ') + L('Voice', 'Voix') + (st.voice ? ' ON' : ' OFF');
   }
   function build() {
     if (!document.getElementById('cyst-css')) { const s = document.createElement('style'); s.id = 'cyst-css'; s.textContent = css; document.head.appendChild(s); }
     dlg = document.createElement('dialog'); dlg.className = 'cyst';
-    dlg.innerHTML = '<div class="cyst-wrap"><div class="cyst-head"><div><strong>🎓 ' + esc(T2(S.title)) + '</strong><span>' + L('AI teacher · lessons, calculators, quick checks and final exam · learning summary, verify the code edition', 'Formateur IA · leçons, calculateurs, vérifications et examen final · résumé pédagogique, vérifiez l’édition du code') + '</span></div><button type="button" data-a="close" aria-label="' + L('Close', 'Fermer') + '">✕</button></div>' +
+    dlg.innerHTML = '<div class="cyst-wrap"><div class="cyst-head"><div><strong>🎓 ' + esc(T2(S.title)) + '</strong><span>' + L('AI teacher · ' + S.lessons.length + ' lessons, drawings, examples, real cases, calculators, game and exam · learning summary, verify the code edition', 'Formateur IA · ' + S.lessons.length + ' leçons, dessins, exemples, cas réels, calculateurs, jeu et examen · résumé pédagogique, vérifiez l’édition du code') + '</span></div><button type="button" data-a="close" aria-label="' + L('Close', 'Fermer') + '">✕</button></div>' +
       '<div class="cyst-body"><nav class="cyst-nav" aria-label="' + L('Lessons', 'Leçons') + '"></nav><section class="cyst-main"><div class="cyst-stage"><canvas class="cyst-teacher" aria-label="' + L('3D teacher', 'Formateur 3D') + '"></canvas><div><div class="cyst-title"></div><div class="cyst-progress"><span></span></div></div></div>' +
       '<div class="cyst-chat" aria-live="polite"></div>' +
       '<div class="cyst-ctrl"><button type="button" class="primary" data-a="next">▶ ' + L('Continue', 'Continuer') + '</button><button type="button" data-a="repeat">↻ ' + L('Repeat lesson', 'Répéter la leçon') + '</button><button type="button" data-a="voice"></button><button type="button" data-a="exam">🏁 ' + L('Final exam', 'Examen final') + '</button></div>' +
@@ -391,10 +505,11 @@ html.field .cyst-msg.t { background: #eef5ff; } html.field .cyst-msg.u { backgro
     document.body.appendChild(dlg);
     dlg.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.l != null) { if (b.dataset.l === 'exam') startExam(); else openLesson(Number(b.dataset.l)); }
+      if (b.dataset.l != null) { if (b.dataset.l === 'exam') startExam(); else if (b.dataset.l === 'game') startGame(); else openLesson(Number(b.dataset.l)); }
       else if (b.dataset.a === 'close') dlg.close();
       else if (b.dataset.a === 'next') next();
-      else if (b.dataset.a === 'repeat') openLesson(st.exam ? 0 : st.lesson);
+      else if (b.dataset.a === 'game') startGame();
+      else if (b.dataset.a === 'repeat') openLesson(st.lesson);
       else if (b.dataset.a === 'exam') startExam();
       else if (b.dataset.a === 'voice') { st.voice = !st.voice; if (!st.voice && typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); renderHead(); }
     });
@@ -420,9 +535,9 @@ html.field .cyst-msg.t { background: #eef5ff; } html.field .cyst-msg.u { backgro
     if (dlg) dlg.close();
     build(); dlg.showModal();
     st.history = [];
-    if (i === 'exam') startExam(); else openLesson(i != null ? i : firstUndone());
+    if (i === 'exam') startExam(); else if (i === 'game') startGame(); else openLesson(i != null ? i : firstUndone());
   }
-  const firstUndone = () => { const i = S.lessons.findIndex((l) => !prog.done[l.id]); return i < 0 ? 0 : i; };
+  const firstUndone = () => { const o = order(), i = o.find((x) => !prog.done[S.lessons[x].id]); return i == null ? o[0] : i; };
 
   /* ---------- header button ---------- */
   function headerButton() {
@@ -431,7 +546,7 @@ html.field .cyst-msg.t { background: #eef5ff; } html.field .cyst-msg.u { backgro
     const label = () => { b.textContent = '🎓 ' + L('ASME/API teacher', 'Formateur ASME/API'); b.title = L('Study the ASME & API guide with the AI teacher', 'Étudier le guide ASME & API avec le formateur IA'); };
     label(); b.addEventListener('click', () => open());
     const quiz = document.getElementById('quiz-open'); actions.insertBefore(b, quiz || actions.firstChild);
-    const sw = document.getElementById('lang'); if (sw) sw.addEventListener('change', () => { label(); if (dlg) { const i = st.exam ? 'exam' : st.lesson; open(i); } });
+    const sw = document.getElementById('lang'); if (sw) sw.addEventListener('change', () => { label(); if (dlg) { const i = st.exam ? 'exam' : st.game ? 'game' : st.lesson; open(i); } });
   }
   window.CYSTUDY.open = open;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', headerButton); else headerButton();

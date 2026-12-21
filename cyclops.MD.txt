@@ -869,6 +869,8 @@ Sauvegarde des fichiers d'origine : _backup-2026-11-03/
 - Corrigé : erreur des particules MT au démarrage d'une phase de magnétisation (index négatif).
 
 ### Formateur IA ASME/API
+- Extension (décembre 2026) : cyclops-codes.js ajoute 15 leçons (B31.3, API 650, API 510 et section IX « en pratique », section VIII, régimes B16.5, robinetterie API 598, matériaux section II, canalisations API 1104, API 570, API 653, RBI 580/581, API 579, PCC-1/PCC-2, autres codes). Chaque leçon a un dessin animé et plusieurs questions ; la plupart ont un tableau, un exemple résolu et un cas réel. 10 calculateurs, jeu « Quel code ? » (22 situations), examen de 20 questions tirées au hasard, matière « CODES » dans le centre d'examens et jeu dans la classe en direct.
+- Chaque tableau affiche son statut : « checked » (recoupé avec des sources publiques) ou « verify » (à vérifier dans le code). Contenu à faire relire par un inspecteur expérimenté.
 - Nouveau fichier cyclops-study.js + bouton « 🎓 Formateur ASME/API » dans l'en-tête.
 - Contenu : « Simple ASME & API Study Guide » (B31.3, API 650, API 510, B16.5, aperçus sections V et IX) découpé en 10 leçons FR/EN + examen final de 12 questions.
 - Le formateur 3D explique chaque leçon (texte tapé, voix en option), résume les points clés, propose des calculateurs (durée de vie restante, vitesse de corrosion, °C/°F), pose une question de vérification, mémorise la progression sur l'appareil.

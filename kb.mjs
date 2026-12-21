@@ -58,6 +58,15 @@ function loadBrowserData(code, filename) {
   return window;
 }
 
+// The ASME/API study guide and its second part, run one after the other as the browser does.
+async function loadStudyGuide(read) {
+  const window = {}, context = vm.createContext({ window, console: { log() {}, warn() {}, error() {} } });
+  for (const file of ['cyclops-study.js', 'cyclops-codes.js']) {
+    try { vm.runInContext(await read(file), context, { filename: file, timeout: 2000 }); } catch (error) { console.warn(`Study guide file ${file} not loaded into the knowledge base: ${error.message}`); }
+  }
+  return window.CYSTUDY || { lessons: [] };
+}
+
 // Runs the course files one after another in one sandbox, as the browser does, and returns their courses.
 async function loadProCourses(read) {
   const window = {};
@@ -124,7 +133,7 @@ export async function buildKnowledgeBase(root) {
   const procs = loadBrowserData(await read('cyclops-procs.js'), 'cyclops-procs.js').CYPROC || {};
   const courses = loadBrowserData(await read('cyclops-courses.js'), 'cyclops-courses.js').CYCOURSES || {};
   const asme = extractAsmeIndex(await read('cyclops3D.js'));
-  const study = loadBrowserData(await read('cyclops-study.js'), 'cyclops-study.js').CYSTUDY || { lessons: [] };
+  const study = await loadStudyGuide(read);
   const documents = await loadDocuments(root);
   const proCourses = await loadProCourses(read);
   const damage = await loadDamageMechanisms(read);
@@ -164,6 +173,13 @@ export async function buildKnowledgeBase(root) {
       const base = { type: 'STUDY', method: 'OTH', lang, source: study.source, revision: lang === 'fr' ? 'résumé pédagogique' : 'learning summary', section: `${lesson.code} — ${lesson.title[i]}` };
       lesson.say.forEach((p) => add({ ...base, text: p[i] }));
       add({ ...base, text: lesson.points.map((p) => p[i]).join(' ') });
+      const cell = (c) => (Array.isArray(c) ? c[i] : c);
+      if (lesson.table) {
+        const status = COURSE_STATUS[lesson.table.st] || COURSE_STATUS.verify;
+        add({ ...base, revision: `${status[lang]} — ${cell(lesson.table.src)}`, text: [lesson.table.head, ...lesson.table.rows].map((r) => r.map(cell).join(' | ')).join('\n') });
+      }
+      if (lesson.example) add({ ...base, text: `${lesson.example.t[i]}. ${lesson.example.s.map((x) => x[i]).join(' ')}` });
+      if (lesson.cas) add({ ...base, text: `${lesson.cas.s[i]} ${lesson.cas.q.q[i]} ${cell(lesson.cas.q.o[lesson.cas.q.a])}. ${lesson.cas.q.why[i]}` });
     });
   }
   // Professional courses: one passage per narrated point, and one per code table carrying its own status and source.
