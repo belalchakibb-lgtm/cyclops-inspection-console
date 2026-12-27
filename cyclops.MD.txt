@@ -889,6 +889,14 @@ Sauvegarde des fichiers d'origine : _backup-2026-11-03/
 - Règles du projet : formules publiées usuelles ; tout facteur ou limite de code est marqué « tel qu'enseigné / vérifier l'édition » et toute limite de procédure est une valeur à saisir. Calculs de formation, pas des notes de calcul certifiées.
 - Vérification : les 47 calculs exécutés avec leurs valeurs par défaut sans erreur ; 54 résultats comparés à des calculs faits à la main (tous identiques) ; nouveau test serveur (32 tests).
 
+### Connexion par mot de passe seul (2026-12-27)
+- Demande de l'utilisateur : retirer l'identifiant de la page de connexion et ne garder que le mot de passe.
+- login.html : un seul champ, le mot de passe. server.mjs (/api/login) : le mot de passe désigne le compte ; rôles, progression et journal d'audit restent rattachés à la bonne personne. L'ancien envoi identifiant + mot de passe fonctionne toujours.
+- Si plusieurs comptes ont le même mot de passe, CYCLOPS ne devine jamais : la page demande alors aussi l'identifiant. Donner un mot de passe différent à chaque compte (CYCLOPS_USERS).
+- L'identifiant reste demandé à la création d'un compte : c'est le nom que voit l'administrateur pour approuver. Textes de signup.html et download.html adaptés (EN/FR).
+- Limite connue : le mot de passe est la seule protection, il doit être long et difficile à deviner (12 caractères minimum, 10 tentatives par minute et par adresse).
+- Vérification : nouveau test serveur (50 tests) et essai de la page dans le navigateur avec des comptes de test.
+
 ### Contrôle complet de l'application + Épreuve hydraulique (2026-12-13)
 - Demande de l'utilisateur : « ADD HYDROSTATIC TESTING » + contrôle complet et corrections + outils terrain + examens + nouveau look (fait par étapes ; cette entrée couvre le contrôle et l'épreuve hydraulique).
 - Contrôle complet : les 26 entrées du menu ouvertes une à une sur PC et sur téléphone (375 px) : aucune erreur JavaScript, aucune page qui déborde de l'écran.

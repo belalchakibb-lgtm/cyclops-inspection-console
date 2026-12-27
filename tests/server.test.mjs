@@ -588,6 +588,26 @@ test('inspection jobs: each method sees only what it physically can, and procedu
   }
 });
 
+test('sign-in with the password only: it finds the account, and never guesses between two', async () => {
+  await withProductionServer(47433, { NODE_ENV: 'test', CYCLOPS_USERS: 'boss:another-long-password:admin,insp:inspector-long-pass:inspector,twin1:shared-long-pass:admin,twin2:shared-long-pass:inspector', SESSION_SECRET: 'y'.repeat(40), ACCOUNTS_STORE: 'memory' }, async (url) => {
+    const post = (path, body, cookie) => fetch(url + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(cookie ? { cookie } : {}) }, body: JSON.stringify(body) });
+    const signIn = async (body) => { const r = await post('/api/login', body); const cookie = (r.headers.get('set-cookie') || '').split(';')[0]; return { status: r.status, body: await r.json(), cookie, me: r.ok ? await (await fetch(url + '/api/me', { headers: { cookie } })).json() : null }; };
+    const boss = await signIn({ password: 'another-long-password' });
+    assert.deepEqual([boss.status, boss.me.user, boss.me.role], [200, 'boss', 'admin']);
+    const insp = await signIn({ password: 'inspector-long-pass' });
+    assert.deepEqual([insp.me.user, insp.me.role], ['insp', 'inspector']);
+    for (const body of [{ password: 'not-the-password' }, { password: '' }, {}]) { const bad = await signIn(body); assert.equal(bad.status, 401); assert.equal(bad.cookie, ''); }
+    const twin = await signIn({ password: 'shared-long-pass' });
+    assert.deepEqual([twin.status, twin.body.needUsername, twin.cookie], [409, true, ''], 'shared password: asks for the username');
+    assert.equal((await signIn({ username: 'twin2', password: 'shared-long-pass' })).me.role, 'inspector');
+    // an account people created themselves
+    await post('/api/signup', { username: 'amina.b', password: 'amina-secret-123', name: 'Amina B', dept: 'NDT' });
+    assert.equal((await signIn({ password: 'amina-secret-123' })).body.pending, true, 'still needs approval');
+    await post('/api/accounts', { action: 'approve', username: 'amina.b', role: 'inspector' }, boss.cookie);
+    assert.equal((await signIn({ password: 'amina-secret-123' })).me.user, 'amina.b');
+  });
+});
+
 test('accounts: sign-up form checks, password hashing and timing-safe verification', async () => {
   const { checkSignup, hashPassword, verifyPassword } = await import('../accounts-store.mjs');
   const free = () => false;

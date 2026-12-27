@@ -18,6 +18,7 @@
     button { width: 100%; margin-top: 8px; border: 1px solid var(--accent); border-radius: 7px; padding: 10px 14px; background: var(--accent); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
     button:disabled { opacity: .65; cursor: wait; }
     #message { min-height: 1.5em; margin: 12px 0 0; color: #ff9b9b; }
+    label[hidden] { display: none !important; }
     .app { display: block; margin-top: 14px; text-align: center; color: var(--blue); font-size: .92rem; }
     .app[hidden] { display: none; }
   </style>
@@ -28,8 +29,8 @@
     <h1>CYCLOPS</h1>
     <p>Sign in to open the inspection console.</p>
     <form id="login-form">
-      <label>Username<input name="username" autocomplete="username" required maxlength="256"></label>
-      <label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="1024"></label>
+      <label id="user-row" hidden>Username<input name="username" autocomplete="username" maxlength="256" disabled></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required autofocus maxlength="1024"></label>
       <button type="submit">Sign in</button>
       <div id="message" role="alert" aria-live="polite"></div>
     </form>
@@ -49,9 +50,13 @@
         const response = await fetch('/api/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: form.username.value, password: form.password.value })
+          body: JSON.stringify({ username: form.username.disabled ? undefined : form.username.value, password: form.password.value })
         });
         const result = await response.json();
+        if (result.needUsername) { // several accounts share this password: ask who is signing in
+          document.getElementById('user-row').hidden = false;
+          form.username.disabled = false; form.username.required = true; form.username.focus();
+        }
         if (!response.ok) throw new Error(result.error || 'Sign-in failed.');
         window.location.replace('/');
       } catch (error) {

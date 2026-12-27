@@ -89,6 +89,12 @@ export function accountStore(query = null) {
     },
     get: (username) => cache.get(username) || null,
     has: (username) => cache.has(username),
+    // password-only sign-in: every account whose password this is (each has its own salt, so all are checked)
+    async withPassword(password) {
+      const found = [];
+      for (const a of [...cache.values()]) if (await verifyPassword(password, a.hash)) found.push(a);
+      return found;
+    },
     list: () => [...cache.values()].map(pub).sort((a, b) => (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1) || a.username.localeCompare(b.username)),
     pendingCount: () => [...cache.values()].filter((a) => a.status === 'pending').length,
     async create({ username, password, name, dept, levels }) {

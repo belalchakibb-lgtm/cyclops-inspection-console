@@ -440,8 +440,19 @@ async function login(request, response) {
   if (rateLimited('login', clientAddress(request))) return json(response, 429, { error: 'Too many sign-in attempts. Try again in a minute.' });
   let input;
   try { input = await readJson(request, 4_096); } catch (error) { return json(response, error.status || 400, { error: error.message }); }
-  const username = typeof input.username === 'string' ? input.username.trim() : '';
+  let username = typeof input.username === 'string' ? input.username.trim() : '';
   const password = typeof input.password === 'string' ? input.password : '';
+  // The sign-in page asks for the password only: it finds the account. If several accounts share that password we
+  // never guess who is signing in (roles and records differ): the page then asks for the username as well.
+  if (!username && password && password.length <= 1_024) {
+    const names = [...users].filter(([, u]) => safeEqual(password, u.password)).map(([name]) => name);
+    if (accounts) for (const a of await accounts.withPassword(password)) if (!users.has(a.username)) names.push(a.username);
+    if (names.length > 1) {
+      audit({ event: 'login-ambiguous', ip: clientAddress(request) });
+      return json(response, 409, { error: 'Several accounts use this password. Enter your username too, then change the password.', needUsername: true });
+    }
+    username = names[0] || '';
+  }
   const account = users.get(username);
   // Always run the comparisons so response time doesn't reveal whether the user exists.
   const envValid = safeEqual(password, account ? account.password : 'x'.repeat(32)) && Boolean(account) && password.length <= 1_024;
@@ -449,7 +460,7 @@ async function login(request, response) {
   const ownValid = accounts ? (await verifyPassword(password.slice(0, 1_024), own ? own.hash : null)) && Boolean(own) : false;
   if (!envValid && !ownValid) {
     audit({ event: 'login-failed', user: username.slice(0, 64), ip: clientAddress(request) });
-    return json(response, 401, { error: 'Username or password is incorrect.' });
+    return json(response, 401, { error: input.username ? 'Username or password is incorrect.' : 'The password is incorrect.' });
   }
   if (ownValid && own.status === 'pending') return json(response, 403, { error: 'Your account is waiting for approval by a CYCLOPS administrator.', pending: true });
   if (ownValid && own.status !== 'active') return json(response, 403, { error: 'This account is blocked. Contact your CYCLOPS administrator.', blocked: true });
