@@ -442,8 +442,8 @@ async function login(request, response) {
   try { input = await readJson(request, 4_096); } catch (error) { return json(response, error.status || 400, { error: error.message }); }
   let username = typeof input.username === 'string' ? input.username.trim() : '';
   const password = typeof input.password === 'string' ? input.password : '';
-  // The sign-in page asks for the password only: it finds the account. If several accounts share that password we
-  // never guess who is signing in (roles and records differ): the page then asks for the username as well.
+  // The sign-in page sends the username and the password. Without a username (older pages) the password finds the
+  // account; if several accounts share it we never guess who is signing in (roles and records differ).
   if (!username && password && password.length <= 1_024) {
     const names = [...users].filter(([, u]) => safeEqual(password, u.password)).map(([name]) => name);
     if (accounts) for (const a of await accounts.withPassword(password)) if (!users.has(a.username)) names.push(a.username);
@@ -453,6 +453,8 @@ async function login(request, response) {
     }
     username = names[0] || '';
   }
+  // phones put a capital on the first letter: "Chakib" is "chakib"
+  if (!users.has(username) && users.has(username.toLowerCase())) username = username.toLowerCase();
   const account = users.get(username);
   // Always run the comparisons so response time doesn't reveal whether the user exists.
   const envValid = safeEqual(password, account ? account.password : 'x'.repeat(32)) && Boolean(account) && password.length <= 1_024;

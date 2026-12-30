@@ -5,64 +5,87 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>Sign in | CYCLOPS</title>
+  <link rel="icon" href="/icons/icon.svg">
   <style>
     :root { color-scheme: dark; --bg: #081126; --panel: #121d3b; --line: #344a83; --text: #edf2ff; --muted: #aebbe3; --accent: #7657e8; --blue: #3da9ff; }
     * { box-sizing: border-box; }
-    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 20px; background: radial-gradient(circle at 88% 4%, rgba(92, 64, 190, .45), transparent 31%), radial-gradient(circle at 8% 70%, rgba(27, 124, 220, .2), transparent 36%), var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
-    main { width: min(100%, 390px); border: 1px solid var(--line); border-radius: 10px; padding: 28px; background: rgba(18, 29, 59, .94); box-shadow: 0 18px 55px rgba(3, 7, 24, .35); }
-    h1 { margin: 0; font-size: 1.65rem; letter-spacing: .04em; }
-    p { color: var(--muted); margin: 6px 0 22px; }
+    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 20px 16px; background: radial-gradient(circle at 88% 4%, rgba(92, 64, 190, .45), transparent 31%), radial-gradient(circle at 8% 70%, rgba(27, 124, 220, .2), transparent 36%), var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+    main { width: min(100%, 400px); border: 1px solid var(--line); border-radius: 10px; padding: 26px; background: rgba(18, 29, 59, .94); box-shadow: 0 18px 55px rgba(3, 7, 24, .35); }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    h1 { margin: 0; font-size: 1.6rem; letter-spacing: .04em; }
+    .lang { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .lang button { width: auto; margin: 0; border: 0; border-radius: 0; background: transparent; color: var(--muted); padding: 5px 10px; font-weight: 700; }
+    .lang button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+    p { color: var(--muted); margin: 6px 0 18px; }
     label { display: block; margin: 14px 0; font-weight: 650; }
-    input { display: block; width: 100%; margin-top: 6px; border: 1px solid var(--line); border-radius: 7px; padding: 11px 12px; background: #0b1530; color: var(--text); font: inherit; }
+    input { display: block; width: 100%; margin-top: 6px; border: 1px solid var(--line); border-radius: 7px; padding: 11px 12px; background: #0b1530; color: var(--text); font: inherit; font-size: 16px; }
     input:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
-    button { width: 100%; margin-top: 8px; border: 1px solid var(--accent); border-radius: 7px; padding: 10px 14px; background: var(--accent); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+    button { width: 100%; margin-top: 8px; border: 1px solid var(--accent); border-radius: 7px; padding: 11px 14px; background: var(--accent); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
     button:disabled { opacity: .65; cursor: wait; }
     #message { min-height: 1.5em; margin: 12px 0 0; color: #ff9b9b; }
-    label[hidden] { display: none !important; }
-    .app { display: block; margin-top: 14px; text-align: center; color: var(--blue); font-size: .92rem; }
+    .new { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 14px; text-align: center; }
+    .new[hidden] { display: none; }
+    .new a { display: block; margin-top: 8px; border: 1px solid currentColor; border-radius: 99px; padding: 10px 14px; color: var(--blue); font-weight: 700; text-decoration: none; }
+    .new a:focus-visible, .app:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+    .app { display: block; margin-top: 16px; text-align: center; color: var(--blue); font-size: .92rem; }
     .app[hidden] { display: none; }
   </style>
   <link rel="stylesheet" href="/cyclops-glass.css">
 </head>
 <body class="cy-door">
   <main>
-    <h1>CYCLOPS</h1>
-    <p>Sign in to open the inspection console.</p>
-    <form id="login-form">
-      <label id="user-row" hidden>Username<input name="username" autocomplete="username" maxlength="256" disabled></label>
-      <label>Password<input name="password" type="password" autocomplete="current-password" required autofocus maxlength="1024"></label>
-      <button type="submit">Sign in</button>
+    <div class="top"><h1>CYCLOPS</h1><div class="lang" role="group" aria-label="Language"><button type="button" data-l="en">EN</button><button type="button" data-l="fr">FR</button></div></div>
+    <p data-t="intro"></p>
+    <form id="login-form" novalidate>
+      <label><span data-t="user"></span><input name="username" autocomplete="username" required maxlength="256" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+      <label><span data-t="pass"></span><input name="password" type="password" autocomplete="current-password" required maxlength="1024"></label>
+      <button type="submit" data-t="go"></button>
       <div id="message" role="alert" aria-live="polite"></div>
     </form>
-    <a class="app" href="/signup" id="signup-link" hidden>👤 Create an account · Créer un compte</a>
-    <a class="app" href="/download">📱 Get the Android app · Application Android</a>
+    <div class="new" id="signup-link" hidden><span data-t="noAccount"></span><a href="/signup" data-t="create"></a></div>
+    <a class="app" id="app-link" href="/download" data-t="app"></a>
   </main>
   <script>
+    const T = {
+      intro: ['Sign in with your own account.', 'Connectez-vous avec votre compte personnel.'], user: ['Username', 'Identifiant'], pass: ['Password', 'Mot de passe'], go: ['Sign in', 'Se connecter'],
+      noAccount: ['No account yet?', 'Pas encore de compte ?'], create: ['👤 Create my account', '👤 Créer mon compte'], app: ['📱 Get the Android app', '📱 Application Android'],
+      fill: ['Enter your username and your password.', 'Entrez votre identifiant et votre mot de passe.'], offline: ['Could not reach the server. Try again.', 'Serveur injoignable. Réessayez.']
+    };
+    // Server messages, in French when the page is in French
+    const FR = {
+      'Username or password is incorrect.': 'Identifiant ou mot de passe incorrect.',
+      'Your account is waiting for approval by a CYCLOPS administrator.': 'Votre compte attend l’approbation d’un administrateur CYCLOPS.',
+      'This account is blocked. Contact your CYCLOPS administrator.': 'Ce compte est bloqué. Contactez votre administrateur CYCLOPS.',
+      'Too many sign-in attempts. Try again in a minute.': 'Trop de tentatives. Réessayez dans une minute.'
+    };
+    let lang = (navigator.language || '').toLowerCase().startsWith('fr') ? 'fr' : 'en';
+    try { lang = localStorage.getItem('cyclops-dl-lang') || lang; } catch { /* storage unavailable */ }
+    const i = () => (lang === 'fr' ? 1 : 0);
+    function apply() {
+      document.documentElement.lang = lang; document.title = T.go[i()] + ' | CYCLOPS';
+      document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = T[el.dataset.t][i()]; });
+      document.querySelectorAll('[data-l]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.l === lang)));
+    }
+    document.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => { lang = b.dataset.l; try { localStorage.setItem('cyclops-dl-lang', lang); } catch { /* ignore */ } apply(); }));
+    apply();
+    if (/CYCLOPS-Android/.test(navigator.userAgent)) document.getElementById('app-link').hidden = true; // already in the app
+
+    const form = document.getElementById('login-form'), message = document.getElementById('message'), f = form.elements;
+    if (matchMedia('(pointer: fine)').matches) f.username.focus(); // on a phone the keyboard would hide the page
     fetch('/api/health', { cache: 'no-store' }).then((r) => r.json()).then((h) => { if (h.signup) document.getElementById('signup-link').hidden = false; }).catch(() => {});
-    document.getElementById('login-form').addEventListener('submit', async (event) => {
+    form.addEventListener('submit', async (event) => {
       event.preventDefault();
-      const form = event.currentTarget;
+      const username = f.username.value.trim();
+      if (!username || !f.password.value) { message.textContent = T.fill[i()]; (username ? f.password : f.username).focus(); return; }
       const button = form.querySelector('button');
-      const message = document.getElementById('message');
-      button.disabled = true;
-      message.textContent = '';
+      button.disabled = true; message.textContent = '';
       try {
-        const response = await fetch('/api/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: form.username.disabled ? undefined : form.username.value, password: form.password.value })
-        });
-        const result = await response.json();
-        if (result.needUsername) { // several accounts share this password: ask who is signing in
-          document.getElementById('user-row').hidden = false;
-          form.username.disabled = false; form.username.required = true; form.username.focus();
-        }
-        if (!response.ok) throw new Error(result.error || 'Sign-in failed.');
-        window.location.replace('/');
-      } catch (error) {
-        message.textContent = error.message || 'Could not reach the sign-in service.';
-        button.disabled = false;
-      }
+        const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password: f.password.value }) });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok) { window.location.replace('/'); return; }
+        message.textContent = (lang === 'fr' && FR[j.error]) || j.error || T.offline[i()];
+      } catch { message.textContent = T.offline[i()]; }
+      button.disabled = false;
     });
   </script>
 </body>

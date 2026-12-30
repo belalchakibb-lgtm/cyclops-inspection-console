@@ -608,6 +608,20 @@ test('sign-in with the password only: it finds the account, and never guesses be
   });
 });
 
+test('sign-in page: asks for the username and the password; a capital letter from the phone does not matter', async () => {
+  await withProductionServer(47434, { NODE_ENV: 'test', CYCLOPS_USERS: 'boss:another-long-password:admin,insp:inspector-long-pass:inspector', SESSION_SECRET: 'y'.repeat(40), ACCOUNTS_STORE: 'memory' }, async (url) => {
+    const page = await (await fetch(url + '/login')).text();
+    assert.match(page, /<input name="username"[^>]* required/); assert.doesNotMatch(page, /<input name="username"[^>]* disabled/); assert.match(page, /href="\/signup"/);
+    const post = (path, body, cookie) => fetch(url + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(cookie ? { cookie } : {}) }, body: JSON.stringify(body) });
+    const signIn = async (username, password) => { const r = await post('/api/login', { username, password }); const cookie = (r.headers.get('set-cookie') || '').split(';')[0]; return { status: r.status, cookie, user: r.ok ? (await (await fetch(url + '/api/me', { headers: { cookie } })).json()).user : null }; };
+    const boss = await signIn('Boss ', 'another-long-password'); assert.equal(boss.user, 'boss');
+    const wrong = await signIn('boss', 'inspector-long-pass'); assert.deepEqual([wrong.status, wrong.cookie], [401, ''], 'the password of someone else');
+    await post('/api/signup', { username: 'amina.b', password: 'amina-secret-123', name: 'Amina B' });
+    await post('/api/accounts', { action: 'approve', username: 'amina.b', role: 'inspector' }, boss.cookie);
+    assert.equal((await signIn('Amina.b', 'amina-secret-123')).user, 'amina.b');
+  });
+});
+
 test('accounts: sign-up form checks, password hashing and timing-safe verification', async () => {
   const { checkSignup, hashPassword, verifyPassword } = await import('../accounts-store.mjs');
   const free = () => false;

@@ -807,6 +807,10 @@ Chaque modification doit rapprocher le projet de cet objectif.
 
 # 26. JOURNAL DES MODIFICATIONS
 
+### Connexion avec identifiant et mot de passe (30/12/2026)
+- La page de connexion (site et application Android, qui ouvre le site) demande l’identifiant et le mot de passe, en français ou en anglais, avec un bouton « Créer mon compte ». La majuscule mise par le téléphone au début de l’identifiant est acceptée.
+- Le serveur accepte encore le mot de passe seul pour les anciennes pages déjà ouvertes.
+
 ### Création de compte plus courte (30/12/2026)
 - Demande de l’utilisateur : retirer le département et les qualifications de la page de création de compte. Il reste le nom complet, l’identifiant et le mot de passe. Chacun peut les ajouter plus tard dans « Mon compte ».
 - Menu ☰ : « Comptes » (administrateurs) et « Mon compte » ajoutés en haut ; avant, ils n’étaient visibles que dans le Laboratoire et la recherche.
