@@ -32,10 +32,39 @@ const COURSE_STATUS = {
 
 const STOP = new Set('the a an of to in on for and or is are be do does how what which when why with at by from it this that i you my me can should must about les des du de la le un une et ou est sont que qui quoi quel quelle quand comment pourquoi avec pour dans sur au aux ce cette mon ma mes il elle je tu on ne pas plus faut doit dois peut'.split(' '));
 const FRD = { ressuage: 'penetrant pt', magnetoscopie: 'magnetic mt', ultrasons: 'ultrasonic ut', ultrason: 'ultrasonic ut', radiographie: 'radiographic rt film', gammagraphie: 'gamma radiographic', visuel: 'visual vt', levage: 'lifting crane', grue: 'crane', elingue: 'sling', elingues: 'sling', crochet: 'hook', cable: 'wire rope', electrique: 'electrical', isolement: 'insulation', terre: 'earth', recipient: 'vessel pressure', pression: 'pressure', epreuve: 'test', soupape: 'safety valve', manometre: 'gauge pressure', epaisseur: 'thickness', etalonnage: 'calibration', critere: 'acceptance criteria', criteres: 'acceptance criteria', acceptation: 'acceptance', defaut: 'defect indication', defauts: 'defect indication', fissure: 'crack', soudure: 'weld', cordon: 'weld', temps: 'time', duree: 'time', nettoyage: 'cleaning', nettoyer: 'cleaning', revelateur: 'developer', eclairage: 'lighting lux', lumiere: 'light lux', securite: 'safety', rapport: 'report', norme: 'code standard', normes: 'codes standards', etape: 'step', etapes: 'steps', champ: 'field', aimantation: 'magnetizing', sonde: 'probe', traducteur: 'probe', sensibilite: 'sensitivity', porosite: 'porosity', soufflure: 'porosity', charge: 'load', essai: 'test', penetration: 'penetration', couplant: 'couplant', amplitude: 'amplitude' };
-const MD = { PT: /penetrant|ressuage|dwell|developer|revelateur/, MT: /magnetic|magneto|yoke|particle|aimant/, UT: /ultraso|probe|sonde|couplant|\bdac\b|\btcg\b/, RT: /radiograph|gamma|\bfilm|\biqi\b|gammagraph/, VT: /visual|visuel|\bgauge|jauge/, APL: /crane|grue|sling|elingue|hook|crochet|lifting|levage|wire rope/, APE: /electri|insulation|isolement|\brcd\b|thermograph|loto|megohm/, APVG: /vessel|pressure|hydrotest|valve|soupape|recipient|pression|manometre/ };
+const MD = { PT: /penetrant|ressuage|dwell|developer|revelateur|\bdye\b|red (liquid|spray|product)|(produit|liquide|bombe) rouge|white (powder|spray)|(poudre|bombe) blanche/, MT: /magnetic|magneto|yoke|particle|aimant/, UT: /ultraso|probe|sonde|couplant|\bdac\b|\btcg\b/, RT: /radiograph|gamma|\bfilm|\biqi\b|penetramet|\bradio\b|\bx.?rays?\b|rayons x/, VT: /visual|visuel|\bgauge|jauge/, APL: /crane|grue|sling|elingue|hook|crochet|lifting|levage|wire rope/, APE: /electri|insulation|isolement|\brcd\b|thermograph|loto|megohm|\bohms?\b|earth (rod|resist|fault)|prise de terre|differentiel|differential switch|disjoncteur|\bbreaker/, APVG: /vessel|pressure|hydro ?test|hydrostatic|valve|soupape|recipient|pression|manometre/ };
+
+// How inspectors really ask, next to the words the lessons use. Matched on the normalised question (no accents, lower
+// case); the technical words are added to the search, the question itself is not changed.
+const EVERYDAY = [
+  [/\bdye\b|red (liquid|spray|product|stuff)|produit rouge|liquide rouge|bombe rouge/, 'penetrant dwell ressuage impregnation'],
+  [/(how long|combien de temps).*(dye|penetrant|rouge|ressuage)/, 'dwell minimum minutes weld temperature penetration impregnation minimaux tableau soudures'],
+  [/white (powder|spray|product)|poudre blanche|produit blanc|bombe blanche/, 'developer development penetrant minutes'],
+  [/\bhydro ?tests?\b|water test|epreuve hydraulique|epreuve a l.eau/, 'hydrostatic test pressure epreuve'],
+  [/(with|using) (air|gas|nitrogen)|air test|(a l.air|au gaz|a l.azote|avec de l.air)/, 'pneumatic gas energy pneumatique gaz energie'],
+  [/how long.*(hold|held|pressure)|(duree|combien de temps).*(maint|pression|epreuve)/, 'hold minutes maintien'],
+  [/(hydro|pressure|test).*gauge|gauge.*(hydro|pressure|test)|manometre/, 'gauge range calibration recorder manometre echelle etalonnage'],
+  [/bright|enough light|light level|how much light|eclairage|lumiere/, 'lighting lux viewing'],
+  [/yoke|electro.?aimant/, 'yoke lift lifting force magnetic levage soulever'],
+  [/penetrameter|penetrametre|indicateur de qualite/, 'iqi'],
+  [/film.*(dark|black|light|pale|noir|sombre|clair)/, 'density densite limits limites radiographic'],
+  [/(stay|stand|keep).*from|safe distance|how far|distance de securite|perimetre/, 'barrier controlled area dose rate radiation protection radioprotection balisage zone debit'],
+  [/crack depth|how deep|depth of|profondeur/, 'depth height sizing locating profondeur'],
+  [/undercut|caniveau/, 'undercut caniveau surface criteria criteres'],
+  [/differential|\btrips?\b|\bgfci\b|differentiel|disjoncte/, 'rcd ddr differentiel disconnection'],
+  [/earth|ground(ing)? rod|prise de terre/, 'earth resistance electrode terre'],
+  [/hook.*(open|wide|bent)|crochet.*(ouvert|deform)/, 'hook throat opening crochet ouverture'],
+  [/(welder|soudeur).*(month|mois|expire|qualif|certif)/, 'welder qualification continuity six months soudeur qualification mois'],
+  [/next inspection|remaining life|prochaine (inspection|visite)|duree de vie|vie restante/, 'remaining life interval corrosion rate vie restante intervalle vitesse'],
+  [/(getting|too) thin|thinning|s.amincit|trop mince/, 'minimum thickness corrosion epaisseur minimale'],
+  [/hot (pipe|surface|part|vessel)|tube chaud|surface chaude|piece chaude/, 'temperature thickness epaisseur']
+];
+
+// Words of ordinary speech that say little about the subject: they count for much less.
+const CHATTER = new Set('part piece long leave laisser laisse look regarder thing chose want veux need besoin still encore keep before avant after apres'.split(' '));
 
 export const normalize = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-function stem(w) { if (w.length < 4) return w; w = w.replace(/ies$/, 'y').replace(/(es|s|ing|ed)$/, ''); return w.replace(/e$/, ''); }
+function stem(w) { if (w.length < 4) return w; w = w.replace(/ies?$/, 'y').replace(/(es|s|ing|ed)$/, ''); return w.replace(/e$/, ''); }
 export function tokens(s) {
   const out = [];
   normalize(s).split(/[^a-z0-9]+/).forEach((w) => {
@@ -45,12 +74,33 @@ export function tokens(s) {
   return out;
 }
 
+// The five NDT methods by name only: a question that names two ("PT or MT?") is searched in both.
+const NAMED = { PT: /penetrant|ressuage|\bpt\b/, MT: /magnetic (particle|testing)|magnetoscop|\bmt\b|\bmpi\b/, UT: /ultraso|\but\b/, RT: /radiograph|gammagraph|\bradio\b|\brt\b|\bx.?rays?\b/, VT: /visual|visuel|\bvt\b/ };
+const HYDRO = /hydro ?test|hydrostatic|epreuve (hydraulique|a l.eau)/;
+
+// Every method the question is about, most likely first; empty when it names none.
+export function detectMethods(text) {
+  const n = normalize(text), first = detectMethod(text);
+  const named = Object.keys(NAMED).filter((k) => NAMED[k].test(n));
+  return named.length > 1 ? named : first ? [first] : [];
+}
+
 export function detectMethod(text) {
   const n = normalize(text);
   const words = n.split(/[^a-z0-9]+/);
   for (const k of ['apvg', 'apl', 'ape', 'pt', 'mt', 'ut', 'rt', 'vt']) if (words.includes(k)) return k.toUpperCase();
+  if (HYDRO.test(n)) return 'APVG'; // before "gauge", which alone means a weld gauge
   for (const k of Object.keys(MD)) if (MD[k].test(n)) return k;
   return null;
+}
+
+// Codes and standards as one word each ("b31.3", "api570", "21-261"), so a question that names one finds its lesson.
+export function codeNames(text) {
+  const n = normalize(text), out = new Set();
+  for (const m of n.matchAll(/\bb\d{2}\.\d+\b/g)) out.add(m[0]);
+  for (const m of n.matchAll(/\b(api|iso|en|iec)[ -]+(?:rp |std )?(\d{3,5})\b/g)) out.add(m[1] + m[2]);
+  for (const m of n.matchAll(/\b\d{2}-\d{3}\b/g)) out.add(m[0]);
+  return out;
 }
 
 function loadBrowserData(code, filename) {
@@ -98,6 +148,19 @@ async function loadDamageMechanisms(read) {
   return { list: window.CYDM_DATA || [], assess: (window.CYDM && window.CYDM.ASSESS) || {}, meth: (window.CYDM && window.CYDM.METH) || {} };
 }
 
+// The hydrostatic testing course (cyclops-hydro.js): its pages are HTML, so the drawings and tags are removed.
+async function loadHydro(read) {
+  const window = {};
+  try {
+    vm.runInNewContext(await read('cyclops-hydro.js'), { window, document: { getElementById: () => null }, localStorage: { getItem: () => null, setItem() {} }, console: { log() {}, warn() {}, error() {} } }, { filename: 'cyclops-hydro.js', timeout: 2000 });
+  } catch (error) { console.warn(`Hydrotest course not loaded into the knowledge base: ${error.message}`); }
+  const plain = (html) => html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+  return ((window.CYHYDRO && window.CYHYDRO.COURSE) || []).map((page) => ({
+    t: page.t.map((x) => x.replace(/^\d+ · /, '')),
+    b: page.b.map((html) => html.replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<p class="cyhy-src">[\s\S]*?<\/p>/g, '').split(/<\/?(?:p|ul|li)>/).map(plain).filter((x) => x.length > 20))
+  }));
+}
+
 function extractAsmeIndex(code3d) {
   const start = code3d.indexOf('const ASME_INDEX=[');
   if (start < 0) return [];
@@ -139,6 +202,7 @@ export async function buildKnowledgeBase(root) {
   const proCourses = await loadProCourses(read);
   const damage = await loadDamageMechanisms(read);
   const level2 = await loadLevel2(read);
+  const hydro = await loadHydro(read);
   const chunks = [];
   const add = (c) => chunks.push({ ...c, id: `${c.type}:${c.method}:${chunks.length}` });
 
@@ -203,6 +267,9 @@ export async function buildKnowledgeBase(root) {
       });
     });
   }
+  for (const page of hydro) {
+    ['en', 'fr'].forEach((lang, i) => page.b[i].forEach((text) => add({ type: 'COURSE', method: 'APVG', lang, source: ['CYCLOPS hydrostatic testing course', 'Cours CYCLOPS d’épreuve hydraulique'][i], section: page.t[i], revision: COURSE_STATUS.verify[lang], text })));
+  }
   // Level II academy: one passage per paragraph, one for the key points of each module.
   for (const method of Object.keys(level2)) {
     for (const mod of level2[method]) {
@@ -239,6 +306,9 @@ export async function buildKnowledgeBase(root) {
   const df = {};
   for (const c of chunks) {
     c.terms = new Set(tokens(`${c.section} ${c.text} ${c.method}`));
+    // a few French entries (equipment names) still have an English text: useful, but after the real French lessons
+    c.english = c.lang === 'fr' && (c.text.match(/\b(the|and|or|of|for|with|a)\b/gi) || []).length > (c.text.match(/\b(le|la|les|de|des|du|un|une|et|est)\b/gi) || []).length;
+    c.codes = codeNames(`${c.section} ${c.text}`); c.secCodes = codeNames(c.section);
     c.secTerms = new Set(tokens(c.section)); // a word that names the topic (e.g. "HTHA", "creep") counts extra
     c.terms.forEach((w) => { df[w] = (df[w] || 0) + 1; });
   }
@@ -246,29 +316,54 @@ export async function buildKnowledgeBase(root) {
   const equipmentCatalog = Object.keys(procs).flatMap((m) => (procs[m].equipment || []).map((e) => `${m}: ${e[0]} — ${e[1]}`)).join('\n');
   // Names of the 67 mechanisms, so photo diagnosis uses the same names as the 3D damage lab.
   const damageNames = damage.list.map((d) => `§ ${d.s} ${Array.isArray(d.n) ? d.n[0] : d.n}`).join('\n');
-  return { chunks, df, N: chunks.length, version, documentCount: documents.length, equipmentCatalog, damageNames };
+  const avgTerms = chunks.reduce((a, c) => a + c.terms.size, 0) / (chunks.length || 1);
+  return { chunks, df, avgTerms, N: chunks.length, version, documentCount: documents.length, equipmentCatalog, damageNames };
 }
 
-export function retrieve(kb, question, { method = null, lang = 'en', limit = 6, prefer = null } = {}) {
-  const q = new Set(tokens(question));
+// method: what the question is about (one method, or a list when it compares several).
+// hint: the page open in the app; it only breaks ties, because people ask about anything from any page.
+// context: the previous question, used when a follow-up is too short to search alone ("and for stainless?").
+export function retrieve(kb, question, { method = null, hint = null, context = '', lang = 'en', limit = 6, prefer = null } = {}) {
+  const methods = [method].flat().filter(Boolean);
+  if (methods.length > 1) { // take turns, so each compared method is represented
+    const lists = methods.map((m) => retrieve(kb, question, { method: m, only: true, context, lang, limit, prefer }));
+    const out = [];
+    for (let i = 0; out.length < limit && lists.some((l) => l[i]); i++) for (const l of lists) if (l[i] && out.length < limit && !out.includes(l[i])) out.push(l[i]);
+    return out;
+  }
+  const only = arguments[2] && arguments[2].only, about = methods[0] || null;
+  const q = new Map(), plain = normalize(question);
+  const want = (text, weight) => tokens(text).forEach((w) => { if (w.length > 1 && !(q.get(w) >= weight)) q.set(w, weight); });
+  want(question, 1);
+  CHATTER.forEach((w) => { const t = stem(w); if (q.has(t)) q.set(t, 0.3); });
+  if (context && q.size < 4) want(context, 0.5);
+  for (const [rx, words] of EVERYDAY) if (rx.test(plain)) want(words, 0.7);
   if (!q.size) return [];
+  const codes = codeNames(question);
   const scored = [];
   for (const c of kb.chunks) {
     if (c.lang !== lang && !(c.type === 'AQCS' || c.type === 'AQCS_DRAFT')) continue;
+    if (only && c.method !== about) continue;
     let score = 0;
-    q.forEach((w) => { if (c.terms.has(w)) { const idf = Math.log(1 + kb.N / (kb.df[w] || 1)); score += idf; if (c.secTerms && c.secTerms.has(w)) score += idf * 0.8; } });
+    q.forEach((weight, w) => { if (c.terms.has(w)) { const idf = weight * Math.log(1 + kb.N / (kb.df[w] || 1)); score += idf; if (c.secTerms.has(w)) score += idf * 0.8; } });
     if (!score) continue;
-    if (method && method !== 'OTH') score *= c.method === method ? 2 : 0.5;
+    score /= 0.8 + 0.2 * (c.terms.size / kb.avgTerms); // a long passage matches more words by chance
+    let named = false;
+    codes.forEach((k) => { if (c.codes.has(k)) { named = true; score += 4; if (c.secCodes.has(k)) score += 4; } });
+    if (about && about !== 'OTH') score *= c.method === about ? 2 : named ? 1.5 : c.method === 'OTH' ? 0.8 : 0.5;
+    else if (hint && c.method === hint) score *= 1.15;
+    if (c.english) score *= 0.5;
     if (c.type === 'AQCS') score *= 1.5;
     if (prefer && c.type === prefer) score *= 2;
     scored.push([score, c]);
   }
-  const seen = new Set();
+  const seen = new Set(), perSection = {};
   return scored.sort((a, b) => b[0] - a[0]).filter(([s, c]) => {
-    const key = `${c.type}|${c.text}`;
+    const key = `${c.type}|${c.text}`, place = `${c.type}|${c.method}|${c.section}`;
     if (s < 2 || seen.has(key)) return false;
     seen.add(key);
-    return true;
+    // at most three passages of one lesson, so a second lesson can also answer
+    return (perSection[place] = (perSection[place] || 0) + 1) <= 3;
   }).slice(0, limit).map(([, c]) => c);
 }
 

@@ -100,7 +100,7 @@ function boltCircle(r,c,rot,R,n,s,y){for(let i=0;i<n;i++){const a=(i+.5)/n*TAU;h
 function flange(r,c,rot,R,th,n){MAT(r,'steel');r.cyl(c,R,th,[150,156,164],rot,24);boltCircle(r,c,rot,R*.8,n||8,R*.16,th/2+R*.06);MAT(r)}
 function plates(r,ov,a,bead){PART(r,'plate');MAT(r,'steel');r.box([0,-.2,-1.6],[6,.4,3.2],STEEL);r.box([0,-.2,1.6],[6,.4,3.2],STEEL);
  if(r.gl){MAT(r,'heat');for(const s of[-1,1]){r.quad([-3,.003,s*.3],[3,.003,s*.3],[3,.003,s*.5],[-3,.003,s*.5],[178,140,84],.5);r.quad([-3,.003,s*.5],[3,.003,s*.5],[3,.003,s*.68],[-3,.003,s*.68],[92,104,150],.3)}}
- PART(r,'weld');MAT(r,'weld');r.cyl([0,.02,0],.3,6.1,bead||BEAD,[0,0,PI/2],16);r.cyl([0,-.4,0],.15,6.1,bead||BEAD,[0,0,PI/2],16);MAT(r);
+ PART(r,'weld');if(r.mesh)weldBead(r,.02,6.1,bead||BEAD);else{MAT(r,'weld');r.cyl([0,.02,0],.3,6.1,bead||BEAD,[0,0,PI/2],16)}MAT(r,'weld');r.cyl([0,-.4,0],.15,6.1,bead||BEAD,[0,0,PI/2],16);MAT(r);
  PART(r,'plate');if(ov&&a>.01){r.quad([-3,.014,-3.2],[3,.014,-3.2],[3,.014,-.3],[-3,.014,-.3],ov,a,.6);r.quad([-3,.014,.3],[3,.014,.3],[3,.014,3.2],[-3,.014,3.2],ov,a,.6)}PART(r)}
 function crackA(x0,zm,seed){const o=[];for(let i=0;i<=18;i++){const z=-zm+2*zm*i/18;o.push([x0+(hash(i+seed)-.5)*.08,hz(z)+.012,z])}return o}
 function canAt(r,p,col,rot){PART(r,'can');const A=q=>at(p,rot,q);MAT(r,'paint');r.cyl(p,.3,1.1,col,rot,24);
@@ -238,7 +238,13 @@ draw(r,T,ph,u){
  if(ph==5){r.txt([0,2.8,0],u<.5?L('Rotate yoke 90°','Tourner le yoke de 90°'):L('Crack ∥ first field was invisible → 2 directions','Fissure ∥ au 1er champ invisible → 2 directions'),YEL);
   if(u>.8)r.txt([0,2.3,0],L('Then demagnetize (< 0.3 mT)','Puis démagnétiser (< 0,3 mT)'),GRN)}}};
 /* ================= UT ================= */
-function slab(r){const C=[130,145,160];PART(r,'plate');r.box([0,-.7,1.9],[6,1.4,3],C,null,.28);r.box([0,-.7,-1.9],[6,1.4,3],C,null,.28);PART(r,'weld');r.box([0,-.7,0],[6,1.4,.8],[170,140,100],null,.3);MAT(r,'weld');r.cyl([0,.02,0],.3,6,BEAD,[0,0,PI/2],16);MAT(r);PART(r)}
+// Weld cap along x with the curved ripples of a moving weld pool; same size as the plain cylinder it replaces, so what
+// the scenes draw on its surface still sits on it.
+function weldBead(r,y,len,col){MAT(r,Math.min(...col)>200?'satin':'steel');r.mesh('bead-'+len,T3=>{const nx=Math.round(len*50),na=28,pos=new Float32Array((nx+1)*(na+1)*3),uv=new Float32Array((nx+1)*(na+1)*2),idx=[];
+ for(let i=0;i<=nx;i++)for(let j=0;j<=na;j++){const n=i*(na+1)+j,t=PI*j/na,x=-len/2+len*i/nx,u=Math.cos(t),rp=Math.pow(.5+.5*Math.sin((x+.16*u*u)/.13*2*PI),1.6),R=.284+.016*rp*Math.sin(t)+.006*Math.sin(x*5+u);
+  pos.set([x,R*Math.sin(t),R*1.05*u],n*3);uv.set([i/nx*6,j/na],n*2);if(i<nx&&j<na)idx.push(n,n+1,n+na+1,n+1,n+na+2,n+na+1)}
+ const g=new T3.BufferGeometry();g.setAttribute('position',new T3.BufferAttribute(pos,3));g.setAttribute('uv',new T3.BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g},col,{p:[0,y,0]})}
+function slab(r){const C=[130,145,160];PART(r,'plate');r.box([0,-.7,1.9],[6,1.4,3],C,null,.28);r.box([0,-.7,-1.9],[6,1.4,3],C,null,.28);PART(r,'weld');r.box([0,-.7,0],[6,1.4,.8],[170,140,100],null,.3);if(r.mesh)weldBead(r,.02,6,BEAD);else{MAT(r,'weld');r.cyl([0,.02,0],.3,6,BEAD,[0,0,PI/2],16)}MAT(r);PART(r)}
 SC.UT={cam:{d:11,y:.5,p:.5,t:[0,-.3,1]},ph:[
 ['Couplant','Couplant',4,'surface preparation couplant gel scanning area'],
 ['Calibration V1','Étalonnage V1',5,'calibration time base range sensitivity V1 block reference level'],

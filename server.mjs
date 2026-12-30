@@ -6,7 +6,7 @@ import { extname, join } from 'node:path';
 import { brotliCompress, constants as zlibConstants, gzip as gzipCb } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { parseEnv, promisify } from 'node:util';
-import { buildKnowledgeBase, detectMethod, METHODS, publicSource, retrieve } from './kb.mjs';
+import { buildKnowledgeBase, detectMethods, METHODS, publicSource, retrieve } from './kb.mjs';
 import { cleanEvent, memoryStore, sqlStore } from './training-store.mjs';
 import { createClassrooms, roomStore } from './classroom.mjs';
 import { auditStore } from './audit-store.mjs';
@@ -341,7 +341,7 @@ export function parseDiagnosis(raw) {
   return out.subject || out.candidates.length || out.observations.length ? out : null;
 }
 
-export function buildSystemPrompt({ lang, method, sources, image = false, teacher = false, tutorLevel = 0, coachLevel = 0, learner = null, eye = false, voice = false, oral = 0 }) {
+export function buildSystemPrompt({ lang, method, pageOnly = false, sources, image = false, teacher = false, tutorLevel = 0, coachLevel = 0, learner = null, eye = false, voice = false, oral = 0 }) {
   const fr = lang === 'fr';
   const sourceBlock = sources.length
     ? sources.map((s) => `[${s.tag}] (${s.typeLabel}; ${s.method}; ${s.source}; ${s.section}; ${s.revision})\n${s.fullText}`).join('\n\n')
@@ -349,7 +349,7 @@ export function buildSystemPrompt({ lang, method, sources, image = false, teache
   return [
     'You are the CYCLOPS technical assistant for AQCS inspectors working with NDT (PT/MT/UT/RT/VT), lifting equipment (APL), electrical equipment (APE), and pressure equipment (APVG).',
     fr ? 'Reply in French.' : 'Reply in English.',
-    `Current inspection method: ${method || 'not specified'}. Available methods: ${METHODS.join(', ')}.`,
+    `Current inspection method: ${pageOnly ? `not named in the question (the ${method} page is open in the app, which may be unrelated)` : method || 'not specified'}. Available methods: ${METHODS.join(', ')}.`,
     'Understand short, misspelled, or informal questions without criticizing the writing. Start with the direct answer, explain unfamiliar terms plainly, and scale detail to the question. Use numbered steps for procedures.',
     scopeMode === 'inspection'
       ? 'Scope: inspection, NDT, QA/QC, welding, materials, lifting, electrical and pressure equipment, HSE, and use of CYCLOPS. For clearly unrelated requests, reply in one sentence that you only assist with inspection topics.'
@@ -678,7 +678,12 @@ async function answer(request, response, session) {
   if (!question || question.length > 8_000) return json(response, 400, { error: 'Enter a question under 8,000 characters.' });
   const lang = input.lang === 'fr' ? 'fr' : 'en';
   const requested = String(input.method || '').toUpperCase();
-  const method = detectMethod(question) || (METHODS.includes(requested) ? requested : null);
+  // The app always sends the page that is open. It is only what the question is about when the question itself says so
+  // (or in the oral exam, where the person chose the method).
+  const named = detectMethods(question), page = METHODS.includes(requested) ? requested : null;
+  const method = named[0] || page;
+  const pageOnly = !named.length && Boolean(page) && input.mode !== 'oral';
+  const previous = Array.isArray(input.history) ? input.history.filter((h) => h && h.role === 'user' && typeof h.content === 'string').slice(-1).map((h) => h.content.slice(0, 500))[0] || '' : '';
   const teacher = input.mode === 'teacher';
   const coach = input.mode === 'coach';
   const tutorLevel = input.mode === 'beginner' || coach ? Math.min(5, Math.max(1, Math.round(Number(input.level) || 1))) : 0;
@@ -690,7 +695,7 @@ async function answer(request, response, session) {
   const reader = input.mode === 'reader';
   if (reader && (!input.image || !Object.hasOwn(DOCS, String(input.doc)))) return json(response, 400, { error: 'Choose the kind of document and add a photo of it.' });
 
-  const passages = reader ? [] : retrieve(kb, question, teacher ? { method: null, lang, limit: 6, prefer: 'STUDY' } : { method, lang, limit: 6, ...(oral && requested === 'CODES' ? { prefer: 'STUDY' } : {}) });
+  const passages = reader ? [] : retrieve(kb, question, teacher ? { method: null, lang, limit: 6, prefer: 'STUDY' } : { method: pageOnly ? null : named.length > 1 ? named : method, hint: pageOnly ? page : null, context: previous, lang, limit: 6, ...(oral && requested === 'CODES' ? { prefer: 'STUDY' } : {}) });
   const sources = passages.map((c, i) => ({ ...publicSource(c, i, lang), fullText: c.text }));
   const publicSources = sources.map(({ fullText, ...rest }) => rest);
 
@@ -699,7 +704,7 @@ async function answer(request, response, session) {
   let image;
   try { image = imageBlock(input.image); } catch (error) { return json(response, error.status || 400, { error: error.message }); }
 
-  const system = reader ? readerPrompt(input.doc, lang) : buildSystemPrompt({ lang, method, sources, image: Boolean(image), teacher, tutorLevel: coach ? 0 : tutorLevel, coachLevel: coach ? tutorLevel : 0, learner, eye, voice, oral });
+  const system = reader ? readerPrompt(input.doc, lang) : buildSystemPrompt({ lang, method: named.length > 1 ? named.join(' and ') : method, pageOnly, sources, image: Boolean(image), teacher, tutorLevel: coach ? 0 : tutorLevel, coachLevel: coach ? tutorLevel : 0, learner, eye, voice, oral });
   const history = Array.isArray(input.history) ? input.history.slice(-8).flatMap((item) => {
     if (!item || !['user', 'assistant'].includes(item.role) || typeof item.content !== 'string') return [];
     return [{ role: item.role, content: item.content.slice(0, 4_000) }];

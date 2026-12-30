@@ -153,6 +153,7 @@ function material(kind, c, a) {
     case 'film': m = std({ color: col, metalness: 0, roughness: 0.35, transparent: true, opacity: a, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); break;
     case 'satin': m = std({ color: col, metalness: 0, roughness: 0.55 }); break;
     case 'screen': m = std({ color: 0x050807, emissive: col, emissiveIntensity: 0.9, roughness: 0.15, metalness: 0 }); break;
+    case 'beam': // a glow that the section does not cut: beams and pointers drawn just in front of the cut face
     case 'glow': m = new THREE.MeshBasicMaterial({ color: col, transparent: a < 0.999, opacity: a, depthWrite: a >= 0.999, toneMapped: false }); break;
     case 'ink': m = new THREE.MeshBasicMaterial({ color: col, transparent: a < 0.999, opacity: a, depthWrite: a >= 0.999, polygonOffset: true, polygonOffsetFactor: -4 }); break;
     default: m = std({ color: col, roughness: 0.5, metalness: 0.2 });
@@ -160,8 +161,21 @@ function material(kind, c, a) {
   if (a < 0.999 && !m.transparent) { m.transparent = true; m.opacity = a; m.depthWrite = false; }
   m.side = THREE.DoubleSide;
   m.shadowSide = THREE.FrontSide;
-  m.clippingPlanes = [S.clip];
-  m.userData.kind = kind;
+  if (kind !== 'beam') { m.clippingPlanes = [S.clip]; m.clipShadows = true; }
+  m.userData.kind = kind === 'beam' ? 'glow' : kind;
+  S.mats.set(key, m);
+  return m;
+}
+// Material with its own picture (drawn once on a canvas): tex = { key, w, h, draw(c, w, h) }, look = { metalness, roughness, bump }.
+function pictureMaterial(tex, look) {
+  const key = 'tx|' + tex.key;
+  let m = S.mats.get(key);
+  if (m) return m;
+  const k = coarse ? 0.5 : 1, map = canvasTex(Math.round(tex.w * k), Math.round(tex.h * k), (c, w, h) => { c.scale(w / tex.w, h / tex.h); tex.draw(c, tex.w, tex.h); });
+  map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.ClampToEdgeWrapping; map.anisotropy = 8;
+  m = new THREE.MeshStandardMaterial({ map, metalness: look.metalness, roughness: look.roughness, side: THREE.DoubleSide });
+  if (look.brushed) { m.roughnessMap = S.tex.brushed; m.bumpMap = S.tex.brushed; m.bumpScale = 0.2; }
+  m.shadowSide = THREE.FrontSide; m.clippingPlanes = [S.clip]; m.clipShadows = true; m.userData.kind = 'picture';
   S.mats.set(key, m);
   return m;
 }
@@ -170,7 +184,7 @@ function highlighted(m, strong) {
   let h = S.hiMats.get(key);
   if (!h) {
     h = m.clone();
-    h.clippingPlanes = [S.clip];
+    h.clippingPlanes = [S.clip]; h.clipShadows = true;
     if (h.emissive) { h.emissive = new THREE.Color(strong ? 0x2a8cff : 0x1b5fb0); h.emissiveIntensity = strong ? 0.75 : 0.5; }
     else h.color = h.color.clone().lerp(new THREE.Color(0x7fc4ff), 0.5);
     S.hiMats.set(key, h);
@@ -372,6 +386,16 @@ class R3GL {
     this.place(m, p, rot, [1, 1, 1], this.matFor(col, a, 'cyl', Math.min(r, h)), 'cyl', a, b);
     if (!this.g && !rot) this.trackY(p[1] - h / 2);
   }
+  // Custom shape. key names it in the cache; make(THREE) builds the geometry once. o: { p, rot, a, b, tex, look, shadow }
+  mesh(key, make, col, o = {}) {
+    const g = geo('m:' + key, () => { const x = make(THREE); x.computeBoundingBox(); return x; }), m = this.pool(g.userData.key, g), p = o.p || [0, 0, 0];
+    this.place(m, p, o.rot, [1, 1, 1], o.tex ? pictureMaterial(o.tex, o.look || { metalness: 0.4, roughness: 0.5 }) : this.matFor(col, o.a, 'box', 1), 'box', o.a, o.b);
+    if (o.shadow === false) m.castShadow = false;
+    const b = g.boundingBox; m.userData.ctr = [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2]; // for the exploded view
+    if (!this.g && !o.rot) this.trackY(p[1] + b.min.y);
+  }
+  // Where the section plane is now (z of the cut), or Infinity when nothing is cut.
+  get cutZ() { return this.section > 0.001 ? this.clip.constant : Infinity; }
   quad(p0, p1, p2, p3, col, a, b) {
     let m = this.quads[this.quadUsed];
     if (!m) {
@@ -488,7 +512,7 @@ class R3GL {
     this.explode += ((this.explodeOn ? 1 : 0) - this.explode) * (1 - Math.exp(-dt * 4));
     if (this.explode < 0.002) return;
     const parts = new Map(), all = [0, 0, 0, 0];
-    for (const m of this.used) { const id = m.userData.part; if (!id) continue; const e = m.matrix.elements; let p = parts.get(id); if (!p) parts.set(id, p = [0, 0, 0, 0]); p[0] += e[12]; p[1] += e[13]; p[2] += e[14]; p[3]++; }
+    for (const m of this.used) { const id = m.userData.part; if (!id) continue; const e = m.matrix.elements, c = m.userData.ctr || [0, 0, 0]; let p = parts.get(id); if (!p) parts.set(id, p = [0, 0, 0, 0]); p[0] += e[12] + c[0]; p[1] += e[13] + c[1]; p[2] += e[14] + c[2]; p[3]++; }
     if (parts.size < 2) return;
     for (const p of parts.values()) { p[0] /= p[3]; p[1] /= p[3]; p[2] /= p[3]; all[0] += p[0]; all[1] += p[1]; all[2] += p[2]; all[3]++; }
     all[0] /= all[3]; all[1] /= all[3]; all[2] /= all[3];

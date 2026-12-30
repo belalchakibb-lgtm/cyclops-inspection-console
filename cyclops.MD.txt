@@ -807,6 +807,15 @@ Chaque modification doit rapprocher le projet de cet objectif.
 
 # 26. JOURNAL DES MODIFICATIONS
 
+### Assistant plus précis, défauts en vraie 3D (mis en ligne le 30/12/2026)
+- Recherche de l’assistant (kb.mjs) : mots de tous les jours FR/EN (« produit rouge », « le différentiel saute »), noms de codes reconnus entiers (B31.3, API 571, 21-261), questions qui comparent deux méthodes, question précédente utilisée pour les suites très courtes. La page ouverte dans l’application n’est plus prise pour le sujet de la question.
+- Cours d’épreuve hydraulique ajouté à la base de l’assistant, avec son statut « à vérifier dans le code ».
+- Contrôle : 42 questions d’inspecteurs écrites pour l’essai, bon passage trouvé 25 fois avant, 42 fois après. Ces questions ont servi au réglage : à compléter avec de vraies questions de terrain.
+- Labo 3D des défauts : soudure en V réelle (rides, couleurs de chauffe), face coupée polie avec passes et ZAT, fissure qui suit le pied de cordon, nom du défaut montré sur la coupe. UT : palpeur 70° pour le manque de fusion et les porosités, car le palpeur ne se pose pas sur le cordon.
+- Moteur 3D (cyclops-gl.js) : formes libres (mesh), et les parties enlevées par la coupe ne font plus d’ombre. Cordon avec rides dans les animations des procédures. Sans WebGL, l’ancien dessin reste.
+- Comptes personnels : parcours vérifié (création, attente, accord de l’administrateur, connexion). Reste fermé en ligne tant que DATABASE_URL n’est pas saisie sur Render.
+- À décider : la connexion par mot de passe seul teste chaque compte (environ 0,06 s par compte sur ce PC) ; identifiant + mot de passe conseillé si beaucoup de personnes s’inscrivent.
+
 ## v1.1 — 2026-11-03
 
 Sauvegarde des fichiers d'origine : _backup-2026-11-03/

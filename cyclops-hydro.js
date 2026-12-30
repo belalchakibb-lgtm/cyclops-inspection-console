@@ -518,5 +518,5 @@ html.field .cyhy-course details, html.field .cyhy-q, html.field .cyhy-debrief li
   }
   const sw = document.getElementById('lang'); if (sw) sw.addEventListener('change', () => { if (ui) draw(); });
   if (window.CYLAB) window.CYLAB.register({ icon: '💧', available: () => true, open: () => open('learn'), title: () => L('Hydrostatic testing', 'Épreuve hydraulique'), desc: () => L('Course, complete test simulator with valves and gauges, calculators, test record and quiz.', 'Cours, simulateur d’épreuve complet avec vannes et manomètres, calculateurs, procès-verbal et quiz.') });
-  window.CYHYDRO = { open, CALCS, QUIZ, _sim: () => s, _new: () => { s = newJob(); return s; }, _score: () => score() };
+  window.CYHYDRO = { open, CALCS, QUIZ, COURSE, _sim: () => s, _new: () => { s = newJob(); return s; }, _score: () => score() };
 }());

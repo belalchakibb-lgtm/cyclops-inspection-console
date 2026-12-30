@@ -1098,3 +1098,28 @@ test('field registers and exam centre: due dates, statuses, heat input per pass,
   assert.equal(E.parseGrade('no json here'), null);
   assert.equal(E.parseGrade('{"score": 14}').score, 10, 'clamped to 10');
 });
+
+test('assistant search: everyday words, code names, comparisons and the hydrotest course', async () => {
+  const { buildKnowledgeBase, retrieve, detectMethod, detectMethods, codeNames } = await import('../kb.mjs');
+  const kb = await buildKnowledgeBase(root);
+  const find = (q, lang = 'en') => { const m = detectMethods(q); return retrieve(kb, q, { method: m.length > 1 ? m : m[0] || null, lang, limit: 6 }); };
+  const has = (list, rx) => assert.ok(list.some((c) => rx.test(`${c.method}|${c.section}|${c.text}`)), `${rx} not in: ${list.map((c) => c.section).join(' / ')}`);
+  // words people use on site, not the words of the lessons
+  assert.equal(detectMethod('how long do I leave the red dye on the part'), 'PT');
+  has(find('how long do I leave the red dye on the part before wiping'), /5 minutes for welds|≥ 5 min/);
+  has(find('combien de temps laisser le produit rouge avant de rincer', 'fr'), /5 minutes pour les soudures|≥ 5 min/);
+  has(find('le crochet de la grue est trop ouvert', 'fr'), /^APL\|Crochets[^]*5 %/);
+  has(find('le différentiel saute tout le temps', 'fr'), /^APE\|/);
+  // a code named in the question finds its rule, even from another method
+  assert.deepEqual([...codeNames('ASME B31.3, API RP 571 and decree 21-261')], ['b31.3', 'api571', '21-261']);
+  assert.equal(detectMethod('what size of gauge for a hydro test'), 'APVG');
+  assert.match(find('what pressure for the hydrotest of a B31.3 pipe')[0].text, /B31\.3.*1\.5/);
+  // a comparison gets passages from both methods
+  assert.deepEqual(detectMethods('difference between ultrasonic and radiography for lack of fusion').sort(), ['RT', 'UT']);
+  const both = new Set(find('difference between ultrasonic and radiography for lack of fusion').map((c) => c.method));
+  assert.ok(both.has('UT') && both.has('RT'));
+  // the hydrotest course is plain text, in both languages, with its "verify" status
+  const hydro = kb.chunks.filter((c) => /hydrostatic testing course|épreuve hydraulique/.test(c.source) && c.type === 'COURSE');
+  assert.ok(hydro.some((c) => c.lang === 'en') && hydro.some((c) => c.lang === 'fr'));
+  for (const c of hydro) { assert.doesNotMatch(c.text, /<\/?[a-z]/i); assert.match(c.revision, /verify|vérifier/); }
+});
