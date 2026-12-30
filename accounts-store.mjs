@@ -41,7 +41,8 @@ export function checkSignup(input, taken) {
   const username = String(input && input.username || '').trim().toLowerCase();
   const password = String(input && input.password || '');
   const name = clean(input && input.name, 80);
-  const dept = DEPTS.includes(input && input.dept) ? input.dept : null;
+  // the sign-up page does not ask for the department or qualifications: people can add them in "My account"
+  const dept = input && input.dept ? (DEPTS.includes(input.dept) ? input.dept : null) : 'OTHER';
   const levels = clean(input && input.levels, 80);
   if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username)) return { error: 'username' };
   if (RESERVED.has(username) || taken(username)) return { error: 'taken' };

@@ -58,6 +58,8 @@
     shorts: () => { closeMenu(); if (window.CYSHORTS) window.CYSHORTS.open(); },
     build: () => { closeMenu(); if (window.CYBUILD) window.CYBUILD.open(); },
     ut: () => procedures('UT', '.cyut'), rt: () => procedures('RT', '.cyrt'), mt: () => procedures('MT', '.cymt'), pt: () => procedures('PT', '.cypt'),
+    accounts: () => { closeMenu(); if (window.CYACCOUNTS) window.CYACCOUNTS.admin(); },
+    myaccount: () => { closeMenu(); if (window.CYACCOUNTS) window.CYACCOUNTS.open(); },
     home: () => { closeMenu(); show(); }
   };
   const NCALC = (window.CYWORK && window.CYWORK.CALCS && window.CYWORK.CALCS.length) || 48;
@@ -190,7 +192,7 @@ html.field .cyhm-grid button { background: #fff; } html.field .cyhm-grid b { col
   /* ---------- dashboard at the top of the home page ---------- */
   const RECENT = 'cyclops-recent-v1';
   const readJson = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || ''); return v == null ? d : v; } catch { return d; } };
-  function remember(k) { if (k === 'home') return; const r = readJson(RECENT, []).filter((x) => x !== k); r.unshift(k); try { localStorage.setItem(RECENT, JSON.stringify(r.slice(0, 6))); } catch { /* storage blocked */ } }
+  function remember(k) { if (['home', 'accounts', 'myaccount'].includes(k)) return; const r = readJson(RECENT, []).filter((x) => x !== k); r.unshift(k); try { localStorage.setItem(RECENT, JSON.stringify(r.slice(0, 6))); } catch { /* storage blocked */ } }
   const item = (k) => { for (const g of MENU) { const it = g.items.find((x) => x[0] === k); if (it) return it; } return null; };
   const QUICK = ['academy', 'exams', 'tools', 'registers', 'shorts', 'build', 'reader', 'ai'];
   // three widgets: the next one-minute lesson, the Academy level, what is overdue in the registers (real data only)
@@ -240,11 +242,15 @@ ${recent.length ? `<div class="cyhm-recent"><span>${L('Recently used', 'Utilisé
   }
   // slide-out menu
   let drawer = null;
+  function accountItems() { // only when people sign in; "Accounts" only for admins
+    const c = window.CYACCOUNTS && window.CYACCOUNTS.can ? window.CYACCOUNTS.can() : {};
+    return (c.admin ? `<button type="button" data-hm="accounts">🛂 <span>${L('Accounts: approve people', 'Comptes : approuver les personnes')}</span></button>` : '') + (c.mine ? `<button type="button" data-hm="myaccount">👤 <span>${L('My account', 'Mon compte')}</span></button>` : '');
+  }
   function openMenu() {
     if (drawer) { drawer.close(); return; }
     drawer = document.createElement('dialog'); drawer.className = 'cyhm-drawer';
     drawer.innerHTML = `<div class="cyhm-dhead"><b>☰ ${L('Menu', 'Menu')}</b><button type="button" data-hm-close aria-label="${L('Close', 'Fermer')}">✕</button></div><div class="cyhm-dbody">
-<button type="button" data-hm="home">${svg('home')} <span>${L('Home & presentation video', 'Accueil et vidéo de présentation')}</span></button>
+<button type="button" data-hm="home">${svg('home')} <span>${L('Home & presentation video', 'Accueil et vidéo de présentation')}</span></button>${accountItems()}
 ${MENU.map((g) => `<h3>${esc(T2(g.t))}</h3>${g.items.map(([k, ic, t]) => `<button type="button" data-hm="${k}">${svg(k) || ic} <span>${esc(T2(t))}</span></button>`).join('')}`).join('')}
 <h3>${L('Procedures & 3D', 'Procédures et 3D')}</h3><div class="m">${METHODS.map(([m]) => `<button type="button" data-hm-proc="${m}">${m}</button>`).join('')}</div></div>`;
     document.body.appendChild(drawer);
